@@ -196,7 +196,7 @@ def main():
 <title>{html.escape(title)}</title><style>{CSS}</style></head>
 <body><main>
 {titleblock}
-<nav><strong>Contents</strong><ol>{"".join(toc)}</ol></nav>
+<nav><strong>Contents</strong><ul class="toc">{"".join(toc)}</ul></nav>
 {body}
 </main></body></html>"""
     open(dst, "w", encoding="utf-8").write(page)
