@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""md2html.py — dependency-free markdown -> standalone HTML renderer for report delivery.
+
+Handles the subset a long technical report actually uses: headings, fenced code, pipe tables,
+ordered/unordered lists, horizontal rules, bold/italic/inline code, paragraphs. ASCII diagrams go
+into <pre> with white-space:pre and overflow-x:auto so box characters stay aligned and scroll
+rather than wrap. Produces one self-contained file (no external assets), a contents panel built
+from the ## headings, and a print stylesheet that drops the panel so Ctrl-P yields a clean PDF.
+
+  usage: md2html.py input.md output.html "Document title"
+
+Serve the result from a directory an existing web service already exposes rather than opening a new
+port; on mss1-max that is ~/mss1-max-hwinfo/static/, which is already allowed to the tailnet on :8090.
+"""
+import html
+import re
+import sys
+
+CSS = """
+:root { --fg:#e8e6e3; --bg:#14161a; --dim:#9aa4b2; --acc:#7fb0ff; --line:#2a2f38; --code:#0f1115; }
+@media (prefers-color-scheme: light) {
+  :root { --fg:#1c1f24; --bg:#fbfbfa; --dim:#5b6472; --acc:#1a56b8; --line:#d8dce3; --code:#f3f4f6; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 28px 22px 96px; }
+h1 { font-size:1.85em; line-height:1.2; margin:.2em 0 .5em; letter-spacing:-.01em; }
+h2 { font-size:1.32em; margin:2.1em 0 .6em; padding-top:.55em; border-top:1px solid var(--line); }
+h3 { font-size:1.08em; margin:1.7em 0 .45em; color:var(--acc); }
+p { margin:.72em 0; }
+code { font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.88em;
+  background:var(--code); padding:.12em .35em; border-radius:4px; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+  overflow-x:auto; margin:1.1em 0; }
+pre code { background:none; padding:0; font-size:.8em; line-height:1.5; white-space:pre; }
+table { border-collapse:collapse; width:100%; margin:1.2em 0; font-size:.9em; display:block; overflow-x:auto; }
+th,td { border:1px solid var(--line); padding:.5em .7em; text-align:left; vertical-align:top; }
+th { background:var(--code); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:2.2em 0; }
+ul,ol { margin:.6em 0 .9em; padding-left:1.45em; }
+li { margin:.28em 0; }
+em { color:var(--dim); font-style:italic; }
+nav { border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:1.4em 0 2.2em;
+  background:var(--code); font-size:.9em; }
+nav a { color:var(--acc); text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+nav ol { margin:.4em 0 0; padding-left:1.3em; }
+a { color:var(--acc); }
+@media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
+  pre,table{page-break-inside:avoid} main{max-width:none} }
+"""
+
+
+def inline(text: str) -> str:
+    """Escape, then apply inline code, links, bold and italic without touching code-span contents.
+
+    Links and autolinks are stashed before escaping so their hrefs survive html.escape; the label is
+    formatted with the same inline rules, and code placeholders are restored last because a label may
+    legitimately contain a code span.
+    """
+    held = []
+    links = []
+
+    def stash(m):
+        held.append(m.group(1))
+        return f"\x00{len(held)-1}\x00"
+
+    def stash_link(m):
+        links.append(("md", m.group(1), m.group(2)))
+        return f"\x01{len(links)-1}\x01"
+
+    def stash_auto(m):
+        links.append(("auto", m.group(1), m.group(1)))
+        return f"\x02{len(links)-1}\x02"
+
+    text = re.sub(r"`([^`]+)`", stash, text)
+    text = re.sub(r"\[\s*([^\]]+?)\s*\]\(\s*([^)\s]+)\s*\)", stash_link, text)
+    text = re.sub(r"<((?:https?|mailto):[^>\s]+)>", stash_auto, text)
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])", r"<em>\1</em>", text)
+    for i, (kind, label, href) in enumerate(links):
+        shown = href if kind == "auto" else inline(label)
+        text = text.replace(f"\x01{i}\x01", f'<a href="{html.escape(href)}">{shown}</a>')
+        text = text.replace(f"\x02{i}\x02", f'<a href="{html.escape(href)}">{shown}</a>')
+    for i, code in enumerate(held):
+        text = text.replace(f"\x00{i}\x00", f"<code>{html.escape(code, quote=False)}</code>")
+    return text
+
+
+def render(md: str) -> str:
+    lines = md.splitlines()
+    out, i, in_list = [], 0, None
+    while i < len(lines):
+        line = lines[i]
+
+        if line.strip().startswith("```"):
+            i += 1
+            buf = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            out.append("<pre><code>" + html.escape("\n".join(buf), quote=False) + "</code></pre>")
+            continue
+
+        if line.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
+            header = [c.strip() for c in line.strip().strip("|").split("|")]
+            i += 2
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            t = ["<table><thead><tr>"] + [f"<th>{inline(c)}</th>" for c in header] + ["</tr></thead><tbody>"]
+            for r in rows:
+                t.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>")
+            t.append("</tbody></table>")
+            out.append("".join(t))
+            continue
+
+        if m := re.match(r"^(#{1,4})\s+(.*)$", line):
+            lvl = len(m.group(1))
+            out.append(f"<h{lvl}>{inline(m.group(2))}</h{lvl}>")
+            i += 1
+            continue
+
+        if re.match(r"^-{3,}\s*$", line.strip()):
+            out.append("<hr>")
+            i += 1
+            continue
+
+        if m := re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", line):
+            kind = "ol" if m.group(2)[0].isdigit() else "ul"
+            if in_list != kind:
+                if in_list:
+                    out.append(f"</{in_list}>")
+                out.append(f"<{kind}>")
+                in_list = kind
+            item, i = [m.group(3)], i + 1
+            # A wrapped bullet is indented continuation text, not a new block. Emitting one <li> per
+            # source line splits every multi-line bullet into a one-line item plus a stray paragraph,
+            # and bold/italic that crossed the wrap prints its literal markers on the page.
+            while i < len(lines):
+                nxt = lines[i]
+                if not nxt.strip() or not nxt.startswith((" ", "\t")):
+                    break
+                s = nxt.strip()
+                if re.match(r"^([-*]|\d+\.)\s", s) or s.startswith(("|", "```", "#")) \
+                        or re.match(r"^-{3,}\s*$", s):
+                    break
+                item.append(s)
+                i += 1
+            out.append(f"<li>{inline(' '.join(item))}</li>")
+            continue
+        elif in_list:
+            out.append(f"</{in_list}>")
+            in_list = None
+
+        if not line.strip():
+            i += 1
+            continue
+
+        buf = [line]
+        i += 1
+        while i < len(lines) and lines[i].strip() and not re.match(
+                r"^(#{1,4}\s|\||```|-{3,}\s*$|(\s*)([-*]|\d+\.)\s)", lines[i]):
+            buf.append(lines[i])
+            i += 1
+        out.append("<p>" + inline(" ".join(b.strip() for b in buf)) + "</p>")
+
+    if in_list:
+        out.append(f"</{in_list}>")
+    return "\n".join(out)
+
+
+def main():
+    src, dst, title = sys.argv[1], sys.argv[2], sys.argv[3]
+    md = open(src, encoding="utf-8").read()
+    body = render(md)
+
+    toc = [f'<li><a href="#s{m.group(1)}">{m.group(1)}. {html.escape(m.group(2))}</a></li>'
+           for m in re.finditer(r"^## (\d+)\. (.+)$", md, re.M)]
+    body = re.sub(r"<h2>(\d+)\. (.*?)</h2>", lambda m: f'<h2 id="s{m.group(1)}">{m.group(1)}. {m.group(2)}</h2>', body)
+
+    # title first, then the contents panel
+    if h1 := re.search(r"<h1>(.*?)</h1>", body, re.S):
+        body = body.replace(h1.group(0), "", 1)
+        titleblock = f"<h1>{h1.group(1)}</h1>"
+    else:
+        titleblock = f"<h1>{html.escape(title)}</h1>"
+
+    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(title)}</title><style>{CSS}</style></head>
+<body><main>
+{titleblock}
+<nav><strong>Contents</strong><ol>{"".join(toc)}</ol></nav>
+{body}
+</main></body></html>"""
+    open(dst, "w", encoding="utf-8").write(page)
+    print(f"wrote {dst}: {len(page)} bytes, {len(toc)} contents entries")
+
+
+if __name__ == "__main__":
+    main()
