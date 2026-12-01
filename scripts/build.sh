@@ -3,10 +3,11 @@
 #
 #   GBOS_REPORT_SRC   master markdown for the Dell report (default: $HOME/docs/gbos86-dell7070-audio-report.md)
 #
-# Two outputs: docs/dell7070-silent-audio.md is the sanitised copy that is committed, and
-# dell7070-silent-audio.html is rendered from it. index.html is rendered from docs/index.md.
-# The leak gate runs on BOTH the sanitised markdown and the rendered HTML and exits non-zero,
-# because a warning is skipped under time pressure.
+# Two outputs: docs/dell7070-micro.md is the sanitised copy that is committed, and
+# dell7070-micro.html is rendered from it. index.html is rendered from docs/index.md.
+# The old slug dell7070-silent-audio.html stays as a generated redirect stub.
+# The leak gate runs on the sanitised markdown, both rendered pages and the index, and exits
+# non-zero, because a warning is skipped under time pressure.
 set -eu
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,13 +29,10 @@ sed -E \
   -e "s#$HOME/[^ ]*#a working copy#g" \
   "$SRC" > "docs/$SLUG.md"
 
-# 2. one version number, two places that must agree: the header line and the newest history row.
+# 2. the header must carry a document version. There is no history table to cross-check it against
+#    any more: the owner dropped it as unnecessary, so this gate only rejects a missing header.
 HDR=$(sed -n 's/^\*\*Document version: \([0-9][0-9.]*\)\*\*.*/\1/p' "docs/$SLUG.md" | head -1)
-HIST=$(awk '/^\| Version \| Date \| Change \|/{f=1;next} f&&/^\|---/{next} f&&/^\|/{gsub(/ /,"",$2);print $2; exit}' "docs/$SLUG.md")
-if [ -z "$HDR" ] || [ "$HDR" != "$HIST" ]; then
-  echo "version mismatch: header='$HDR' newest-history-row='$HIST'" >&2
-  exit 1
-fi
+[ -n "$HDR" ] || { echo "missing 'Document version:' header" >&2; exit 1; }
 
 # 3. render both pages with the same renderer the site uses.
 python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITLE"

@@ -37,10 +37,10 @@ a { color:var(--acc); }
 </style></head>
 <body><main>
 <h1>Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)</h1>
-<nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. The full test list</a></li><li><a href="#s1">1. No sound at boot</a></li><li><a href="#s2">2. The fake battery</a></li><li><a href="#s3">3. Sleep and wake</a></li><li><a href="#s4">4. Windows: snapping, maximise, the desk</a></li><li><a href="#s5">5. What is not proven</a></li><li><a href="#s6">6. Document history</a></li></ul></nav>
+<nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. The full test list</a></li><li><a href="#s1">1. No sound at boot</a></li><li><a href="#s2">2. The fake battery</a></li><li><a href="#s3">3. Sleep and wake</a></li><li><a href="#s4">4. Windows: snapping, maximise, the desk</a></li><li><a href="#s5">5. What is not proven</a></li></ul></nav>
 
 <p>The full test list, what has passed, and the three fixes that needed code</p>
-<p><strong>Document version: 4.0</strong> · published 1st December 2026 · Fourth edition</p>
+<p><strong>Document version: 4.1</strong> · published 1st December 2026 · Fourth edition</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB</li>
 <li>Display: 3840×2160 external monitor on DP-2; there is no built-in panel</li>
@@ -180,7 +180,5 @@ a { color:var(--acc); }
 <li><strong>The wake test covers the wired keyboard only.</strong> Bluetooth wake is a separate path and has not been proved after the disconnect-on-suspend overrides.</li>
 <li><strong>One machine, one codec.</strong> The mechanism is cited from an OptiPlex 7040; this Micro is a different data point, not a replication.</li>
 </ul>
-<h2 id="s6">6. Document history</h2>
-<table><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead><tbody><tr><td>4.0</td><td>1st December 2026</td><td>The owner's full test list moved to the front as section 0: Google services, multi-user, windowing, display, audio, peripherals, networking, power, the Linux VM and the port itself, each with a tick or a box. The old status list is folded into it.</td></tr><tr><td>3.0</td><td>1st December 2026</td><td>Replaced the "four problems" framing with a tick list of every subsystem checked on this box, split into fixed and open.</td></tr><tr><td>2.1</td><td>1st December 2026</td><td>Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the <code>dell_wmi_aio</code> hotkey device is recorded as a false all-in-one signal. Page moved to <code>dell7070-micro.html</code>; the old URL redirects.</td></tr><tr><td>2.0</td><td>1st December 2026</td><td>Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections.</td></tr><tr><td>1.0</td><td>29th November 2026</td><td>First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence.</td></tr></tbody></table>
 <p>Published at <a href="https://barmynon.github.io/gbos86-notes/dell7070-micro.html">https://barmynon.github.io/gbos86-notes/dell7070-micro.html</a> as part of the gbOS86 notes site (<a href="index.html">index</a>); the sanitised source and build gates live in that repository.</p>
 </main></body></html>

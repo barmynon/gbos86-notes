@@ -2,7 +2,7 @@
 
 The full test list, what has passed, and the three fixes that needed code
 
-**Document version: 4.0** · published 1st December 2026 · Fourth edition
+**Document version: 4.1** · published 1st December 2026 · Fourth edition
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB
 - Display: 3840×2160 external monitor on DP-2; there is no built-in panel
@@ -251,16 +251,6 @@ although a drag that lands on the wrong window scrolls that window instead.
   been proved after the disconnect-on-suspend overrides.
 - **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this Micro is a different
   data point, not a replication.
-
-## 6. Document history
-
-| Version | Date | Change |
-|---|---|---|
-| 4.0 | 1st December 2026 | The owner's full test list moved to the front as section 0: Google services, multi-user, windowing, display, audio, peripherals, networking, power, the Linux VM and the port itself, each with a tick or a box. The old status list is folded into it. |
-| 3.0 | 1st December 2026 | Replaced the "four problems" framing with a tick list of every subsystem checked on this box, split into fixed and open. |
-| 2.1 | 1st December 2026 | Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the `dell_wmi_aio` hotkey device is recorded as a false all-in-one signal. Page moved to `dell7070-micro.html`; the old URL redirects. |
-| 2.0 | 1st December 2026 | Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections. |
-| 1.0 | 29th November 2026 | First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence. |
 
 Published at <https://barmynon.github.io/gbos86-notes/dell7070-micro.html> as part of the
 gbOS86 notes site ([index](index.html)); the sanitised source and build gates live in that repository.
