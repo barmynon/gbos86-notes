@@ -37,10 +37,10 @@ a { color:var(--acc); }
 </style></head>
 <body><main>
 <h1>Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)</h1>
-<nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Summary</a></li><li><a href="#s1">1. What breaks, and what is fixed</a></li><li><a href="#s2">2. No sound at boot</a></li><li><a href="#s3">3. The fake battery</a></li><li><a href="#s4">4. Sleep and wake</a></li><li><a href="#s5">5. Windows: snapping, maximise, the desk</a></li><li><a href="#s6">6. What is not proven</a></li><li><a href="#s7">7. Document history</a></li></ul></nav>
+<nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. The full test list</a></li><li><a href="#s1">1. No sound at boot</a></li><li><a href="#s2">2. The fake battery</a></li><li><a href="#s3">3. Sleep and wake</a></li><li><a href="#s4">4. Windows: snapping, maximise, the desk</a></li><li><a href="#s5">5. What is not proven</a></li><li><a href="#s6">6. Document history</a></li></ul></nav>
 
-<p>Every subsystem that needed a fix, what is fixed, and what is still broken</p>
-<p><strong>Document version: 3.0</strong> · published 1st December 2026 · Third edition</p>
+<p>The full test list, what has passed, and the three fixes that needed code</p>
+<p><strong>Document version: 4.0</strong> · published 1st December 2026 · Fourth edition</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB</li>
 <li>Display: 3840×2160 external monitor on DP-2; there is no built-in panel</li>
@@ -49,57 +49,108 @@ a { color:var(--acc); }
 <li>Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026</li>
 <li>Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware</li>
 </ul>
-<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes. On this box it installs, boots and drives a 4K desk, but much of it does not work out of the box. This is the full list of what broke, ticked where a fix has been built and proved on this machine. Everything was read over wireless adb or from the boot logs; what was not measured is listed in section 6.</p>
-<h2 id="s0">0. Summary</h2>
-<p>It is not four problems, it is a dozen. The two serious ones were fixed in the image: a battery that does not exist (Android read 0% and headed for a critical-battery shutdown) and USB wake (the box slept and could not be woken from the keyboard). Sound is worked around rather than fixed: the HAL is suspended at every boot and the image carries an automatic restart that has not yet been proved on this box. The rest are settings, unproven paths, or limits of the project — Play certification, on-device AI, root over adb, CPU temperature, OTA updates and the security posture among them.</p>
-<h2 id="s1">1. What breaks, and what is fixed</h2>
-<p>✅ works on this box now, after a fix where one was needed · ☐ still open, unproven, or a hard limit</p>
-<p>Sound and power:</p>
+<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and nine of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
+<h2 id="s0">0. The full test list</h2>
+<p>✅ works on this box today · ☐ untested, or a known open issue</p>
+<p><strong>Google services</strong> — all of these wait on the certification fix</p>
 <ul>
-<li>☐ <strong>Sound at boot.</strong> Silent on every cold boot until the audio HAL is restarted; <code>LIDLESS_AUDIO</code> in the tree does that automatically, but it has not been proved end to end here.</li>
-<li>☐ <strong>Line-out and headphones.</strong> Never tested; nothing was plugged into either jack.</li>
-<li>✅ <strong>Bluetooth audio.</strong> A2DP pairs and plays, SBC 44.1 kHz 16-bit only.</li>
-<li>☐ <strong>DisplayPort / HDMI audio.</strong> Untested; the codec enumerates but nothing has been played to it.</li>
-<li>✅ <strong>Fake battery.</strong> <code>FAKE_BATTERY</code> presents a 90% pack on AC; before it Android read 0%, unplugged.</li>
-<li>✅ <strong>Suspend.</strong> Enters and leaves s2idle; <code>suspend_stats/success</code> increments.</li>
-<li>✅ <strong>Wake from suspend.</strong> One keypress on the wired keyboard, after <code>USB_WAKE</code> arms the ports.</li>
-<li>☐ <strong>Bluetooth wake.</strong> The ACL is dropped on screen-off; unproven after the property overrides.</li>
-<li>☐ <strong>Screensaver.</strong> The photo dream holds the screen on indefinitely; the fix is a host-side guard.</li>
-<li>☐ <strong>Power key as sleep.</strong> One-way trip on an image without USB wake armed.</li>
+<li>☐ Play Protect shows certified after registering user 10's GSF ID</li>
+<li>☐ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)</li>
+<li>☐ Play Integrity level, checked with an app: basic / device / strong</li>
+<li>☐ Widevine level, e.g. whether Netflix plays in HD</li>
+<li>☐ Banking or work apps that refuse to run on uncertified devices</li>
+<li>☐ Phone pairing, retried after certification with logcat running</li>
+<li>☐ On-device AI: AICore forwarding is disabled and its LLM service fails to bind, so Gemini and the on-device features do not run</li>
 </ul>
-<p>Desktop:</p>
+<p><strong>Multi-user</strong> — the box runs users 0 and 10</p>
 <ul>
-<li>✅ <strong>4K display.</strong> DP-2 at 3840×2160, density 320, 60 Hz.</li>
-<li>✅ <strong>USB keyboard and mouse.</strong> HID keyboard and the Logitech dongle both bind and survive suspend.</li>
-<li>✅ <strong>Window snapping.</strong> Caption drag to either edge, exact halves with a 16 px gutter.</li>
-<li>✅ <strong>Maximise, restore, minimise.</strong> The three caption buttons.</li>
-<li>✅ <strong>Task switcher.</strong> One desk card with a thumbnail and a close button per window.</li>
-<li>☐ <strong>Double-click to maximise.</strong> Not implemented; the caption button is the only way.</li>
-<li>☐ <strong>Meta+arrow window shortcuts.</strong> Not bound.</li>
-<li>☐ <strong>Second instance of an app.</strong> <code>am start</code> reuses the top-most instance.</li>
-<li>☐ <strong>Pointer resize.</strong> Untested with a real mouse; <code>am task resize</code> works.</li>
+<li>☐ Switching users, and which user the hub/dream UI ends up in after a reboot</li>
+<li>☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in both users</li>
+<li>☐ Notifications and alarms from the background user</li>
+<li>☐ Per-user settings that should be system-wide (time zone, display scaling, keyboard layout)</li>
 </ul>
-<p>Network, services and system:</p>
+<p><strong>Desktop windowing</strong></p>
 <ul>
-<li>✅ <strong>Wi-Fi.</strong> Intel 9560 on iwlwifi, firmware loaded, associates.</li>
-<li>✅ <strong>Ethernet.</strong> e1000e binds and the installed system runs DHCP on it; the first live-stick boot ignored the interface and that cause was never established.</li>
-<li>✅ <strong>Install and boot.</strong> USB install to the internal disk, boot menu, and update from a stick.</li>
-<li>☐ <strong>Play certification.</strong> The device is uncertified; registering its GSF ID is the fix, deferred.</li>
-<li>☐ <strong>On-device AI.</strong> AICore forwarding is disabled and the LLM service fails to bind; no hardware key attestation.</li>
-<li>☐ <strong>Root over adb.</strong> <code>adb root</code> is refused and there is no <code>su</code>; KernelSU works only after a manual Shell grant on the machine.</li>
-<li>☐ <strong>CPU temperature.</strong> No coretemp thermal zone; only the PCH and the Wi-Fi radio report.</li>
-<li>☐ <strong>Updates.</strong> USB stick only; there is no over-the-air path.</li>
-<li>☐ <strong>Hardware security.</strong> SELinux permissive, software Gatekeeper/KeyMint, Secure Boot off — treat it as an insecure device.</li>
-<li>☐ <strong>ARM-only apps.</strong> Anything without an x86_64 build will not install.</li>
+<li>✅ Free-form windows: snap, maximise/restore, minimise, task switcher</li>
+<li>☐ Pointer and edge resize with a real mouse</li>
+<li>☐ Multiple instances of one app</li>
+<li>☐ Drag and drop of text and files between windows</li>
+<li>☐ Desktop Chrome: sync, extensions, downloads</li>
+<li>☐ Keyboard Shortcuts Helper, right-click menus, hover states</li>
+<li>☐ Windows habits: double-click to maximise, Meta+arrow snap — neither is bound</li>
+<li>☐ Printing to a network printer</li>
 </ul>
-<h2 id="s2">2. No sound at boot</h2>
+<p><strong>Display and graphics</strong></p>
+<ul>
+<li>✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320</li>
+<li>☐ Second monitor: hotplug, mixed scaling, moving windows between screens</li>
+<li>☐ Booting with the monitor on a different port (DP vs HDMI)</li>
+<li>☐ Hardware video decode: 4K VP9/AV1 on YouTube, with CPU usage checked</li>
+<li>☐ GLES and Vulkan in a 3D game</li>
+</ul>
+<p><strong>Audio, remaining paths</strong></p>
+<ul>
+<li>✅ Speaker output, after one <code>audioserver</code> restart per boot (section 1)</li>
+<li>✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit</li>
+<li>☐ HDMI/DP audio out to the monitor</li>
+<li>☐ Headset mic on the front jack: record, then a video call</li>
+<li>☐ Auto-switching between headphones, speaker and Bluetooth</li>
+<li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
+</ul>
+<p><strong>Peripherals</strong></p>
+<ul>
+<li>✅ USB keyboard and the Logitech receiver's keyboard and mouse</li>
+<li>☐ USB webcam in Meet and the Camera app</li>
+<li>☐ SD card reader, and USB sticks formatted FAT32, exFAT and NTFS: mount and eject</li>
+<li>☐ Game controller over USB and Bluetooth</li>
+<li>☐ K780 in Bluetooth mode, and media keys</li>
+</ul>
+<p><strong>Networking</strong></p>
+<ul>
+<li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates</li>
+<li>✅ Ethernet: e1000e with DHCP on the installed system</li>
+<li>☐ Ethernet to Wi-Fi failover mid-stream</li>
+<li>☐ 5 GHz and WPA3 networks</li>
+<li>☐ Quick Share with the Pixel</li>
+<li>☐ VPN (always-on) and Private DNS</li>
+</ul>
+<p><strong>Power and system</strong></p>
+<ul>
+<li>✅ Wake from sleep with a keypress on the wired keyboard</li>
+<li>☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back</li>
+<li>☐ The phantom battery never triggers battery saver or a low-battery warning</li>
+<li>☐ Screensaver: the photo dream currently holds the screen on; the dark-screen guard is host-side</li>
+<li>☐ Clean shutdown and reboot, and power-on after a power loss</li>
+<li>☐ CPU temperatures readable once coretemp loads at boot</li>
+<li>☐ Wall power at idle, during sleep and under load, using the smart plug</li>
+</ul>
+<p><strong>Linux Terminal VM</strong></p>
+<ul>
+<li>☐ <code>kvm_intel</code> loads and the Linux development environment toggle appears</li>
+<li>☐ The Debian VM installs, gets network access, and can share files with Android</li>
+</ul>
+<p><strong>gbos86 port</strong></p>
+<ul>
+<li>☐ <code>/data</code> and settings survive a reboot when running from the USB stick</li>
+<li>✅ Install to the internal SSD and boot from it in UEFI</li>
+<li>☐ Each <code>gbos.cfg</code> option actually takes effect (<code>LOAD_WIFI=0</code> currently doesn't)</li>
+<li>☐ The module additions (coretemp, kvm_intel, test_power) and <code>hook.sh</code> changes survive an update</li>
+<li>☐ How updates work: reflash, A/B slots or OTA</li>
+<li>☐ Where the ~30 s boot stall comes from, under different boot conditions</li>
+<li>☐ Root from adb: <code>adb root</code> is refused, there is no <code>su</code>, and KernelSU needs a manual Shell grant</li>
+</ul>
+<p><strong>Before daily use</strong></p>
+<ul>
+<li>☐ SELinux enforcing. It is permissive now, so keep banking and work accounts off the box until this passes.</li>
+</ul>
+<h2 id="s1">1. No sound at boot</h2>
 <p>Media reports PLAYING, the volume is 15 of 15, master mute is off and the output thread is not in standby — yet nothing is audible on speaker, line-out or headphones. The tell is in the codec: while music plays, every <code>Converter: stream=</code> tag on both codecs reads 0. Samples are being pushed into a codec that was never told to listen.</p>
 <p>The cause is the missing lid. Enumerating the input devices finds a sleep button, power buttons, the Dell hotkeys and the HDA jacks, but no lid switch; <code>/sys/class/switch/</code> is empty. Android therefore reports <code>LID_ABSENT</code>, <code>DesktopPowerService</code> treats it as a closed lid and sends <code>notifySuspend(true)</code> to the audio HAL, and the HAL stays suspended and muted. The upstream account and fix are in gbos86.com/forum/t/71 (22nd November 2026); the same defect was first found on an OptiPlex 7040 with the same ALC3234 codec.</p>
 <p><strong>On a fixed image</strong> — kernel with <code>CONFIG_INPUT_GBOS_VIRTUAL_LID</code>, <code>audio/lidless_audio.sh</code>, <code>LIDLESS_AUDIO=auto</code> — nothing needs doing. To check a stick: <code>ls /sys/class/switch/</code> should list a lid, <code>/postinstall/gbos/audio/lidless_audio.sh</code> should exist, and a <code>Lid closed</code> line in the boot log means the fix is not active.</p>
 <p><strong>On this image</strong>, restart the HAL once after boot. Sound returns for the rest of the session:</p>
 <p>adb shell 'grep -c "stream=1" /proc/asound/card0/codec#0'   # 0 while playing = silent HAL adb shell 'killall audioserver'</p>
 <p>If that has to be automatic, run it from <code>hook.sh</code> a few minutes after <code>boot_completed</code>, gated on the converter count still being 0. It costs one audio blip per boot and should be deleted as soon as the image is updated.</p>
-<h2 id="s3">3. The fake battery</h2>
+<h2 id="s2">2. The fake battery</h2>
 <p>A desktop has no ACPI battery, so <code>/sys/class/power_supply</code> holds nothing the health HAL recognises. <code>dumpsys battery</code> then reports <code>present: false</code>, <code>level: 0</code>, and AC, USB and wireless all false, even though the box is on mains. The HAL logs the same pair every 30 seconds:</p>
 <p>Failed to read smart battery info from ec-executor: '-2: Failed to initialize EC device:' Battery Debug: Level=0% Status=1 CurrentUA=0 AC=0 USB=0 PluggedIn=0</p>
 <p>Android treats that as a flat, unplugged battery: Settings shows 0%, Play services complain that <code>RequiredBatteryLevel is missing</code>, and the health HAL's <code>CriticalBattery</code> path is one step away from a shutdown. That path is real — a pack made to read empty took the box down with <code>ro.boot.bootreason=shutdown,battery</code>. It is also why <code>dumpsys battery set ...</code> must never be used as a probe: it takes system_server with it.</p>
@@ -107,31 +158,29 @@ a { color:var(--acc); }
 <p>Keys in <code>gbos.cfg</code>: <code>FAKE_BATTERY=auto|1|0</code>, <code>FAKE_BATTERY_LEVEL=90</code>, <code>FAKE_BATTERY_STATUS=Charging</code>, <code>FAKE_BATTERY_AC=1</code>. Readback goes to <code>logs/boot-N/fake-battery.txt</code>. After it is installed, <code>dumpsys battery</code> reports the pack as real:</p>
 <p>AC powered: true   present: true   level: 90   status: 2 (charging)   technology: Li-ion</p>
 <p>Two consequences worth knowing. The mount hides every other supply, so the Logitech receiver's mouse battery disappears from Android — cosmetic, but it looks like a regression. And the values are file contents, so the pack can be driven at runtime (<code>echo 55 &gt;/sys/class/power_supply/battery/capacity</code>) without touching the framework.</p>
-<h2 id="s4">4. Sleep and wake</h2>
+<h2 id="s3">3. Sleep and wake</h2>
 <p>The idle path is ordinary Android: after <code>screen_off_timeout</code> (15 minutes here) the box enters <code>Dreaming</code> and runs the photo screensaver. The screen stays lit for as long as the dream runs, which is why a host-side guard fires <code>keyevent 223</code> after a dwell rather than trusting the timeout alone.</p>
 <p>Suspend itself works on this machine, and it is s2idle only. Keep <strong>Block Sleep enabled</strong> in the BIOS: with it off the firmware advertises S3, the kernel selects <code>deep</code>, and with no wake source armed the next sleep is a one-way trip. An entered s2idle cycle reads <code>PM: suspend entry (s2idle)</code> → <code>PM: suspend exit</code>, with <code>suspend_stats/success</code> going 0 → 1.</p>
 <p>The catch is waking it. On a stock image the power key takes the box off the LAN within a few seconds and nothing brings it back; recovery is a 5–10 second hold of the power button. Arming USB wake fixes that: <code>usb/wake_on_suspend.sh</code> (service <code>gbos_usb_wake</code>, <code>USB_WAKE=auto</code>) writes <code>enabled</code> to <code>power/wakeup</code> and <code>on</code> to <code>power/control</code> on every USB device <strong>and interface</strong>, plus the xHCI controllers. After that, one keypress on the wired keyboard resumes the box.</p>
-<p>Bluetooth is a separate path and is <em>not</em> covered. On screen-off Android enters <code>SuspendedState</code> with <code>bluetooth.power.suspend.disconnect_acl.enabled=true</code>, so the ACL link is dropped and a BT mouse has no link left to wake from. Setting the <code>persist.bluetooth.power.suspend.*</code> overrides only seeds them at the next boot, and the stack reads them when Bluetooth starts — so a <code>getprop</code> reading <code>false</code> beside a state machine still saying <code>Disconnect ACL on suspend=true</code> means Bluetooth has not been restarted, not that the setting failed. BT wake is unproven.</p>
+<p>Bluetooth is a separate path and is <em>not</em> covered. On screen-off Android enters <code>SuspendedState</code> with <code>bluetooth.power.suspend.disconnect_acl.enabled=true</code>, so the ACL link is dropped and a BT mouse has no link left to wake from. Setting the <code>persist.bluetooth.power.suspend.*</code> overrides only seeds them at the next boot, and the stack reads them when Bluetooth starts — so a <code>getprop</code> reading <code>false</code> beside a state machine still saying <code>Disconnect ACL on suspend=true</code> means Bluetooth has not been restarted, not that the setting failed.</p>
 <p>On the 29th November stick, the boot log shows 7 s2idle entries that each exited within 20–40 ms and one <code>freezing user space processes aborted ... 805 tasks refusing to freeze</code>. Those are normal <code>EBUSY</code> aborts, not a broken suspend path.</p>
 <p>Stopgap for an image without the arming service — keep the box out of sleep while it is on mains:</p>
 <p>adb shell settings put global stay_on_while_plugged_in 7 adb shell settings put system screen_off_timeout 2147483647</p>
 <p>Undo both (<code>0</code> and <code>900000</code>) once USB wake is installed, or the box will never sleep at all.</p>
-<h2 id="s5">5. Windows: snapping, maximise, the desk</h2>
+<h2 id="s4">4. Windows: snapping, maximise, the desk</h2>
 <p>This is a desktop build: <code>ro.build.characteristics=desktop</code>, the root task is <code>Desk</code> in freeform mode, the desk is 3840×2160 at density 320 on the external monitor, and the taskbar is 194 px tall. Every app opens as a freeform window with a caption: title, then minimise <code>–</code>, maximise/restore <code>□</code> and close <code>✕</code>, about 88 px apart — close enough that aiming at restore and hitting close is easy.</p>
 <p>Two identification traps are worth knowing here. The chassis reports <code>product_name=OptiPlex 7070</code> with SMBIOS type 3, and the kernel loads <code>dell_wmi_aio</code> and registers a <code>Dell AIO WMI hotkeys</code> input device even though this machine has no built-in screen — so neither is evidence of an all-in-one. The DMI board part number is what settles it: <code>0Y3R3K</code> is the OptiPlex 7070 MFF board, and the 4K panel above is an external monitor on DP-2.</p>
 <table><thead><tr><th>Action</th><th>Works</th><th>How it behaves</th></tr></thead><tbody><tr><td>Snap left or right half</td><td>yes</td><td>drag the caption to a screen edge; exact halves, 16 px gutter</td></tr><tr><td>Maximise / restore</td><td>yes</td><td>the <code>□</code> caption button; full width, taskbar auto-hides</td></tr><tr><td>Maximise by double-click</td><td>no</td><td>two taps on the caption do nothing</td></tr><tr><td>Restore a snapped window</td><td>yes</td><td><code>□</code> returns the pre-maximise geometry, which after a snap is full width</td></tr><tr><td>Minimise</td><td>yes</td><td><code>–</code>; the task moves to <code>MinimizedDesk_6</code></td></tr><tr><td>Task switcher</td><td>yes</td><td><code>input keyevent 187</code> gives one desk card, not phone recents</td></tr><tr><td>Meta+arrow snap</td><td>no</td><td>keyboard window shortcuts are not bound</td></tr><tr><td>Resize by dragging a corner</td><td>unproven</td><td>injected touch does nothing; <code>am task resize</code> works</td></tr><tr><td>Second instance of an app</td><td>not via <code>am</code></td><td>a second launch reuses the top-most instance</td></tr></tbody></table>
 <p>The practical points: drag-to-edge is the only snap gesture, the caption button is the only maximise, and the task switcher is a single card showing every window on the desk, each with its own ✕. A window dragged to an edge does not get dismissed by the drag — an endpoint at x=2 still snaps, although a drag that lands on the wrong window scrolls that window instead.</p>
-<h2 id="s6">6. What is not proven</h2>
+<h2 id="s5">5. What is not proven</h2>
 <ul>
 <li><strong>Audio causality</strong> is inferred. Boots 5–8 were silent with the same counters and sound followed the restart every time, but there was no controlled boot without the restart. The first HAL instance's own log was lost to logcat's ring buffer.</li>
 <li><strong><code>LIDLESS_AUDIO</code> on this box.</strong> The script exists and is wired into the image build, but the automatic restart has not been watched on a cold boot here; the proof is the manual restart.</li>
-<li><strong>Line-out and headphones</strong> are untested; the verified outputs are the internal speaker and Bluetooth.</li>
-<li><strong>BT wake</strong> after the disconnect-on-suspend overrides is unproven; the state machine has not been re-read after a Bluetooth restart with them in place.</li>
-<li><strong>Pointer resize and multiple instances</strong> were not tested with a real mouse or through the Overview card's multi-instance icon.</li>
 <li><strong>The fake battery is cosmetic.</strong> It gives Android a plausible pack; it does not add power management, battery life reporting or a real charge curve.</li>
+<li><strong>The wake test covers the wired keyboard only.</strong> Bluetooth wake is a separate path and has not been proved after the disconnect-on-suspend overrides.</li>
 <li><strong>One machine, one codec.</strong> The mechanism is cited from an OptiPlex 7040; this Micro is a different data point, not a replication.</li>
 </ul>
-<h2 id="s7">7. Document history</h2>
-<table><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead><tbody><tr><td>3.0</td><td>1st December 2026</td><td>Replaced the "four problems" framing with a tick list of every subsystem checked on this box, split into fixed and open.</td></tr><tr><td>2.1</td><td>1st December 2026</td><td>Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the <code>dell_wmi_aio</code> hotkey device is recorded as a false all-in-one signal. Page moved to <code>dell7070-micro.html</code>; the old URL redirects.</td></tr><tr><td>2.0</td><td>1st December 2026</td><td>Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections.</td></tr><tr><td>1.0</td><td>29th November 2026</td><td>First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence.</td></tr></tbody></table>
+<h2 id="s6">6. Document history</h2>
+<table><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead><tbody><tr><td>4.0</td><td>1st December 2026</td><td>The owner's full test list moved to the front as section 0: Google services, multi-user, windowing, display, audio, peripherals, networking, power, the Linux VM and the port itself, each with a tick or a box. The old status list is folded into it.</td></tr><tr><td>3.0</td><td>1st December 2026</td><td>Replaced the "four problems" framing with a tick list of every subsystem checked on this box, split into fixed and open.</td></tr><tr><td>2.1</td><td>1st December 2026</td><td>Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the <code>dell_wmi_aio</code> hotkey device is recorded as a false all-in-one signal. Page moved to <code>dell7070-micro.html</code>; the old URL redirects.</td></tr><tr><td>2.0</td><td>1st December 2026</td><td>Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections.</td></tr><tr><td>1.0</td><td>29th November 2026</td><td>First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence.</td></tr></tbody></table>
 <p>Published at <a href="https://barmynon.github.io/gbos86-notes/dell7070-micro.html">https://barmynon.github.io/gbos86-notes/dell7070-micro.html</a> as part of the gbOS86 notes site (<a href="index.html">index</a>); the sanitised source and build gates live in that repository.</p>
 </main></body></html>
