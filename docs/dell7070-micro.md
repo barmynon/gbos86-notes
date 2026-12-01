@@ -27,7 +27,7 @@ on-device AI, root over adb, CPU temperature, OTA updates and the security postu
 
 ## 1. What breaks, and what is fixed
 
-✅ fixed and proved on this box · ☐ still open, unproven, or a hard limit
+✅ works on this box now, after a fix where one was needed · ☐ still open, unproven, or a hard limit
 
 Sound and power:
 

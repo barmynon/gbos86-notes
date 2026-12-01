@@ -53,7 +53,7 @@ a { color:var(--acc); }
 <h2 id="s0">0. Summary</h2>
 <p>It is not four problems, it is a dozen. The two serious ones were fixed in the image: a battery that does not exist (Android read 0% and headed for a critical-battery shutdown) and USB wake (the box slept and could not be woken from the keyboard). Sound is worked around rather than fixed: the HAL is suspended at every boot and the image carries an automatic restart that has not yet been proved on this box. The rest are settings, unproven paths, or limits of the project — Play certification, on-device AI, root over adb, CPU temperature, OTA updates and the security posture among them.</p>
 <h2 id="s1">1. What breaks, and what is fixed</h2>
-<p>✅ fixed and proved on this box · ☐ still open, unproven, or a hard limit</p>
+<p>✅ works on this box now, after a fix where one was needed · ☐ still open, unproven, or a hard limit</p>
 <p>Sound and power:</p>
 <ul>
 <li>☐ <strong>Sound at boot.</strong> Silent on every cold boot until the audio HAL is restarted; <code>LIDLESS_AUDIO</code> in the tree does that automatically, but it has not been proved end to end here.</li>
