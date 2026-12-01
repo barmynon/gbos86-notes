@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.2** · 1st December 2026
+**Document version: 6.3** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -123,7 +123,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**27 of 67 checks pass — 40%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**28 of 67 checks pass — 42%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -296,7 +296,9 @@ and 10 is the hub
 
 **gbos86 port**
 
-- ☐ `/data` and settings survive a reboot when running from the USB stick
+- ✅ `/data` and settings survive a reboot when running from the stick — owner-confirmed at the box on
+  1st December 2026. The stick's own install keeps `/data` on the medium, which is why the check is per
+  medium: the internal SSD install is a separate line below
 - ✅ Install to the internal SSD and boot from it in UEFI
 - ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
   ([section 6](#s6))
@@ -629,6 +631,9 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.3 — 1st December 2026.** `/data` and settings surviving a reboot is ✅ on the owner's word: he
+  rebooted a stick install and its state came back, so the line moves off ☐ and is attributed to his
+  hands rather than to a probe. `28 of 67`.
 - **6.2 — 1st December 2026.** Three items ticked by the owner at the box, and one measured. The Linux
   development-environment toggle, the Debian VM installing with network access and file sharing with
   Android, and always-on VPN are all ✅ now; the VPN line goes back from ⚠ because the owner counts the

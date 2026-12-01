@@ -45,7 +45,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. No sound at boot</a></li><li><a href="#s3">3. The fake battery</a></li><li><a href="#s4">4. Sleep and wake</a></li><li><a href="#s5">5. Window management</a></li><li><a href="#s6">6. gbos.cfg reference</a></li><li><a href="#s7">7. Play certification and phone pairing</a></li><li><a href="#s8">8. Recovery</a></li><li><a href="#s9">9. What is not proven</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 6.2</strong> · 1st December 2026</p>
+<p><strong>Document version: 6.3</strong> · 1st December 2026</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro is usually shipped with a 90 W brick</li>
@@ -105,7 +105,7 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>There is no USB cable route to <code>adbd</code>, and a cable is not what is missing. The box has no USB device controller: <code>/sys/class/udc</code> is empty and no gadget module is loaded, so its ports are host-only and it can never enumerate as a USB device to another PC — an A-to-A cable produces no kernel event on either end. <code>adb tcpip 5555</code> needs a RootShell grant (KernelSU is installed but <code>gbos_ksu</code> is stopped and no <code>su</code> is on <code>PATH</code>), not a cable.</li>
 </ul>
 <h2 id="s1">1. The test list</h2>
-<p><strong>27 of 67 checks pass — 40%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
+<p><strong>28 of 67 checks pass — 42%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
 <p><strong>Sound</strong> — the boot fault is section 2</p>
 <ul>
 <li>❌ Sound at boot: every cold boot is silent until the audio HAL is restarted, and this image has no automatic restart (<a href="#s2">section 2</a>)</li>
@@ -194,7 +194,7 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 </ul>
 <p><strong>gbos86 port</strong></p>
 <ul>
-<li>☐ <code>/data</code> and settings survive a reboot when running from the USB stick</li>
+<li>✅ <code>/data</code> and settings survive a reboot when running from the stick — owner-confirmed at the box on 1st December 2026. The stick's own install keeps <code>/data</code> on the medium, which is why the check is per medium: the internal SSD install is a separate line below</li>
 <li>✅ Install to the internal SSD and boot from it in UEFI</li>
 <li>❌ Every <code>gbos.cfg</code> key takes effect: <code>LOAD_WIFI=0</code> does not — Wi-Fi still loads (<a href="#s6">section 6</a>)</li>
 <li>☐ The module additions (coretemp, kvm_intel) and the <code>hook.sh</code> changes survive an update</li>
@@ -300,6 +300,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>6.3 — 1st December 2026.</strong> <code>/data</code> and settings surviving a reboot is ✅ on the owner's word: he rebooted a stick install and its state came back, so the line moves off ☐ and is attributed to his hands rather than to a probe. <code>28 of 67</code>.</li>
 <li><strong>6.2 — 1st December 2026.</strong> Three items ticked by the owner at the box, and one measured. The Linux development-environment toggle, the Debian VM installing with network access and file sharing with Android, and always-on VPN are all ✅ now; the VPN line goes back from ⚠ because the owner counts the proven tunnel as the result, and the rig's removal (server unit disabled, keys and firewall rules gone, app uninstalled, <code>always_on_vpn_app</code> cleared) is a provisioning fact rather than a capability gap — boot-time enforcement stays named as the one unobserved part. Background-user alerts were read over adb instead of guessed: user 0's notification records are kept separately from user 10's and nothing crosses the user boundary, while user 0's own alarms keep firing with user 10 in front, measured as one extra <code>u0a208</code> delivery between 19:18 and 19:19. <code>27 of 67</code>.</li>
 <li><strong>6.1 — 1st December 2026.</strong> The VPN block is now bullets rather than one paragraph buried in a checklist line, and the WireGuard test rig is gone from both ends — server unit disabled, <code>wg0</code> and <code>/etc/wireguard</code> removed, LAN firewall rules deleted, app uninstalled and <code>always_on_vpn_app</code> cleared — so the always-on line drops from ✅ to ⚠: it was proved, it is not provisioned now, and boot enforcement was never seen. The IPsec and SSL/TLS inventory moved into the new list unchanged. <code>23 of 67</code>.</li>
 <li><strong>6.0 — 1st December 2026.</strong> SSL/TLS VPN answered in the same line: no platform profile type for it (the editor's three IKEv2 types are the whole list), so it is a <code>VpnService</code> app — which this box has already proved with WireGuard — over a <code>/dev/net/tun</code> that exists and a Conscrypt apex that is present. The attestation-gated enterprise clients are called out as unable to pass, by mechanism rather than by guess. <code>24 of 67</code> unchanged: nothing here is a new check.</li>
