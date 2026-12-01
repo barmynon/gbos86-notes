@@ -52,6 +52,16 @@ a { color:var(--acc); }
 <p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and ten of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
 <h2 id="s0">0. The full test list</h2>
 <p>✅ works on this box today · ☐ untested, or a known open issue</p>
+<p><strong>Sound</strong> — the boot problem is section 1</p>
+<ul>
+<li>☐ Sound at boot: silent on every cold boot until the audio HAL is restarted; the image now automates the restart, but that has not been watched on a cold boot here</li>
+<li>✅ Speaker output, once that restart has run</li>
+<li>✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit</li>
+<li>☐ HDMI/DP audio out to the monitor</li>
+<li>☐ Headset mic on the front jack: record, then a video call</li>
+<li>☐ Auto-switching between headphones, speaker and Bluetooth</li>
+<li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
+</ul>
 <p><strong>Google services</strong> — the Store and sync work uncertified; certification gates Play Integrity and the apps that refuse an uncertified device</p>
 <ul>
 <li>☐ Play Protect shows certified after registering user 10's GSF ID</li>
@@ -87,15 +97,6 @@ a { color:var(--acc); }
 <li>☐ Booting with the monitor on a different port (DP vs HDMI)</li>
 <li>☐ Hardware video decode: 4K VP9/AV1 on YouTube, with CPU usage checked</li>
 <li>☐ GLES and Vulkan in a 3D game</li>
-</ul>
-<p><strong>Audio, remaining paths</strong></p>
-<ul>
-<li>✅ Speaker output, after one <code>audioserver</code> restart per boot (section 1)</li>
-<li>✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit</li>
-<li>☐ HDMI/DP audio out to the monitor</li>
-<li>☐ Headset mic on the front jack: record, then a video call</li>
-<li>☐ Auto-switching between headphones, speaker and Bluetooth</li>
-<li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
 </ul>
 <p><strong>Peripherals</strong></p>
 <ul>

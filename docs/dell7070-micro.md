@@ -21,6 +21,17 @@ a restart, which the image now automates but which has not yet been watched on a
 
 ✅ works on this box today · ☐ untested, or a known open issue
 
+**Sound** — the boot problem is section 1
+
+- ☐ Sound at boot: silent on every cold boot until the audio HAL is restarted; the image now
+  automates the restart, but that has not been watched on a cold boot here
+- ✅ Speaker output, once that restart has run
+- ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit
+- ☐ HDMI/DP audio out to the monitor
+- ☐ Headset mic on the front jack: record, then a video call
+- ☐ Auto-switching between headphones, speaker and Bluetooth
+- ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
+
 **Google services** — the Store and sync work uncertified; certification gates Play Integrity and the
 apps that refuse an uncertified device
 
@@ -59,15 +70,6 @@ apps that refuse an uncertified device
 - ☐ Booting with the monitor on a different port (DP vs HDMI)
 - ☐ Hardware video decode: 4K VP9/AV1 on YouTube, with CPU usage checked
 - ☐ GLES and Vulkan in a 3D game
-
-**Audio, remaining paths**
-
-- ✅ Speaker output, after one `audioserver` restart per boot (section 1)
-- ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit
-- ☐ HDMI/DP audio out to the monitor
-- ☐ Headset mic on the front jack: record, then a video call
-- ☐ Auto-switching between headphones, speaker and Bluetooth
-- ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
 
 **Peripherals**
 
