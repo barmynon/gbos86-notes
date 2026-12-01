@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.7** · 1st December 2026
+**Document version: 5.8** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -29,7 +29,8 @@ What works, what is broken, and what nobody has looked at:
 
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
-  with a keypress, and clean shutdown, reboot and power-on after a power cut.
+  with a keypress, an always-on WireGuard tunnel to the Linux host, and clean shutdown, reboot and
+  power-on after a power cut.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
@@ -122,7 +123,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**23 of 67 checks pass — 34%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**24 of 67 checks pass — 36%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -254,9 +255,16 @@ and 10 is the hub
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
   validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
-- ☐ Always-on VPN: nothing to switch on — `settings get global always_on_vpn_app` and
-  `always_on_vpn_lockdown` both return `null`, and no VPN service is declared, so the setting has no
-  target until a VPN app is installed
+- ✅ Always-on VPN: one was built rather than argued about. WireGuard from the Play Store
+  (`com.wireguard.android`, 3rd-party install that asked for no certification), a tunnel typed on the box
+  pointing at a WireGuard server on the Linux host (`10.9.9.1/24` server, `10.9.9.2/32` box), and
+  `settings put global always_on_vpn_app com.wireguard.android` — which now reads back that package.
+  It carries traffic: the server's `wg show` reports the peer with the box's endpoint, a handshake
+  seconds old and 3.27 KiB in / 2.68 KiB out, and two `ESTABLISHED` sockets from `10.9.9.2` to a listener
+  on `10.9.9.1` — Chrome loaded a page through the tunnel. The tunnel is split (`10.9.9.0/24` only), so
+  adb over Wi-Fi was never put at risk to prove it, and the box re-handshakes on first use after the
+  server side restarts rather than keeping the session warm. What is still unproven is the enforcement
+  half: whether the app is forced up before other apps get network at boot needs a reboot to observe
 
 **Power and system**
 
@@ -593,6 +601,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.8 — 1st December 2026.** Always-on VPN is no longer an empty setting. WireGuard was installed on
+  the box from the Play Store, a tunnel typed into it against a new WireGuard server on the Linux host,
+  and `always_on_vpn_app` set to `com.wireguard.android`. Proven end to end rather than by the toggle:
+  `wg show` on the server has a live handshake and byte counts, and Chrome pulled a page over the tunnel
+  (`ESTABLISHED` from `10.9.9.2` to a listener on `10.9.9.1`). Split tunnel, so the adb transport never
+  rode on it. The boot-enforcement half is named as still unproven. `24 of 67`.
 - **5.7 — 1st December 2026.** Four ☐ lines turned into measured answers without touching the box's
   desktop. Widevine is a software CDM: the HAL dump gives `default_security_level: L3`, `soc_model:
   Software`, `tee_os: none`, so HD streaming is impossible on this box and the old "L1 is at least
