@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.4** · 1st December 2026
+**Document version: 6.5** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -65,8 +65,7 @@ stick. Afterwards `fsck.fat -n /dev/sdX2` must be clean — "File size is N byte
 - UEFI boot, not legacy. **Secure Boot off** — the image is unsigned, and the booted system reports
   `verifiedbootstate=orange`.
 - **SATA operation AHCI**, not RAID/Intel RST. RST hides the internal disk from the installer.
-- **Block Sleep enabled.** With it off the firmware advertises S3, the kernel picks `deep`, and with no
-  wake source armed the next sleep is a one-way trip. Section 2.3 has the detail.
+- **Block Sleep enabled** — [section 2.3](#s2-3) explains why.
 - **VT-x on** (VT-d not needed). Without it `kvm_intel` never loads and the Linux VM has no hypervisor.
 - **USB Wake Support on**, **Deep Sleep Control disabled**, so a keypress can bring the box back.
 - **AC recovery = Power On.** Set explicitly, this is what makes the box return by itself after a power
@@ -123,15 +122,15 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**28 of 67 checks pass — 42%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**28 of 67 checks pass — 42%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
-**Sound** — one line each; symptom, cause and workaround are in section 2
+**Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
 - ❌ Sound at boot: silent on every cold boot until the audio HAL is restarted, and this image has no
-  automatic restart ([section 2](#s2))
-- ⚠ Speaker output: works after that restart, which needs root ([section 2](#s2))
-- ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled — owner-confirmed
-- ⚠ HDMI/DP audio to the monitor: works after the same restart ([section 2](#s2))
+  automatic restart ([section 2.1](#s2-1))
+- ⚠ Speaker output: works after that restart, which needs root ([section 2.1](#s2-1))
+- ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
+- ⚠ HDMI/DP audio to the monitor: works after the same restart ([section 2.1](#s2-1))
 - ☐ Headset mic on the front jack: record, then a video call
 - ☐ Auto-switching between headphones, speaker and Bluetooth
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
@@ -140,8 +139,7 @@ adb connect <ip>:<connect port>
 
 - ❌ Play Protect shows certified: still "Device is not certified" after registering user 10's 16-hex
   value ([section 5](#s5))
-- ✅ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive) —
-  confirmed by the owner on 1st December 2026
+- ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
 - ☐ Play Integrity level, checked with an app: basic / device / strong
 - ❌ Widevine HD: the HAL answers with a software CDM — `dumpsys android.hardware.drm.IDrmFactory/widevine`
   reports `default_security_level: L3`, `soc_model: Software`, `tee_os: none`, `form_factor: L3`,
@@ -149,8 +147,7 @@ adb connect <ip>:<connect port>
   VP9 decoder beside it does not lift that, because L1 needs keys held in a TEE. Read 1st December 2026
 - ☐ Banking or work apps that refuse to run on uncertified devices
 - ☐ Phone pairing: the QR code opens the phone's toggles and the 7070 never responds ([section 5](#s5))
-- ✅ On-device AI: AICore binds and Gemini and the on-device features run — confirmed on the box on
-  1st December 2026
+- ✅† On-device AI: AICore binds and Gemini and the on-device features run
 
 **Multi-user** — the box runs users 0, 10 and 11; user 11 is an empty "New User" created during testing,
 and 10 is the hub
@@ -175,14 +172,17 @@ and 10 is the hub
 **Window management** — all of it is in the table in section 3
 
 - ✅ Free-form windows: snap, maximise/restore, minimise, task switcher ([section 3](#s3))
-- ✅ Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it — owner-confirmed with a real mouse on 1st December 2026. The earlier ☐ was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events, which the freeform resize path ignores, and the box enumerates three relative pointers in `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
+- ✅† Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it. The earlier ☐
+  was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events,
+  which the freeform resize path ignores, and the box enumerates three relative pointers in
+  `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
 - ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
   not `am start`: a second `am start` reuses the top-most instance ([section 3](#s3))
 - ☐ Drag and drop of text and files between windows
 - ✅ Desktop Chrome: sync, extensions, downloads
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
-- ✅ Double-click to maximise: double-clicking a caption maximises the window — owner-confirmed with a
-  real mouse on 1st December 2026; two injected taps on the same caption do nothing
+- ✅† Double-click to maximise: double-clicking a caption maximises the window; two injected taps on the
+  same caption do nothing
 - ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
   window left its frame unchanged at `[0,72][3840,2159]`
 - ☐ Printing to a network printer: both services are bound in `dumpsys print` for user 10
@@ -271,12 +271,13 @@ and 10 is the hub
   boot-time enforcement of the setting is the one part still unobserved. What the image carries for IPsec
   and for SSL/TLS is in the VPN notes under this list
 
-**Power and system** — one line each; the mechanisms are in section 2
+**Power and system** — one line each; the wake and screensaver mechanisms are in [section 2.3](#s2-3),
+the fake pack in [2.2](#s2-2)
 
-- ✅ Wake from sleep with a keypress on the wired keyboard ([section 2](#s2))
-- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2](#s2))
-- ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2](#s2))
-- ⚠ Screensaver reaches a dark screen only through a guard running on another machine ([section 2](#s2))
+- ✅ Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
+- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2.3](#s2-3))
+- ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2.2](#s2-2))
+- ⚠ Screensaver reaches a dark screen only through a guard on another machine ([section 2.3](#s2-3))
 - ✅ Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: no driver for it exists in this kernel; only the PCH and the Wi-Fi chip report
 - ☐ Wall power at idle, during sleep and under load, using the smart plug
@@ -284,17 +285,15 @@ and 10 is the hub
 **Linux Terminal VM**
 
 - ✅ `kvm_intel` is loaded, and `com.android.virtualization.terminal` is installed and enabled for user 10
-- ✅ The Linux development environment toggle appears in Settings — owner-confirmed at the box on 1st
-  December 2026
-- ✅ The Debian VM installs, gets network access and shares files with Android — owner-confirmed at the
-  box on 1st December 2026; the toggle and the guest live in Settings and the VM's own window, which is
-  why neither half could be read over adb
+- ✅† The Linux development environment toggle appears in Settings
+- ✅† The Debian VM installs, gets network access and shares files with Android — the toggle and the guest
+  live in Settings and the VM's own window, which is why neither half can be read over adb
 
 **gbos86 port**
 
-- ✅ `/data` and settings survive a reboot when running from the stick — owner-confirmed at the box on
-  1st December 2026. The stick's own install keeps `/data` on the medium, which is why the check is per
-  medium: the internal SSD install is a separate line below
+- ✅† `/data` and settings survive a reboot when running from the stick. The stick's own install keeps
+  `/data` on the medium, which is why the check is per medium: the internal SSD install is a separate line
+  below
 - ✅ Install to the internal SSD and boot from it in UEFI
 - ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
   ([section 4](#s4))
@@ -331,11 +330,12 @@ and 10 is the hub
 - One VPN at a time: a second profile displaces the first, whichever type it is.
 
 ```{details} Evidence — the counters behind these ticks
-Every tick was read on the box on 1st December 2026 over wireless adb, not inferred from earlier notes —
-except the three pointer results (drag an edge or corner to resize, double-click a caption to maximise),
-which are the owner's own tests with a real mouse. Those cannot be read from adb: `input tap` and
-`input swipe` carry the touchscreen source, so a mouse is never synthesised, which is why those lines sat
-at ☐ and ❌ while the hardware below them was fine. The counters: `dumpsys display` for the panel mode and density, `cmd wifi status` and
+Every ✅ was measured on 1st December 2026. The ones without † came over wireless adb, not from earlier
+notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
+gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
+dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
+four he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, and
+`/data` persistence on the stick. The counters: `dumpsys display` for the panel mode and density, `cmd wifi status` and
 `wifi list-scan-results` for the 5260 MHz association and the AP's `RSN-PSK+SAE` capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
 android.hardware.media.c2.IComponentStore/default` for the cros-codecs decoder list (it prints no AV1
@@ -441,7 +441,7 @@ this machine down with `ro.boot.bootreason=shutdown,battery`. Read battery state
 builds a tmpfs holding a `battery/` supply and an `AC/` supply and bind-mounts it over
 `/sys/class/power_supply`. It is seeded high and on mains, because the first read is the one the HAL acts
 on. This is not a kernel module and not `test_power`: it is `gbos/fake_battery.sh` plus the
-`FAKE_BATTERY*` keys in `gbos.cfg` (section 4).
+`FAKE_BATTERY*` keys in `gbos.cfg` ([section 4](#s4)).
 
 ```
 AC powered: true   present: true   level: 90   status: 2 (charging)   technology: Li-ion
@@ -469,8 +469,8 @@ controllers, after which a keypress on the wired keyboard resumes the box: `PM: 
 
 **Keep Block Sleep enabled in the BIOS.** With it off the firmware advertises S3, the kernel selects
 `deep`, and with every GPE disabled the next sleep is a one-way trip — the box leaves the network about
-five seconds after the keypress and needs a 5–10 second hold of the power button. Section 6 has the
-recovery steps for a box that has already taken that trip.
+five seconds after the keypress and needs a 5–10 second hold of the power button. [Section 6](#s6) has
+the recovery steps for a box that has already taken that trip.
 
 **Bluetooth cannot wake this box yet.** On screen-off Android enters `SuspendedState` with
 `bluetooth.power.suspend.disconnect_acl.enabled=true`, so the ACL link is dropped and a Bluetooth mouse
@@ -546,10 +546,10 @@ proved it. Everything here is edited on the stick and takes effect at the next b
 | `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
 | `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
 | `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots, which is why boot 8 is the one with counters |
-| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, section 2.1** |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, [section 2.1](#s2-1)** |
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
-| `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 2.2 |
+| `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — [section 2.2](#s2-2) |
 | `FAKE_BATTERY_LEVEL` | `90` | seeded capacity; keep it high or the health HAL shuts down | yes |
 | `FAKE_BATTERY_STATUS` | `Charging` | seeded status | yes |
 | `FAKE_BATTERY_AC` | `1` | AC supply online | yes |
@@ -586,9 +586,9 @@ verdicts — banking apps, some DRM playback — would still fail.
 
 ## 6. Recovery
 
-- **Sleep that does not come back.** Hold the power button 5–10 seconds. Then check the BIOS setting
-  from section 0: S3 with no armed wake source is the usual cause, and `Block Sleep` must be enabled —
-  section 2.3 explains why, in one place.
+- **Sleep that does not come back.** Hold the power button 5–10 seconds, then check the BIOS setting from
+  section 0: S3 with no armed wake source is the usual cause, and `Block Sleep` must be enabled —
+  [section 2.3](#s2-3) has the reason.
 - **A failed or interrupted update.** The installer writes `super.img` into the GBOSSYS partition and
   verifies it file by file; an interrupted run leaves a half-written system image. The way back is a
   stick, not a key command: boot the stick (the live entry always works, writes nothing) and re-run the
@@ -628,6 +628,14 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.5 — 1st December 2026.** Owner results now carry their own mark. Eight ✅ lines were the owner's hands
+  at the box and are marked †, with † in the tally legend, so the Evidence note no longer claims every tick
+  came from adb: it names the eight and says why adb cannot produce them — touch-source gestures, a
+  Settings-only toggle, a guest OS in its own window, and four results he reported from using the box.
+  Numbered subsections now get their own anchors, so the checklist points at 2.1, 2.2 or 2.3 instead of the
+  whole chapter, and the `gbos.cfg` rows link rather than naming a section in prose. The BIOS list's Block
+  Sleep line keeps only the pointer, leaving the reason in 2.3 alone. The changelog keeps the last three
+  versions and defers the rest to git. `28 of 67` unchanged.
 - **6.4 — 1st December 2026.** Restructured; no verdict changed. Sections 2–4 were three chapters making
   one argument — Googlebook OS expects a laptop, this is a desktop — and each of them repeated itself in
   the section 1 subgroups, in the closing "what is not proven" list and in recovery. They are now one
@@ -640,94 +648,9 @@ The measurements that do not change a decision, kept out of the prose above.
 - **6.3 — 1st December 2026.** `/data` and settings surviving a reboot is ✅ on the owner's word: he
   rebooted a stick install and its state came back, so the line moves off ☐ and is attributed to his
   hands rather than to a probe. `28 of 67`.
-- **6.2 — 1st December 2026.** Three items ticked by the owner at the box, and one measured. The Linux
-  development-environment toggle, the Debian VM installing with network access and file sharing with
-  Android, and always-on VPN are all ✅ now; the VPN line goes back from ⚠ because the owner counts the
-  proven tunnel as the result, and the rig's removal (server unit disabled, keys and firewall rules gone,
-  app uninstalled, `always_on_vpn_app` cleared) is a provisioning fact rather than a capability gap —
-  boot-time enforcement stays named as the one unobserved part. Background-user alerts were read over adb
-  instead of guessed: user 0's notification records are kept separately from user 10's and nothing crosses
-  the user boundary, while user 0's own alarms keep firing with user 10 in front, measured as one extra
-  `u0a208` delivery between 19:18 and 19:19. `27 of 67`.
-- **6.1 — 1st December 2026.** The VPN block is now bullets rather than one paragraph buried in a
-  checklist line, and the WireGuard test rig is gone from both ends — server unit disabled, `wg0` and
-  `/etc/wireguard` removed, LAN firewall rules deleted, app uninstalled and `always_on_vpn_app` cleared —
-  so the always-on line drops from ✅ to ⚠: it was proved, it is not provisioned now, and boot
-  enforcement was never seen. The IPsec and SSL/TLS inventory moved into the new list unchanged.
-  `23 of 67`.
-- **6.0 — 1st December 2026.** SSL/TLS VPN answered in the same line: no platform profile type for it (the
-  editor's three IKEv2 types are the whole list), so it is a `VpnService` app — which this box has already
-  proved with WireGuard — over a `/dev/net/tun` that exists and a Conscrypt apex that is present. The
-  attestation-gated enterprise clients are called out as unable to pass, by mechanism rather than by
-  guess. `24 of 67` unchanged: nothing here is a new check.
-- **5.9 — 1st December 2026.** Added the IPsec inventory to the VPN line, after the owner asked whether
-  the box supports it: the IPsec mainline module, `IIpSecService`, the two `ipsec_tunnel*` features and
-  kernel `XFRM_USER`+`INET_ESP` are all present, and the VPN editor offers IKEv2 in MSCHAPv2, PSK and
-  RSA flavours — no L2TP/IPSec or PPTP. The tunnel itself is left unbuilt and named as such, because
-  bringing one up means taking the WireGuard profile down.
-- **5.8 — 1st December 2026.** (Superseded by 6.1, which removed the rig.) Always-on VPN was no longer an
-  empty setting. WireGuard was installed on
-  the box from the Play Store, a tunnel typed into it against a new WireGuard server on the Linux host,
-  and `always_on_vpn_app` set to `com.wireguard.android`. Proven end to end rather than by the toggle:
-  `wg show` on the server has a live handshake and byte counts, and Chrome pulled a page over the tunnel
-  (`ESTABLISHED` from `10.9.9.2` to a listener on `10.9.9.1`). Split tunnel, so the adb transport never
-  rode on it. The boot-enforcement half is named as still unproven. `24 of 67`.
-- **5.7 — 1st December 2026.** Four ☐ lines turned into measured answers without touching the box's
-  desktop. Widevine is a software CDM: the HAL dump gives `default_security_level: L3`, `soc_model:
-  Software`, `tee_os: none`, so HD streaming is impossible on this box and the old "L1 is at least
-  possible" guess is withdrawn — the line becomes ❌. WPA3 gets its real blocker named: the stack carries
-  `WIFI_FEATURE_WPA3_SAE`, `SAE_PK`, `OWE` and FILS, the saved profile is `wpa2-psk` with `PMF: false`,
-  and the only SAE-only SSID in range is one this box has no key for. Always-on VPN is `null` in both
-  global settings, so there is nothing to switch on; printing has both services bound and no printer on
-  the LAN — an mDNS browse returns no `_ipp._tcp` or `_printer._tcp` at all. `23 of 67`.
-- **5.6 — 1st December 2026.** Three window-management lines corrected by the owner at the box, with a real
-  mouse: dragging an edge or corner resizes a freeform window (the ☐ becomes ✅), and double-clicking a
-  caption maximises (the ❌ was a touchscreen-injection artefact, now split off as its own ✅). What
-  remains broken is keyboard-only snapping: `META_LEFT`+`DPAD_LEFT` injected against the focused, maximised
-  Chrome window left its frame at `[0,72][3840,2159]`, so that line keeps its ❌ and now carries its own
-  evidence. The pointer hardware behind the two new ticks is in `/proc/bus/input/devices`: three relative
-  pointers (Logitech M510, M185/M225, M185) beside the K780 keyboard. `23 of 67`.
-- **5.5 — 1st December 2026.** The keyboard line split, because "media keys" was asserting more than was
-  tested. The K780 itself stays ✅; media keys become their own ☐ with the evidence that does exist — the
-  keyboard reports every media usage in `getevent -pl`, and the OS handles them (injected KEY_VOLUME_DOWN
-  moved STREAM_MUSIC 5 → 4 and back) — and the gap named: a physical press driving an app.
-- **5.4 — 1st December 2026.** The previous edition is retired. Everything it held lives here now, so
-  `dell7070-micro.html` is no longer built or listed in the index; the URL is a redirect stub to this page,
-  the same way the original slug is handled. The build drops that report and fails if the index lists it.
-- **5.3 — 1st December 2026.** Failover closed in both directions, by hand on the RJ45, with a device-side
-  logger recording which local address sources every fetch. Cable out: last wired 200 at 14:54:22, one probe
-  lost to its 3 s timeout, traffic on `wlan0` from 14:54:29 — about 5 s, one request lost. Cable back: carrier
-  14:55:39, one renegotiation bounce, DHCP 14:55:43, default back on `eth0` 14:55:45, nothing failed. The ❌
-  for ADB over USB now carries the C-to-C experiment — a config-error loop on both hosts, no UDC — instead of
-  arguing from an empty `/sys/class/udc`. Ethernet line gains the measured figure: 117.6 MB/s, 940 Mb/s, 94% of
-  line rate over three 300 MiB fetches, zero errors, 4 retransmits per 314 MB, with the 1 Gb ceiling traced to
-  the switch's advertised modes.
-- **5.2 — 1st December 2026.** Adb transport archaeology, prompted by an attempt to hold a control channel
-  with Wi-Fi off. Three transport facts promoted into section 0.4: the wireless-debugging TLS listener binds
-  every address but dies with Wi-Fi (`svc wifi disable` closed 36805 on both addresses in ~5 s), the plain
-  listener is loopback-only (`service.adb.listen_addrs = tcp:localhost:5555`, so a LAN connect to 5555 is
-  refused), and there is no USB route at all because the box has no UDC (`/sys/class/udc` empty, no gadget
-  module) — which is why a host-to-host cable produces no enumeration (a C-to-C attempt in 5.3 showed the
-  stronger form: a config-error loop at both ends). New ❌ line for
-  ADB over USB. The failover item now carries the measured Wi-Fi-off half: 2 min 10 s, 64/64 probes at
-  2.59 ms mean, `eth0` unaffected; the reverse direction still waits on hands. `20 of 65`.
-- **5.1 — 1st December 2026.** Driver probe of the running system, read-only over adb. NTFS sticks are
-  a known failure, not an untested item: there is no `ntfs`/`ntfs3` in `/proc/filesystems` and no
-  `ntfs-3g` in the image, so the storage line split into three — SD, FAT32/exFAT, NTFS. The SD reader
-  has no host controller at all (`/sys/class/mmc_host` empty with `rtsx_pci_sdmmc` loaded). The webcam
-  and controller items now record that `uvcvideo`, `snd-usb-audio` and `xpad` are present, so those
-  tests are waiting on hardware, not on the image. The failover item says which interface is actually
-  the default (Ethernet, not Wi-Fi) and why the switch cannot be flipped from this side. Private DNS
-  addresses refreshed to the ones live today. `20 of 64`.
-- **5.0 — 1st December 2026.** Reviewed edition. Commands moved into real code blocks (two of them were
-  rendering as one line, and the `killall audioserver` recipe is now described accurately as needing
-  root). Three-state checklist: ✅ / ⚠ / ❌ / ☐, with the half-passed items split. Install guide and
-  `gbos.cfg` reference added. Certification and phone-pairing findings, and recovery, are new sections.
-  The hardware-identification notes moved to the machine summary; the duplicates around the audio
-  caveat and window management are gone; the version is stated once.
-- **4.x — 1st December 2026.** Earlier editions of the same record: ticks added as tests passed, the
-  pass counter introduced, the gbOS86 credit added.
-- **1.0 — 29th November 2026.** First edition: the silent-audio diagnosis and the boot evidence.
+Earlier versions — 6.2 back to 1.0, from the WireGuard and background-alert measurements through the
+window-management corrections to the first silent-audio diagnosis — are in the repository's history:
+[github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
 
 Published at <https://barmynon.github.io/gbos86-notes/gbos86-dell7070-micro-guide.html> as part of the
 gbOS86 notes site ([index](index.html)); the sanitised source and build gates live in that repository.

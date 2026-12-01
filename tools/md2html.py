@@ -207,6 +207,10 @@ def main():
     toc = [f'<li><a href="#s{m.group(1)}">{m.group(1)}. {html.escape(m.group(2))}</a></li>'
            for m in re.finditer(r"^## (\d+)\. (.+)$", md, re.M)]
     body = re.sub(r"<h2>(\d+)\. (.*?)</h2>", lambda m: f'<h2 id="s{m.group(1)}">{m.group(1)}. {m.group(2)}</h2>', body)
+    # A numbered subsection ("### 2.2 No battery") gets its own anchor, so a checklist line can cite 2.2
+    # instead of the whole chapter.
+    body = re.sub(r"<h3>(\d+)\.(\d+)\s+(.*?)</h3>",
+                  lambda m: f'<h3 id="s{m.group(1)}-{m.group(2)}">{m.group(1)}.{m.group(2)} {m.group(3)}</h3>', body)
 
     # title first, then the contents panel
     if h1 := re.search(r"<h1>(.*?)</h1>", body, re.S):
