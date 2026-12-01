@@ -12,8 +12,9 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and eighteen of the checks below already pass. Everything
-else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
+desktop. It installs, boots and drives a 4K desk; the counter at the head of the list below is the
+score so far. Everything not ticked is untested, so treat it as a candidate failure rather than a
+known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
 
