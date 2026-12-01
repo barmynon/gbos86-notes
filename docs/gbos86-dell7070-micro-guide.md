@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.8** · 1st December 2026
+**Document version: 5.9** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -264,7 +264,15 @@ and 10 is the hub
   on `10.9.9.1` — Chrome loaded a page through the tunnel. The tunnel is split (`10.9.9.0/24` only), so
   adb over Wi-Fi was never put at risk to prove it, and the box re-handshakes on first use after the
   server side restarts rather than keeping the session warm. What is still unproven is the enforcement
-  half: whether the app is forced up before other apps get network at boot needs a reboot to observe
+  half: whether the app is forced up before other apps get network at boot needs a reboot to observe.
+  No third-party app is needed for IPsec, either — the platform stack is whole: the IPsec mainline
+  module is mounted (`/system/apex/com.android.ipsec`, carrying `android.net.ipsec.ike.jar`),
+  `android.net.IIpSecService` is registered, the build declares `android.software.ipsec_tunnels` and
+  `ipsec_tunnel_migration`, the kernel has `CONFIG_XFRM_USER=y` and `CONFIG_INET_ESP=y` (AH is not
+  set, which nothing uses), and the VPN editor offers exactly three types: `IKEv2/IPSec MSCHAPv2`,
+  `IKEv2/IPSec PSK` and `IKEv2/IPSec RSA`. L2TP/IPSec and PPTP are gone from this Android, so a
+  legacy profile from a router's VPN page will not import. An IKEv2 tunnel is not yet brought up —
+  that test displaces the WireGuard profile, since Android runs one VPN at a time
 
 **Power and system**
 
@@ -601,6 +609,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.9 — 1st December 2026.** Added the IPsec inventory to the VPN line, after the owner asked whether
+  the box supports it: the IPsec mainline module, `IIpSecService`, the two `ipsec_tunnel*` features and
+  kernel `XFRM_USER`+`INET_ESP` are all present, and the VPN editor offers IKEv2 in MSCHAPv2, PSK and
+  RSA flavours — no L2TP/IPSec or PPTP. The tunnel itself is left unbuilt and named as such, because
+  bringing one up means taking the WireGuard profile down.
 - **5.8 — 1st December 2026.** Always-on VPN is no longer an empty setting. WireGuard was installed on
   the box from the Play Store, a tunnel typed into it against a new WireGuard server on the Linux host,
   and `always_on_vpn_app` set to `com.wireguard.android`. Proven end to end rather than by the toggle:
