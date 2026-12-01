@@ -12,7 +12,7 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and ten of the checks below already pass. Everything
+desktop. It installs, boots and drives a 4K desk, and eleven of the checks below already pass. Everything
 else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
@@ -27,7 +27,7 @@ a restart, which the image now automates but which has not yet been watched on a
   automates the restart, but that has not been watched on a cold boot here
 - ✅ Speaker output, once that restart has run
 - ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit
-- ☐ HDMI/DP audio out to the monitor
+- ✅ HDMI/DP audio out to the monitor, once the HAL restart has run
 - ☐ Headset mic on the front jack: record, then a video call
 - ☐ Auto-switching between headphones, speaker and Bluetooth
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
