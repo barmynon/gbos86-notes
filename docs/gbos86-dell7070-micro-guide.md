@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.9** · 1st December 2026
+**Document version: 6.0** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -271,8 +271,16 @@ and 10 is the hub
   `ipsec_tunnel_migration`, the kernel has `CONFIG_XFRM_USER=y` and `CONFIG_INET_ESP=y` (AH is not
   set, which nothing uses), and the VPN editor offers exactly three types: `IKEv2/IPSec MSCHAPv2`,
   `IKEv2/IPSec PSK` and `IKEv2/IPSec RSA`. L2TP/IPSec and PPTP are gone from this Android, so a
-  legacy profile from a router's VPN page will not import. An IKEv2 tunnel is not yet brought up —
-  that test displaces the WireGuard profile, since Android runs one VPN at a time
+  legacy profile from a router's VPN page will not import. **SSL/TLS VPNs are app territory only:** the
+  platform has no OpenVPN- or AnyConnect-style profile type (those three are the whole list), so an SSL
+  VPN is a third-party app riding `VpnService` — the path WireGuard already proves. The plumbing is
+  there for it: `/dev/net/tun` and `/dev/tun` exist, Conscrypt ships as an apex
+  (`com.google.android.conscrypt.apex`) for TLS 1.3, and Play offers OpenVPN Connect to this device.
+  What will not work is the enterprise kind that wants attestation — the box is uncertified with
+  `verifiedbootstate=orange` and SELinux permissive, so Play Integrity's device verdict fails by
+  construction and posture-checking clients (FortiClient, AnyConnect, Zscaler and their kin) will
+  refuse it. An IKEv2 or OpenVPN tunnel is not yet brought up — either test displaces the WireGuard
+  profile, since Android runs one VPN at a time
 
 **Power and system**
 
@@ -609,6 +617,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.0 — 1st December 2026.** SSL/TLS VPN answered in the same line: no platform profile type for it (the
+  editor's three IKEv2 types are the whole list), so it is a `VpnService` app — which this box has already
+  proved with WireGuard — over a `/dev/net/tun` that exists and a Conscrypt apex that is present. The
+  attestation-gated enterprise clients are called out as unable to pass, by mechanism rather than by
+  guess. `24 of 67` unchanged: nothing here is a new check.
 - **5.9 — 1st December 2026.** Added the IPsec inventory to the VPN line, after the owner asked whether
   the box supports it: the IPsec mainline module, `IIpSecService`, the two `ipsec_tunnel*` features and
   kernel `XFRM_USER`+`INET_ESP` are all present, and the VPN editor offers IKEv2 in MSCHAPv2, PSK and
