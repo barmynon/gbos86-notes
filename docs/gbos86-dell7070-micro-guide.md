@@ -49,8 +49,10 @@ Download the image from the gbOS86 project's Downloads & Builds page — this pa
 it; the image is assembled from Google's public recovery image. Build and flash with the project's own
 scripts, which do more than `dd`:
 
-    sh scripts/build-gbos86-image.sh          # ~35 GB free, docker running, 30–60 min
-    scripts/flash-stick.sh /dev/sdX           # identity check, sha256, oflag=direct, cmp read-back, fsck.fat -n
+```
+sh scripts/build-gbos86-image.sh          # ~35 GB free, docker running, 30–60 min
+scripts/flash-stick.sh /dev/sdX           # identity check, sha256, oflag=direct, cmp read-back, fsck.fat -n
+```
 
 Write with `oflag=direct`: without it `dd` reports page-cache speed and its own MB/s line is not the
 stick. Afterwards `fsck.fat -n /dev/sdX2` must be clean — "File size is N bytes, cluster chain length is
@@ -92,9 +94,11 @@ number typed. On this machine:
 
 Developer options → Wireless debugging → Pair device with pairing code, then:
 
-    adb mdns services        # per endpoint: pairing port, connect port, every address the box is up on
-    adb pair  <ip>:<pairing port>   <6-digit code>
-    adb connect <ip>:<connect port>
+```
+adb mdns services                     # pairing port, connect port, every address the box is up on
+adb pair  <ip>:<pairing port>   <6-digit code>
+adb connect <ip>:<connect port>
+```
 
 - The pairing port is random per dialog and the box is DHCP and dual-homed, so an address recorded
   yesterday is worthless.

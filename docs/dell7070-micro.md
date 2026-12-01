@@ -4,6 +4,10 @@ The full test list, what has passed, and the three fixes that needed code
 
 **Document version: 4.3** · published 1st December 2026 · Fourth edition
 
+**This is the previous edition.** Sections 1 and 3 render each command pair as a single line here;
+the [reviewed edition](gbos86-dell7070-micro-guide.html) fixes that, adds an install guide, and marks
+known failures separately from untested items.
+
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB
 - Display: 3840×2160 external monitor on DP-2; there is no built-in panel
 - Image: gbOS86, Android 17, build CL3B.260622.276.R5

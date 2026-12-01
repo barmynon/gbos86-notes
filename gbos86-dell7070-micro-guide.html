@@ -70,7 +70,8 @@ a { color:var(--acc); }
 <h2 id="s0">0. Install and first boot</h2>
 <h3>0.1 Write the stick</h3>
 <p>Download the image from the gbOS86 project's Downloads &amp; Builds page — this page does not redistribute it; the image is assembled from Google's public recovery image. Build and flash with the project's own scripts, which do more than <code>dd</code>:</p>
-<p>sh scripts/build-gbos86-image.sh          # ~35 GB free, docker running, 30–60 min scripts/flash-stick.sh /dev/sdX           # identity check, sha256, oflag=direct, cmp read-back, fsck.fat -n</p>
+<pre><code>sh scripts/build-gbos86-image.sh          # ~35 GB free, docker running, 30–60 min
+scripts/flash-stick.sh /dev/sdX           # identity check, sha256, oflag=direct, cmp read-back, fsck.fat -n</code></pre>
 <p>Write with <code>oflag=direct</code>: without it <code>dd</code> reports page-cache speed and its own MB/s line is not the stick. Afterwards <code>fsck.fat -n /dev/sdX2</code> must be clean — "File size is N bytes, cluster chain length is 4096 bytes" for many files means the write was truncated, not that the medium is bad.</p>
 <h3>0.2 BIOS, in one list</h3>
 <ul>
@@ -92,7 +93,9 @@ a { color:var(--acc); }
 </ul>
 <h3>0.4 ADB over the network</h3>
 <p>Developer options → Wireless debugging → Pair device with pairing code, then:</p>
-<p>adb mdns services        # per endpoint: pairing port, connect port, every address the box is up on adb pair  &lt;ip&gt;:&lt;pairing port&gt;   &lt;6-digit code&gt; adb connect &lt;ip&gt;:&lt;connect port&gt;</p>
+<pre><code>adb mdns services                     # pairing port, connect port, every address the box is up on
+adb pair  &lt;ip&gt;:&lt;pairing port&gt;   &lt;6-digit code&gt;
+adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <ul>
 <li>The pairing port is random per dialog and the box is DHCP and dual-homed, so an address recorded yesterday is worthless.</li>
 <li>A boot can drop the TLS pairing. <code>adb devices</code> empty while <code>adb mdns services</code> advertises <code>_adb-tls-pairing._tcp</code> means the box is sitting in the pairing dialog waiting for the code.</li>
