@@ -38,6 +38,11 @@ table { border-collapse:collapse; width:100%; margin:1.2em 0; font-size:.9em; di
 th,td { border:1px solid var(--line); padding:.5em .7em; text-align:left; vertical-align:top; }
 th { background:var(--code); font-weight:600; }
 hr { border:0; border-top:1px solid var(--line); margin:2.2em 0; }
+details { border:1px solid var(--line); border-radius:8px; padding:.55em .95em; margin:.9em 0;
+  background:var(--code); }
+details summary { cursor:pointer; color:var(--dim); font-size:.92em; }
+details[open] summary { margin-bottom:.5em; }
+details p { margin:.5em 0; }
 ul,ol { margin:.6em 0 .9em; padding-left:1.45em; }
 li { margin:.28em 0; }
 em { color:var(--dim); font-style:italic; }
@@ -94,6 +99,26 @@ def render(md: str) -> str:
     out, i, in_list = [], 0, None
     while i < len(lines):
         line = lines[i]
+
+        if m := re.match(r"^```\{details\}\s*(.*)$", line):
+            summary = m.group(1).strip()
+            i += 1
+            buf = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                buf.append(lines[i])
+                i += 1
+            i += 1
+            blocks, cur = [], []
+            for bl in buf:
+                if bl.strip():
+                    cur.append(bl.strip())
+                elif cur:
+                    blocks.append(" ".join(cur)); cur = []
+            if cur:
+                blocks.append(" ".join(cur))
+            inner = "".join(f"<p>{inline(b)}</p>" for b in blocks)
+            out.append(f"<details><summary>{inline(summary)}</summary>{inner}</details>")
+            continue
 
         if line.strip().startswith("```"):
             i += 1

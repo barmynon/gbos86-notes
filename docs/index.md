@@ -8,9 +8,10 @@ the evidence looks like, and which of the published fixes an image actually carr
 Each report is one machine: what breaks on it, the counters that decided it, and a section on what
 the evidence cannot support.
 
-| Report | Machine | Symptoms | Date |
+| Report | Machine | Contents | Date |
 |---|---|---|---|
-| [Getting gbOS86 working](dell7070-micro.html) | Dell OptiPlex 7070 Micro (1L) | Fault checklist: audio, fake battery, sleep and wake, windows, network, Play, AI, root | 1st December 2026 |
+| [Getting gbOS86 working — install and test record](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | Install guide, `gbos.cfg` reference, three-state fault checklist, certification, recovery | 1st December 2026 |
+| [Getting gbOS86 working — previous edition](dell7070-micro.html) | Dell OptiPlex 7070 Micro (1L) | Fault checklist: audio, fake battery, sleep and wake, windows, network, Play, AI, root | 1st December 2026 |
 
 ## 2. How these are built
 
