@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.9** · 1st December 2026
+**Document version: 6.10** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**31 of 67 checks pass — 46%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**32 of 67 checks pass — 48%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -152,7 +152,10 @@ adb connect <ip>:<connect port>
 **Multi-user** — the box runs users 0, 10 and 11; user 11 is an empty "New User" created during testing,
 and 10 is the hub
 
-- ☐ Switching users, and which user the hub/dream UI ends up in after a reboot
+- ✅† Switching users, and which user the hub/dream UI ends up in after a reboot — the switch is
+  owner-confirmed; the landing is measured on the 19:57 reboot: `uptime -s` reads 19:57:04, `am_switch_user:
+  10` lands at 19:57:30 (26 s into the boot), and `am get-current-user` reads 10. User 11 is still the empty
+  "New User" left by testing, so it is the next subject rather than a working account
 - ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in every user
 - ✅ Alerts from the background user stay in their own user. A notification posted into user 0
   (`cmd notification post -u 0`) is held in user 0's records — `cmd notification list` prints the user id
@@ -345,8 +348,9 @@ Every ✅ was measured on 1st December 2026. The ones without † came over wire
 notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
 gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
 dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
-six he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
-persistence on the stick, a boot with the monitor on the other video port, and 4K YouTube playback. The counters: `dumpsys display` for the panel mode and density, `cmd
+seven he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
+persistence on the stick, a boot with the monitor on the other video port, 4K YouTube playback, and switching
+users. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -640,6 +644,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.10 — 1st December 2026.** Switching users is ✅†, and the reboot half is measured rather than taken on
+  trust: the box rebooted at 19:57:04 and `am_switch_user: 10` lands 26 s later, so the hub/dream UI comes up
+  in user 10 after every boot (`uptime -s`, the `ssm_user_switching [0,10]` pair, `am get-current-user`).
+  Changelog trimmed back to three versions again, 6.7 and older deferred to git. `32 of 67`.
 - **6.9 — 1st December 2026.** 4K YouTube playback is ✅†, which closes the pair the VP9 line opened: hardware
   decode is registered, and the owner has now watched 4K with the CPU load checked, at the box. The figure he
   read is not recorded here; the decoder behind the tick is named instead. Evidence note counts ten owner
@@ -648,39 +656,8 @@ The measurements that do not change a decision, kept out of the prose above.
   box came up with the monitor on HDMI rather than DP. The line also records the connector inventory it was
   checked against (`card0-DP-1/-2/-3`, `card0-HDMI-A-1/-2/-3`, one `connected`), and the Evidence note now
   counts nine owner results instead of eight. `30 of 67`.
-- **6.7 — 1st December 2026.** Corrects 6.6's framing, not its verdict. The AP was returned to WPA2/WPA3
-  transition mode after the SAE test, and a later scan shows it advertising `[WPA2-PSK][RSN-PSK+SAE]` again
-  with the box back on WPA2-PSK at 1733 Mbit/s, so the WPA3 line now says the SAE association is a completed
-  test rather than the state the box sits in. `29 of 67`.
-- **6.6 — 1st December 2026.** WPA3 is ✅, measured rather than argued. The AP was switched to SAE-only —
-  `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]`, one BSSID, no PSK left to fall back to — and the box associated
-  over SAE: `Security type: 4` and `Supplicant state: COMPLETED` on the router's 5 GHz BSSID, the `wpa3-sae`
-  line marked active in `cmd wifi list-networks`, `mCandidateSecurityParams … KeyMgmt: SAE,
-  RequirePmf: true`, and a `networkType=TYPE_WPA3` event with `connectionResult=1` in 321 ms; it then
-  carried a 200 through `curl --interface wlan0` at 866.7 Mbit/s. The two failures logged while the AP was
-  changing over stay in the line, because the first attempt after a mode flip is not reliable. `29 of 67`.
-- **6.5 — 1st December 2026.** Owner results now carry their own mark. Eight ✅ lines were the owner's hands
-  at the box and are marked †, with † in the tally legend, so the Evidence note no longer claims every tick
-  came from adb: it names the eight and says why adb cannot produce them — touch-source gestures, a
-  Settings-only toggle, a guest OS in its own window, and four results he reported from using the box.
-  Numbered subsections now get their own anchors, so the checklist points at 2.1, 2.2 or 2.3 instead of the
-  whole chapter, and the `gbos.cfg` rows link rather than naming a section in prose. The BIOS list's Block
-  Sleep line keeps only the pointer, leaving the reason in 2.3 alone. The changelog keeps the last three
-  versions and defers the rest to git. `28 of 67` unchanged.
-- **6.4 — 1st December 2026.** Restructured; no verdict changed. Sections 2–4 were three chapters making
-  one argument — Googlebook OS expects a laptop, this is a desktop — and each of them repeated itself in
-  the section 1 subgroups, in the closing "what is not proven" list and in recovery. They are now one
-  chapter, "Desktop quirks: no lid, no battery", with a subsection per fault carrying symptom, cause,
-  workaround and caveat, and the matching caveats from the old section 9 moved into the subsection they
-  qualify. Section 1's Sound and Power groups are one line per check with a link into that chapter; window
-  management, the `gbos.cfg` reference, certification and recovery renumbered 3–6, with every reference
-  updated. The old section 9 is gone: each claim now carries its own "not proven" note. `28 of 67`
-  unchanged.
-- **6.3 — 1st December 2026.** `/data` and settings surviving a reboot is ✅ on the owner's word: he
-  rebooted a stick install and its state came back, so the line moves off ☐ and is attributed to his
-  hands rather than to a probe. `28 of 67`.
-Earlier versions — 6.2 back to 1.0, from the WireGuard and background-alert measurements through the
-window-management corrections to the first silent-audio diagnosis — are in the repository's history:
+Earlier versions — 6.7 back to 1.0, from the SAE test and the restructure through the window-management
+corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
 
 Published at <https://barmynon.github.io/gbos86-notes/gbos86-dell7070-micro-guide.html> as part of the
