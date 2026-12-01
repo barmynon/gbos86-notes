@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.5** · 1st December 2026
+**Document version: 6.6** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -38,7 +38,7 @@ What works, what is broken, and what nobody has looked at:
 - **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
   and that restart needs root. The screensaver only darkens the panel through a guard running on another
   machine. Both are laptop assumptions this desktop breaks — section 2.
-- **Not tested**: WPA3, a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
+- **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
   controller, Play Integrity, phone pairing, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
   until SELinux is enforcing and Google's certification check passes.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**28 of 67 checks pass — 42%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**29 of 67 checks pass — 43%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -254,12 +254,16 @@ and 10 is the hub
   between this box and a PC produced a config-error loop at both ends — the xHCI on each side raising host role,
   the PC logging `usb usb10-port1: config error` and this box `usb usb2-port2: Cannot enable. Maybe the USB cable
   is bad?` — and no UDC ever appeared
-- ☐ WPA3: the stack is capable — `cmd wifi status` lists `WIFI_FEATURE_WPA3_SAE`, `WIFI_FEATURE_SAE_PK`,
-  `WIFI_FEATURE_OWE`, MBO and FILS among its features, and `cmd wifi` will take `wpa3` as a network
-  security type. What is missing is a network to prove it on: the saved profile for this AP is
-  `wpa2-psk` with `PMF: false`, while the AP advertises `[WPA2-PSK][RSN-PSK+SAE][MFPC]` — transition
-  mode, so the box connects with PSK and SAE is never exercised. The one SSID here that is SAE-only
-  (`jB56A`, `RSN-SAE` with `MFPR`) is not a network this box holds a key for
+- ✅ WPA3: the box associates with SAE. The AP was switched to SAE-only — a scan finds a single BSSID
+  on 5500 MHz advertising `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]`, so there is no PSK
+  left to fall back to — and the box came up on it: `cmd wifi status` reads `Security type: 4` (SAE) with
+  `Supplicant state: COMPLETED` on that BSSID, `cmd wifi list-networks` marks the `wpa3-sae` line as the
+  active one, `dumpsys wifi` gives `mCandidateSecurityParams … KeyMgmt: SAE, RequirePmf: true`, and the
+  connection event is `networkType=TYPE_WPA3` with `connectionResult=1` in 321 ms. It carries traffic:
+  `iw dev wlan0 link` reads 5500 MHz, 866.7 Mbit/s, VHT-MCS 9, 80 MHz, and a `curl --interface wlan0` of
+  this page returned 200. What was not instant: the two attempts either side of the AP's changeover failed
+  (`AUTHENTICATION_FAILURE` on the first, `ROAM_TIMEOUT` after 15 s on the second), so expect a retry or
+  two right after the mode flips
 - ☐ Quick Share with the Pixel
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
@@ -335,8 +339,9 @@ notes; † marks a result the owner produced at the box because adb cannot produ
 gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
 dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
 four he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, and
-`/data` persistence on the stick. The counters: `dumpsys display` for the panel mode and density, `cmd wifi status` and
-`wifi list-scan-results` for the 5260 MHz association and the AP's `RSN-PSK+SAE` capabilities,
+`/data` persistence on the stick. The counters: `dumpsys display` for the panel mode and density, `cmd
+wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
+SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
 android.hardware.media.c2.IComponentStore/default` for the cros-codecs decoder list (it prints no AV1
 entry, while `c2.android.av1` appears in the software store), `settings --user N get secure android_id`
@@ -628,6 +633,13 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.6 — 1st December 2026.** WPA3 is ✅, measured rather than argued. The AP was switched to SAE-only —
+  `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]`, one BSSID, no PSK left to fall back to — and the box associated
+  over SAE: `Security type: 4` and `Supplicant state: COMPLETED` on the router's 5 GHz BSSID, the `wpa3-sae`
+  line marked active in `cmd wifi list-networks`, `mCandidateSecurityParams … KeyMgmt: SAE,
+  RequirePmf: true`, and a `networkType=TYPE_WPA3` event with `connectionResult=1` in 321 ms; it then
+  carried a 200 through `curl --interface wlan0` at 866.7 Mbit/s. The two failures logged while the AP was
+  changing over stay in the line, because the first attempt after a mode flip is not reliable. `29 of 67`.
 - **6.5 — 1st December 2026.** Owner results now carry their own mark. Eight ✅ lines were the owner's hands
   at the box and are marked †, with † in the tally legend, so the Evidence note no longer claims every tick
   came from adb: it names the eight and says why adb cannot produce them — touch-source gestures, a
