@@ -40,7 +40,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. The full test list</a></li><li><a href="#s1">1. No sound at boot</a></li><li><a href="#s2">2. The fake battery</a></li><li><a href="#s3">3. Sleep and wake</a></li><li><a href="#s4">4. Windows: snapping, maximise, the desk</a></li><li><a href="#s5">5. What is not proven</a></li></ul></nav>
 
 <p>The full test list, what has passed, and the three fixes that needed code</p>
-<p><strong>Document version: 4.2</strong> · published 1st December 2026 · Fourth edition</p>
+<p><strong>Document version: 4.3</strong> · published 1st December 2026 · Fourth edition</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB</li>
 <li>Display: 3840×2160 external monitor on DP-2; there is no built-in panel</li>
@@ -52,7 +52,7 @@ a { color:var(--acc); }
 </ul>
 <p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk; the counter at the head of the list below is the score so far. Everything not ticked is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
 <h2 id="s0">0. The full test list</h2>
-<p><strong>18 of 59 checks pass — 31%</strong> · ✅ works on this box today · ☐ untested, or a known open issue</p>
+<p><strong>20 of 59 checks pass — 34%</strong> · ✅ works on this box today · ☐ untested, or a known open issue</p>
 <p><strong>Sound</strong> — the boot problem is section 1</p>
 <ul>
 <li>☐ Sound at boot: silent on every cold boot until the audio HAL is restarted; the image now automates the restart, but that has not been watched on a cold boot here</li>
@@ -78,7 +78,7 @@ a { color:var(--acc); }
 <li>☐ Switching users, and which user the hub/dream UI ends up in after a reboot</li>
 <li>☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in both users</li>
 <li>☐ Notifications and alarms from the background user</li>
-<li>☐ Per-user settings that should be system-wide (time zone, display scaling, keyboard layout)</li>
+<li>✅ Time zone and display scaling are device-wide, not per user: one <code>persist.sys.timezone</code> and one <code>wm density</code> (320) for the whole box, read on 1st December 2026. The input method is stored per user and is the same LatinIME in users 0, 10 and 11</li>
 </ul>
 <p><strong>Desktop windowing</strong></p>
 <ul>
@@ -89,14 +89,14 @@ a { color:var(--acc); }
 <li>✅ Desktop Chrome: sync, extensions, downloads</li>
 <li>☐ Keyboard Shortcuts Helper, right-click menus, hover states</li>
 <li>☐ Windows habits: double-click to maximise, Meta+arrow snap — neither is bound</li>
-<li>☐ Printing to a network printer</li>
+<li>☐ Printing to a network printer — the framework is there (IPP print service <code>com.android.desktop.printservice</code> and mDNS discovery via <code>com.android.bips</code>), but no IPP printer answers on the LAN, so nothing has been printed</li>
 </ul>
 <p><strong>Display and graphics</strong></p>
 <ul>
 <li>✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320</li>
 <li>☐ Second monitor: hotplug, mixed scaling, moving windows between screens</li>
 <li>☐ Booting with the monitor on a different port (DP vs HDMI)</li>
-<li>☐ Hardware video decode: 4K VP9/AV1 on YouTube, with CPU usage checked</li>
+<li>☐ Hardware video decode: the hardware Codec2 store registers VA-API decoders for avc, hevc, vp8 and vp9 (<code>c2.cros-codecs.vaapi.*</code>, secure variants for all but vp8), so VP9 has a hardware path. AV1 does not: <code>c2.android.av1</code> is software, so an AV1 stream runs on the CPU. A 4K YouTube run with CPU usage is still the missing half</li>
 <li>☐ GLES and Vulkan in a 3D game</li>
 </ul>
 <p><strong>Peripherals</strong></p>
@@ -112,9 +112,9 @@ a { color:var(--acc); }
 <li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates</li>
 <li>✅ Ethernet: e1000e with DHCP on the installed system</li>
 <li>☐ Ethernet to Wi-Fi failover mid-stream</li>
-<li>☐ 5 GHz and WPA3 networks</li>
+<li>☐ 5 GHz and WPA3 networks — 5 GHz is proved (associating at 5260 MHz, 11ac, 1733 Mbps, read 1st December 2026); WPA3 is not: the AP advertises <code>RSN-PSK+SAE</code> with management-frame protection, and the box associates with <code>wpa2-psk</code>, so SAE itself has not been exercised</li>
 <li>☐ Quick Share with the Pixel</li>
-<li>☐ VPN (always-on) and Private DNS</li>
+<li>☐ VPN (always-on) and Private DNS — Private DNS works: a DoT hostname validated on both <code>eth0</code> and <code>wlan0</code> (<code>ValidatedPrivateDnsAddresses: 1.1.1.1, 1.0.0.1</code>) with name resolution intact, tested 1st December 2026. No VPN profile exists on the box, so always-on VPN is untested</li>
 </ul>
 <p><strong>Power and system</strong></p>
 <ul>
@@ -128,7 +128,7 @@ a { color:var(--acc); }
 </ul>
 <p><strong>Linux Terminal VM</strong></p>
 <ul>
-<li>☐ <code>kvm_intel</code> loads and the Linux development environment toggle appears</li>
+<li>☐ <code>kvm_intel</code> loads — the module is loaded and <code>com.android.virtualization.terminal</code> is installed and enabled for user 10 — but the Settings toggle itself is unproven</li>
 <li>☐ The Debian VM installs, gets network access, and can share files with Android</li>
 </ul>
 <p><strong>gbos86 port</strong></p>
@@ -137,7 +137,7 @@ a { color:var(--acc); }
 <li>✅ Install to the internal SSD and boot from it in UEFI</li>
 <li>☐ Each <code>gbos.cfg</code> option actually takes effect (<code>LOAD_WIFI=0</code> currently doesn't)</li>
 <li>☐ The module additions (coretemp, kvm_intel, test_power) and <code>hook.sh</code> changes survive an update</li>
-<li>☐ How updates work: reflash, A/B slots or OTA</li>
+<li>✅ Updates arrive as a new stick, not a download: the installed disk is virtual A/B (<code>boot_a</code>/<code>boot_b</code>, <code>super</code>, <code>vbmeta_a</code>/<code>vbmeta_b</code>, <code>ro.build.ab_update=true</code>), an <code>update_engine</code> service runs, but no OTA source is configured — no <code>/system/etc/update_engine</code>, no Omaha URL — so the path is <code>install.sh</code>'s Update option from a freshly written stick</li>
 <li>☐ Where the ~30 s boot stall comes from, under different boot conditions</li>
 <li>☐ Root from adb: <code>adb root</code> is refused, there is no <code>su</code>, and KernelSU needs a manual Shell grant</li>
 </ul>

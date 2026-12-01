@@ -2,7 +2,7 @@
 
 The full test list, what has passed, and the three fixes that needed code
 
-**Document version: 4.2** · published 1st December 2026 · Fourth edition
+**Document version: 4.3** · published 1st December 2026 · Fourth edition
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB
 - Display: 3840×2160 external monitor on DP-2; there is no built-in panel
@@ -23,7 +23,7 @@ a restart, which the image now automates but which has not yet been watched on a
 
 ## 0. The full test list
 
-**18 of 59 checks pass — 31%** · ✅ works on this box today · ☐ untested, or a known open issue
+**20 of 59 checks pass — 34%** · ✅ works on this box today · ☐ untested, or a known open issue
 
 **Sound** — the boot problem is section 1
 
@@ -54,7 +54,9 @@ apps that refuse an uncertified device
 - ☐ Switching users, and which user the hub/dream UI ends up in after a reboot
 - ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in both users
 - ☐ Notifications and alarms from the background user
-- ☐ Per-user settings that should be system-wide (time zone, display scaling, keyboard layout)
+- ✅ Time zone and display scaling are device-wide, not per user: one `persist.sys.timezone` and
+  one `wm density` (320) for the whole box, read on 1st December 2026. The input method is stored
+  per user and is the same LatinIME in users 0, 10 and 11
 
 **Desktop windowing**
 
@@ -65,14 +67,19 @@ apps that refuse an uncertified device
 - ✅ Desktop Chrome: sync, extensions, downloads
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
 - ☐ Windows habits: double-click to maximise, Meta+arrow snap — neither is bound
-- ☐ Printing to a network printer
+- ☐ Printing to a network printer — the framework is there (IPP print service
+  `com.android.desktop.printservice` and mDNS discovery via `com.android.bips`), but no IPP printer
+  answers on the LAN, so nothing has been printed
 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
 - ☐ Second monitor: hotplug, mixed scaling, moving windows between screens
 - ☐ Booting with the monitor on a different port (DP vs HDMI)
-- ☐ Hardware video decode: 4K VP9/AV1 on YouTube, with CPU usage checked
+- ☐ Hardware video decode: the hardware Codec2 store registers VA-API decoders for avc, hevc, vp8 and
+  vp9 (`c2.cros-codecs.vaapi.*`, secure variants for all but vp8), so VP9 has a hardware path. AV1 does
+  not: `c2.android.av1` is software, so an AV1 stream runs on the CPU. A 4K YouTube run with CPU usage
+  is still the missing half
 - ☐ GLES and Vulkan in a 3D game
 
 **Peripherals**
@@ -88,9 +95,13 @@ apps that refuse an uncertified device
 - ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates
 - ✅ Ethernet: e1000e with DHCP on the installed system
 - ☐ Ethernet to Wi-Fi failover mid-stream
-- ☐ 5 GHz and WPA3 networks
+- ☐ 5 GHz and WPA3 networks — 5 GHz is proved (associating at 5260 MHz, 11ac, 1733 Mbps, read
+  1st December 2026); WPA3 is not: the AP advertises `RSN-PSK+SAE` with management-frame protection,
+  and the box associates with `wpa2-psk`, so SAE itself has not been exercised
 - ☐ Quick Share with the Pixel
-- ☐ VPN (always-on) and Private DNS
+- ☐ VPN (always-on) and Private DNS — Private DNS works: a DoT hostname validated on both `eth0`
+  and `wlan0` (`ValidatedPrivateDnsAddresses: 1.1.1.1, 1.0.0.1`) with name resolution intact, tested
+  1st December 2026. No VPN profile exists on the box, so always-on VPN is untested
 
 **Power and system**
 
@@ -105,7 +116,8 @@ apps that refuse an uncertified device
 
 **Linux Terminal VM**
 
-- ☐ `kvm_intel` loads and the Linux development environment toggle appears
+- ☐ `kvm_intel` loads — the module is loaded and `com.android.virtualization.terminal` is installed
+  and enabled for user 10 — but the Settings toggle itself is unproven
 - ☐ The Debian VM installs, gets network access, and can share files with Android
 
 **gbos86 port**
@@ -114,7 +126,10 @@ apps that refuse an uncertified device
 - ✅ Install to the internal SSD and boot from it in UEFI
 - ☐ Each `gbos.cfg` option actually takes effect (`LOAD_WIFI=0` currently doesn't)
 - ☐ The module additions (coretemp, kvm_intel, test_power) and `hook.sh` changes survive an update
-- ☐ How updates work: reflash, A/B slots or OTA
+- ✅ Updates arrive as a new stick, not a download: the installed disk is virtual A/B (`boot_a`/`boot_b`,
+  `super`, `vbmeta_a`/`vbmeta_b`, `ro.build.ab_update=true`), an `update_engine` service runs, but no
+  OTA source is configured — no `/system/etc/update_engine`, no Omaha URL — so the path is `install.sh`'s
+  Update option from a freshly written stick
 - ☐ Where the ~30 s boot stall comes from, under different boot conditions
 - ☐ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual Shell grant
 
