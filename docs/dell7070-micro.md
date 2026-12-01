@@ -19,7 +19,7 @@ a restart, which the image now automates but which has not yet been watched on a
 
 ## 0. The full test list
 
-✅ works on this box today · ☐ untested, or a known open issue
+**16 of 59 checks pass — 27%** · ✅ works on this box today · ☐ untested, or a known open issue
 
 **Sound** — the boot problem is section 1
 
