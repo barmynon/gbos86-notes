@@ -14,7 +14,7 @@ cd "$REPO"
 
 SRC=${GBOS_REPORT_SRC:-$HOME/docs/gbos86-dell7070-audio-report.md}
 SLUG=dell7070-silent-audio
-TITLE="Silent audio on a Dell OptiPlex 7070 All-in-One running gbOS86"
+TITLE="gbOS86 on a Dell OptiPlex 7070 All-in-One: sound, battery, sleep and windows"
 
 [ -f "$SRC" ] || { echo "missing source: $SRC" >&2; exit 1; }
 

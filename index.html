@@ -41,8 +41,8 @@ a { color:var(--acc); }
 
 <p>Field notes for running Google's Googlebook OS (gbOS86) on non-Google hardware: what breaks, what the evidence looks like, and which of the published fixes an image actually carries.</p>
 <h2 id="s1">1. Reports</h2>
-<p>Each report is one machine and one symptom, with the counters that decided it and a section on what the evidence cannot support.</p>
-<table><thead><tr><th>Report</th><th>Machine</th><th>Symptom</th><th>Date</th></tr></thead><tbody><tr><td><a href="dell7070-silent-audio.html">Silent audio</a></td><td>Dell OptiPlex 7070 All-in-One</td><td>No sound on any output at boot</td><td>29th November 2026</td></tr></tbody></table>
+<p>Each report is one machine: what breaks on it, the counters that decided it, and a section on what the evidence cannot support.</p>
+<table><thead><tr><th>Report</th><th>Machine</th><th>Symptoms</th><th>Date</th></tr></thead><tbody><tr><td><a href="dell7070-silent-audio.html">gbOS86 field notes</a></td><td>Dell OptiPlex 7070 All-in-One</td><td>Silent audio, fake battery, sleep and wake, window snapping</td><td>1st December 2026</td></tr></tbody></table>
 <h2 id="s2">2. How these are built</h2>
 <p>The prose is authored in markdown outside this repository; <code>scripts/build.sh</code> writes the sanitised copy into <code>docs/</code>, renders both pages with <code>tools/md2html.py</code>, and fails the build if a private identifier (LAN address, home path, hostname, MAC) survives, if the header version disagrees with the newest history row, or if the renderer drops the section numbers the prose cites. Nothing here is hand-written HTML.</p>
 </main></body></html>

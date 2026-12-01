@@ -5,12 +5,12 @@ the evidence looks like, and which of the published fixes an image actually carr
 
 ## 1. Reports
 
-Each report is one machine and one symptom, with the counters that decided it and a section on what
+Each report is one machine: what breaks on it, the counters that decided it, and a section on what
 the evidence cannot support.
 
-| Report | Machine | Symptom | Date |
+| Report | Machine | Symptoms | Date |
 |---|---|---|---|
-| [Silent audio](dell7070-silent-audio.html) | Dell OptiPlex 7070 All-in-One | No sound on any output at boot | 29th November 2026 |
+| [gbOS86 field notes](dell7070-silent-audio.html) | Dell OptiPlex 7070 All-in-One | Silent audio, fake battery, sleep and wake, window snapping | 1st December 2026 |
 
 ## 2. How these are built
 
