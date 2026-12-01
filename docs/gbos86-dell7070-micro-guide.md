@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.0** · 1st December 2026
+**Document version: 6.1** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -29,8 +29,7 @@ What works, what is broken, and what nobody has looked at:
 
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
-  with a keypress, an always-on WireGuard tunnel to the Linux host, and clean shutdown, reboot and
-  power-on after a power cut.
+  with a keypress, and clean shutdown, reboot and power-on after a power cut.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
@@ -123,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**24 of 67 checks pass — 36%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**23 of 67 checks pass — 34%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -255,32 +254,10 @@ and 10 is the hub
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
   validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
-- ✅ Always-on VPN: one was built rather than argued about. WireGuard from the Play Store
-  (`com.wireguard.android`, 3rd-party install that asked for no certification), a tunnel typed on the box
-  pointing at a WireGuard server on the Linux host (`10.9.9.1/24` server, `10.9.9.2/32` box), and
-  `settings put global always_on_vpn_app com.wireguard.android` — which now reads back that package.
-  It carries traffic: the server's `wg show` reports the peer with the box's endpoint, a handshake
-  seconds old and 3.27 KiB in / 2.68 KiB out, and two `ESTABLISHED` sockets from `10.9.9.2` to a listener
-  on `10.9.9.1` — Chrome loaded a page through the tunnel. The tunnel is split (`10.9.9.0/24` only), so
-  adb over Wi-Fi was never put at risk to prove it, and the box re-handshakes on first use after the
-  server side restarts rather than keeping the session warm. What is still unproven is the enforcement
-  half: whether the app is forced up before other apps get network at boot needs a reboot to observe.
-  No third-party app is needed for IPsec, either — the platform stack is whole: the IPsec mainline
-  module is mounted (`/system/apex/com.android.ipsec`, carrying `android.net.ipsec.ike.jar`),
-  `android.net.IIpSecService` is registered, the build declares `android.software.ipsec_tunnels` and
-  `ipsec_tunnel_migration`, the kernel has `CONFIG_XFRM_USER=y` and `CONFIG_INET_ESP=y` (AH is not
-  set, which nothing uses), and the VPN editor offers exactly three types: `IKEv2/IPSec MSCHAPv2`,
-  `IKEv2/IPSec PSK` and `IKEv2/IPSec RSA`. L2TP/IPSec and PPTP are gone from this Android, so a
-  legacy profile from a router's VPN page will not import. **SSL/TLS VPNs are app territory only:** the
-  platform has no OpenVPN- or AnyConnect-style profile type (those three are the whole list), so an SSL
-  VPN is a third-party app riding `VpnService` — the path WireGuard already proves. The plumbing is
-  there for it: `/dev/net/tun` and `/dev/tun` exist, Conscrypt ships as an apex
-  (`com.google.android.conscrypt.apex`) for TLS 1.3, and Play offers OpenVPN Connect to this device.
-  What will not work is the enterprise kind that wants attestation — the box is uncertified with
-  `verifiedbootstate=orange` and SELinux permissive, so Play Integrity's device verdict fails by
-  construction and posture-checking clients (FortiClient, AnyConnect, Zscaler and their kin) will
-  refuse it. An IKEv2 or OpenVPN tunnel is not yet brought up — either test displaces the WireGuard
-  profile, since Android runs one VPN at a time
+- ⚠ Always-on VPN: proved end to end on 1st December 2026 with a temporary WireGuard tunnel — a live
+  handshake, byte counts and a page fetched through it — then removed at the owner's request, so nothing
+  is configured on the box now. Boot-time enforcement of the setting was never observed. What the image
+  carries for IPsec and for SSL/TLS is in the VPN notes under this list
 
 **Power and system**
 
@@ -319,6 +296,25 @@ and 10 is the hub
 
 - ❌ SELinux enforcing. It is permissive now, so keep banking and work accounts off the box until this
   passes.
+
+**VPN — what this image offers**
+
+- IKEv2/IPSec is native: the IPsec mainline module is mounted (`/system/apex/com.android.ipsec`, carrying
+  `android.net.ipsec.ike.jar`), `android.net.IIpSecService` is registered, and the build declares
+  `android.software.ipsec_tunnels` and `ipsec_tunnel_migration`.
+- The kernel does ESP: `CONFIG_XFRM_USER=y`, `CONFIG_INET_ESP=y`, `/proc/net/xfrm_stat` present. AH is not
+  set — nothing uses it — and ESP offload is not set either.
+- The VPN editor offers exactly three types: `IKEv2/IPSec MSCHAPv2`, `IKEv2/IPSec PSK`, `IKEv2/IPSec RSA`.
+  L2TP/IPSec and PPTP are gone from this Android, so a legacy router profile will not import.
+- No `charon`, `racoon` or `mtpd` binary ships. Android 12 and later run IKEv2 in userspace Java over
+  kernel ESP, so their absence is not a missing feature.
+- SSL/TLS VPNs are app territory: there is no OpenVPN- or AnyConnect-style profile type, so it is a
+  third-party app riding `VpnService` — the path WireGuard already proved here. `/dev/net/tun` and
+  `/dev/tun` exist, Conscrypt ships as an apex for TLS 1.3, and Play offers OpenVPN Connect to this device.
+- Attestation-gated clients — FortiClient, AnyConnect with posture, Zscaler and their kin — will install and
+  then refuse to connect: `verifiedbootstate=orange` with SELinux permissive fails Play Integrity's device
+  verdict by construction.
+- One VPN at a time: a second profile displaces the first, whichever type it is.
 
 ```{details} Evidence — the counters behind these ticks
 Every tick was read on the box on 1st December 2026 over wireless adb, not inferred from earlier notes —
@@ -617,6 +613,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.1 — 1st December 2026.** The VPN block is now bullets rather than one paragraph buried in a
+  checklist line, and the WireGuard test rig is gone from both ends — server unit disabled, `wg0` and
+  `/etc/wireguard` removed, LAN firewall rules deleted, app uninstalled and `always_on_vpn_app` cleared —
+  so the always-on line drops from ✅ to ⚠: it was proved, it is not provisioned now, and boot
+  enforcement was never seen. The IPsec and SSL/TLS inventory moved into the new list unchanged.
+  `23 of 67`.
 - **6.0 — 1st December 2026.** SSL/TLS VPN answered in the same line: no platform profile type for it (the
   editor's three IKEv2 types are the whole list), so it is a `VpnService` app — which this box has already
   proved with WireGuard — over a `/dev/net/tun` that exists and a Conscrypt apex that is present. The
@@ -627,7 +629,8 @@ The measurements that do not change a decision, kept out of the prose above.
   kernel `XFRM_USER`+`INET_ESP` are all present, and the VPN editor offers IKEv2 in MSCHAPv2, PSK and
   RSA flavours — no L2TP/IPSec or PPTP. The tunnel itself is left unbuilt and named as such, because
   bringing one up means taking the WireGuard profile down.
-- **5.8 — 1st December 2026.** Always-on VPN is no longer an empty setting. WireGuard was installed on
+- **5.8 — 1st December 2026.** (Superseded by 6.1, which removed the rig.) Always-on VPN was no longer an
+  empty setting. WireGuard was installed on
   the box from the Play Store, a tunnel typed into it against a new WireGuard server on the Linux host,
   and `always_on_vpn_app` set to `com.wireguard.android`. Proven end to end rather than by the toggle:
   `wg show` on the server has a live handshake and byte counts, and Chrome pulled a page over the tunnel
