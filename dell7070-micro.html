@@ -49,7 +49,7 @@ a { color:var(--acc); }
 <li>Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026</li>
 <li>Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware</li>
 </ul>
-<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and eleven of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
+<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and twelve of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
 <h2 id="s0">0. The full test list</h2>
 <p>✅ works on this box today · ☐ untested, or a known open issue</p>
 <p><strong>Sound</strong> — the boot problem is section 1</p>
@@ -119,7 +119,7 @@ a { color:var(--acc); }
 <ul>
 <li>✅ Wake from sleep with a keypress on the wired keyboard</li>
 <li>☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back</li>
-<li>☐ The phantom battery never triggers battery saver or a low-battery warning</li>
+<li>✅ The phantom battery never triggers battery saver or a low-battery warning</li>
 <li>☐ Screensaver: the photo dream currently holds the screen on; the dark-screen guard is host-side</li>
 <li>☐ Clean shutdown and reboot, and power-on after a power loss</li>
 <li>☐ CPU temperatures readable once coretemp loads at boot</li>

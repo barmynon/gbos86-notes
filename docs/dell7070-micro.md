@@ -12,7 +12,7 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and eleven of the checks below already pass. Everything
+desktop. It installs, boots and drives a 4K desk, and twelve of the checks below already pass. Everything
 else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
@@ -92,7 +92,7 @@ apps that refuse an uncertified device
 
 - ✅ Wake from sleep with a keypress on the wired keyboard
 - ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back
-- ☐ The phantom battery never triggers battery saver or a low-battery warning
+- ✅ The phantom battery never triggers battery saver or a low-battery warning
 - ☐ Screensaver: the photo dream currently holds the screen on; the dark-screen guard is host-side
 - ☐ Clean shutdown and reboot, and power-on after a power loss
 - ☐ CPU temperatures readable once coretemp loads at boot
