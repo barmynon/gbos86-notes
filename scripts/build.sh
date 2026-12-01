@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build the published pages from the master sources kept outside the repo.
 #
-#   GBOS_REPORT_SRC   previous edition  (default: $HOME/docs/gbos86-dell7070-audio-report.md)
-#                     -> docs/dell7070-micro.md + dell7070-micro.html
+#   (the previous edition, $HOME/docs/gbos86-dell7070-audio-report.md -> dell7070-micro.html, is retired:
+#   it is no longer built, and that URL is now a stub pointing at the guide)
 #   GBOS_GUIDE_SRC    reviewed edition  (default: $HOME/docs/gbos86-dell7070-guide.md)
 #                     -> docs/gbos86-dell7070-micro-guide.md + gbos86-dell7070-micro-guide.html
 #
@@ -62,13 +62,15 @@ build_report() {
   echo "ok: $SLUG.html ($(wc -c < "$SLUG.html") bytes), $SECTIONS numbered sections, version $HDR"
 }
 
-build_report "${GBOS_REPORT_SRC:-$HOME/docs/gbos86-dell7070-audio-report.md}" "$PREV_SLUG"
+# The previous edition is retired as of 5.3: everything it held now lives in the guide, which is the
+# only report. Its URL stays in the build as a stub so bookmarks and inbound links still resolve.
 build_report "${GBOS_GUIDE_SRC:-$HOME/docs/gbos86-dell7070-guide.md}" "$GUIDE_SLUG"
 
-# 6. index, then the dead-slug stub pointing at the reviewed edition.
+# 6. index, then a stub for every retired slug, each pointing at the guide.
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes"
 
-cat > "$OLD_SLUG.html" <<EOF
+for slug in "$OLD_SLUG" "$PREV_SLUG"; do
+cat > "$slug.html" <<EOF
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Moved: $TITLE</title>
@@ -76,15 +78,19 @@ cat > "$OLD_SLUG.html" <<EOF
 <meta http-equiv="refresh" content="0; url=$GUIDE_SLUG.html">
 </head><body><p>This page has moved to <a href="$GUIDE_SLUG.html">$TITLE</a>.</p></body></html>
 EOF
-
-# 7. navigation gate: the index links every report, every report links back, the stub resolves.
-for slug in "$PREV_SLUG" "$GUIDE_SLUG"; do
-  grep -q "href=\"$slug.html\"" index.html || { echo "index does not link $slug.html" >&2; exit 1; }
-  grep -q 'href="index.html"' "$slug.html" || { echo "$slug.html does not link back to index.html" >&2; exit 1; }
 done
-grep -q "url=$GUIDE_SLUG.html" "$OLD_SLUG.html" || { echo "stub does not point at $GUIDE_SLUG.html" >&2; exit 1; }
 
-for f in "$OLD_SLUG.html" index.html; do
+# 7. navigation gate: the index links the one report, the report links back, every stub resolves.
+grep -q "href=\"$GUIDE_SLUG.html\"" index.html || { echo "index does not link $GUIDE_SLUG.html" >&2; exit 1; }
+grep -q 'href="index.html"' "$GUIDE_SLUG.html" || { echo "$GUIDE_SLUG.html does not link back to index.html" >&2; exit 1; }
+if grep -q "href=\"$PREV_SLUG.html\"" index.html; then
+  echo "index still lists the retired edition $PREV_SLUG.html" >&2; exit 1
+fi
+for slug in "$OLD_SLUG" "$PREV_SLUG"; do
+  grep -q "url=$GUIDE_SLUG.html" "$slug.html" || { echo "stub $slug.html does not point at $GUIDE_SLUG.html" >&2; exit 1; }
+done
+
+for f in "$OLD_SLUG.html" "$PREV_SLUG.html" index.html; do
   for pat in '192\.168\.' '/home/' 'mss1-max' '35839' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
     if grep -qE "$pat" "$f"; then
       echo "LEAK in $f: $pat" >&2
@@ -93,4 +99,4 @@ for f in "$OLD_SLUG.html" index.html; do
   done
 done
 
-echo "ok: index.html ($(wc -c < index.html) bytes), stub $OLD_SLUG.html -> $GUIDE_SLUG.html"
+echo "ok: index.html ($(wc -c < index.html) bytes), stubs $OLD_SLUG.html and $PREV_SLUG.html -> $GUIDE_SLUG.html"

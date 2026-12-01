@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.3** · 1st December 2026 · [previous edition](dell7070-micro.html)
+**Document version: 5.4** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -570,6 +570,9 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.4 — 1st December 2026.** The previous edition is retired. Everything it held lives here now, so
+  `dell7070-micro.html` is no longer built or listed in the index; the URL is a redirect stub to this page,
+  the same way the original slug is handled. The build drops that report and fails if the index lists it.
 - **5.3 — 1st December 2026.** Failover closed in both directions, by hand on the RJ45, with a device-side
   logger recording which local address sources every fetch. Cable out: last wired 200 at 14:54:22, one probe
   lost to its 3 s timeout, traffic on `wlan0` from 14:54:29 — about 5 s, one request lost. Cable back: carrier
