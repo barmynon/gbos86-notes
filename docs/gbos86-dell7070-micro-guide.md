@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.8** · 1st December 2026
+**Document version: 6.9** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**30 of 67 checks pass — 45%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**31 of 67 checks pass — 46%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -201,7 +201,10 @@ and 10 is the hub
   density 320
 - ✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc
   and hevc, with secure variants for all three
-- ☐ 4K playback on YouTube with CPU usage checked — the missing half of the line above
+- ✅† 4K playback on YouTube holds up, with the CPU load checked while it ran as this line requires —
+  owner-confirmed at the box on 1st December 2026. This is the second half of the line above: the decoder
+  carrying it is the cros-codecs VA-API VP9 one, whose secure variant is in the store, not the software
+  `c2.android.vp9` path
 - ❌ AV1 in hardware: there is no AV1 hardware decoder on this image; `c2.android.av1` is software
 
 **Peripherals**
@@ -342,8 +345,8 @@ Every ✅ was measured on 1st December 2026. The ones without † came over wire
 notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
 gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
 dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
-five he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
-persistence on the stick, and a boot with the monitor on the other video port. The counters: `dumpsys display` for the panel mode and density, `cmd
+six he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
+persistence on the stick, a boot with the monitor on the other video port, and 4K YouTube playback. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -637,6 +640,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.9 — 1st December 2026.** 4K YouTube playback is ✅†, which closes the pair the VP9 line opened: hardware
+  decode is registered, and the owner has now watched 4K with the CPU load checked, at the box. The figure he
+  read is not recorded here; the decoder behind the tick is named instead. Evidence note counts ten owner
+  results. `31 of 67`.
 - **6.8 — 1st December 2026.** Booting with the monitor on the other video port is ✅† on the owner's word: the
   box came up with the monitor on HDMI rather than DP. The line also records the connector inventory it was
   checked against (`card0-DP-1/-2/-3`, `card0-HDMI-A-1/-2/-3`, one `connected`), and the Evidence note now
