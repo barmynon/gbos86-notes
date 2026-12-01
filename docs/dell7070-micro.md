@@ -12,7 +12,7 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and fourteen of the checks below already pass. Everything
+desktop. It installs, boots and drives a 4K desk, and fifteen of the checks below already pass. Everything
 else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
@@ -56,7 +56,7 @@ apps that refuse an uncertified device
 
 - ✅ Free-form windows: snap, maximise/restore, minimise, task switcher
 - ☐ Pointer and edge resize with a real mouse
-- ☐ Multiple instances of one app
+- ✅ Multiple instances of one app
 - ☐ Drag and drop of text and files between windows
 - ☐ Desktop Chrome: sync, extensions, downloads
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
@@ -236,7 +236,7 @@ above is an external monitor on DP-2.
 | Task switcher | yes | `input keyevent 187` gives one desk card, not phone recents |
 | Meta+arrow snap | no | keyboard window shortcuts are not bound |
 | Resize by dragging a corner | unproven | injected touch does nothing; `am task resize` works |
-| Second instance of an app | not via `am` | a second launch reuses the top-most instance |
+| Second instance via `am start` | no | a second launch reuses the top-most instance |
 
 The practical points: drag-to-edge is the only snap gesture, the caption button is the only maximise,
 and the task switcher is a single card showing every window on the desk, each with its own ✕. A
