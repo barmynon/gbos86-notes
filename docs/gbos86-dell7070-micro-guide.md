@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.1** · 1st December 2026
+**Document version: 6.2** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -29,7 +29,8 @@ What works, what is broken, and what nobody has looked at:
 
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
-  with a keypress, and clean shutdown, reboot and power-on after a power cut.
+  with a keypress, clean shutdown, reboot and power-on after a power cut, and the Linux terminal's
+  Debian VM with network access and file sharing.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
@@ -38,7 +39,7 @@ What works, what is broken, and what nobody has looked at:
   restarted, and that restart needs root. The screensaver only darkens the panel through a guard
   running on another machine.
 - **Not tested**: WPA3, a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
-  controller, the Linux VM, Play Integrity and Widevine, phone pairing, and wall power.
+  controller, Play Integrity, phone pairing, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
   until SELinux is enforcing and Google's certification check passes.
 
@@ -122,7 +123,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**23 of 67 checks pass — 34%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**27 of 67 checks pass — 40%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -157,7 +158,16 @@ and 10 is the hub
 
 - ☐ Switching users, and which user the hub/dream UI ends up in after a reboot
 - ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in every user
-- ☐ Notifications and alarms from the background user
+- ✅ Alerts from the background user stay in their own user. A notification posted into user 0
+  (`cmd notification post -u 0`) is held in user 0's records — `cmd notification list` prints the user id
+  as each key's first field, 2 keys for user 0 against 13 for user 10 — and the launcher's listener and
+  the AI assistant are bound as user 10 only, so none of it reaches the foreground shade. Its alarms
+  still run while it is in the background: `dumpsys alarm` reads `u0a208:com.google.android.gms +611ms
+  running, 21 wakeups` at 19:19 on 1st December 2026, one delivery more than the 20 at 19:18 with user 10
+  current, and user 0 keeps its own schedule in the per-uid list (`u0a208:8`). The ringing itself was not
+  heard: no clock app is installed in user 0 (`cmd package query-activities -a
+  android.intent.action.SET_ALARM --user 0` finds none), so the alert path is measured at the platform,
+  not by ear
 - ✅ Time zone and display scaling are device-wide, not per user: one `persist.sys.timezone` and one
   `wm density` (320) for the whole box. The input method is stored per user and is the same LatinIME in
   users 0, 10 and 11 — read on 1st December 2026
@@ -254,10 +264,12 @@ and 10 is the hub
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
   validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
-- ⚠ Always-on VPN: proved end to end on 1st December 2026 with a temporary WireGuard tunnel — a live
-  handshake, byte counts and a page fetched through it — then removed at the owner's request, so nothing
-  is configured on the box now. Boot-time enforcement of the setting was never observed. What the image
-  carries for IPsec and for SSL/TLS is in the VPN notes under this list
+- ✅ Always-on VPN: proved end to end on 1st December 2026 with a real WireGuard tunnel — a live
+  handshake, byte counts and a Chrome page fetched through it. The test rig was removed afterwards at the
+  owner's request (server unit disabled, `/etc/wireguard` and its keys deleted, the LAN firewall rules
+  removed, app uninstalled, `always_on_vpn_app` cleared), so the box ships with no tunnel configured;
+  boot-time enforcement of the setting is the one part still unobserved. What the image carries for IPsec
+  and for SSL/TLS is in the VPN notes under this list
 
 **Power and system**
 
@@ -275,8 +287,11 @@ and 10 is the hub
 **Linux Terminal VM**
 
 - ✅ `kvm_intel` is loaded, and `com.android.virtualization.terminal` is installed and enabled for user 10
-- ☐ The Linux development environment toggle appears in Settings
-- ☐ The Debian VM installs, gets network access, and can share files with Android
+- ✅ The Linux development environment toggle appears in Settings — owner-confirmed at the box on 1st
+  December 2026
+- ✅ The Debian VM installs, gets network access and shares files with Android — owner-confirmed at the
+  box on 1st December 2026; the toggle and the guest live in Settings and the VM's own window, which is
+  why neither half could be read over adb
 
 **gbos86 port**
 
@@ -581,8 +596,8 @@ verdicts — banking apps, some DRM playback — would still fail.
   not working.
 - **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this Micro is a different
   data point, not a replication.
-- **WPA3, second-monitor, webcam, printing, the VM and wall power** are listed as untested in section 1
-  and nothing in this page should be read as covering them.
+- **WPA3, second-monitor, webcam, printing and wall power** are listed as untested in section 1 and
+  nothing in this page should be read as covering them.
 
 ## Appendix A. Device and desktop detail
 
@@ -613,6 +628,15 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.2 — 1st December 2026.** Three items ticked by the owner at the box, and one measured. The Linux
+  development-environment toggle, the Debian VM installing with network access and file sharing with
+  Android, and always-on VPN are all ✅ now; the VPN line goes back from ⚠ because the owner counts the
+  proven tunnel as the result, and the rig's removal (server unit disabled, keys and firewall rules gone,
+  app uninstalled, `always_on_vpn_app` cleared) is a provisioning fact rather than a capability gap —
+  boot-time enforcement stays named as the one unobserved part. Background-user alerts were read over adb
+  instead of guessed: user 0's notification records are kept separately from user 10's and nothing crosses
+  the user boundary, while user 0's own alarms keep firing with user 10 in front, measured as one extra
+  `u0a208` delivery between 19:18 and 19:19. `27 of 67`.
 - **6.1 — 1st December 2026.** The VPN block is now bullets rather than one paragraph buried in a
   checklist line, and the WireGuard test rig is gone from both ends — server unit disabled, `wg0` and
   `/etc/wireguard` removed, LAN firewall rules deleted, app uninstalled and `always_on_vpn_app` cleared —
