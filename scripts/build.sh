@@ -13,8 +13,9 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
 
 SRC=${GBOS_REPORT_SRC:-$HOME/docs/gbos86-dell7070-audio-report.md}
-SLUG=dell7070-silent-audio
-TITLE="gbOS86 on a Dell OptiPlex 7070 All-in-One: sound, battery, sleep and windows"
+SLUG=dell7070-micro
+OLD_SLUG=dell7070-silent-audio
+TITLE="Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)"
 
 [ -f "$SRC" ] || { echo "missing source: $SRC" >&2; exit 1; }
 
@@ -39,12 +40,22 @@ fi
 python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITLE"
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes"
 
+# 3b. the old slug is a published URL, so it stays as a generated redirect stub. Not hand-written HTML.
+cat > "$OLD_SLUG.html" <<EOF
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Moved: $TITLE</title>
+<link rel="canonical" href="$SLUG.html">
+<meta http-equiv="refresh" content="0; url=$SLUG.html">
+</head><body><p>This page has moved to <a href="$SLUG.html">$TITLE</a>.</p></body></html>
+EOF
+
 # 4. navigation gate: index links the report, the report links the index.
 grep -q "href=\"$SLUG.html\"" index.html || { echo "index does not link $SLUG.html" >&2; exit 1; }
 grep -q 'href="index.html"' "$SLUG.html" || { echo "report does not link back to index.html" >&2; exit 1; }
 
 # 5. leak gate. grep -q alone decides; never a pipeline's exit status.
-for f in "docs/$SLUG.md" "$SLUG.html" index.html; do
+for f in "docs/$SLUG.md" "$SLUG.html" "$OLD_SLUG.html" index.html; do
   for pat in '192\.168\.' '/home/' 'mss1-max' '35839' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
     if grep -qE "$pat" "$f"; then
       echo "LEAK in $f: $pat" >&2

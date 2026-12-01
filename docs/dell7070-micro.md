@@ -1,14 +1,15 @@
-# gbOS86 on a Dell OptiPlex 7070 All-in-One: sound, battery, sleep and windows
+# Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)
 
-Four things that break when a laptop OS runs on a desktop, what each one is, and what fixes it
+No sound, a battery that does not exist, sleep that will not wake, and windows that do not snap like Windows
 
-**Document version: 2.0** · published 1st December 2026 · Second edition
+**Document version: 2.1** · published 1st December 2026 · Revised edition
 
-    Machine    Dell OptiPlex 7070 All-in-One, BIOS 1.35.0, Core i7-9700, 16 GB
-    Image      gbOS86, Android 17, build CL3B.260622.276.R5
-    Kernel     6.18.21-gbos-whl #64, Realtek ALC3234 on HDA Intel PCH
-    Evidence   boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026
-    Scope      one machine, one image; not a survey of gbOS86 or of Dell hardware
+- Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB
+- Display: 3840×2160 external monitor on DP-2; there is no built-in panel
+- Image: gbOS86, Android 17, build CL3B.260622.276.R5
+- Kernel: 6.18.21-gbos-whl #64, Realtek ALC3234 on HDA Intel PCH
+- Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026
+- Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 This is a field note, not a survey. Everything here was read from the box over wireless adb or from
 its boot logs. What was not measured is listed in section 5.
@@ -95,7 +96,7 @@ without touching the framework.
 ## 3. Sleep and wake
 
 The idle path is ordinary Android: after `screen_off_timeout` (15 minutes here) the box enters
-`Dreaming` and runs the photo screensaver. The panel stays lit for as long as the dream runs, which is
+`Dreaming` and runs the photo screensaver. The screen stays lit for as long as the dream runs, which is
 why a host-side guard fires `keyevent 223` after a dwell rather than trusting the timeout alone.
 
 Suspend itself works on this machine, and it is s2idle only. Keep **Block Sleep enabled** in the
@@ -130,9 +131,15 @@ Undo both (`0` and `900000`) once USB wake is installed, or the box will never s
 ## 4. Windows: snapping, maximise, the desk
 
 This is a desktop build: `ro.build.characteristics=desktop`, the root task is `Desk` in freeform
-mode, the panel is 3840×2160 at 272 dpi and the taskbar is 194 px tall. Every app opens as a freeform
-window with a caption: title, then minimise `–`, maximise/restore `□` and close `✕`, about 88 px
-apart — close enough that aiming at restore and hitting close is easy.
+mode, the desk is 3840×2160 at 272 dpi on the external monitor and the taskbar is 194 px tall. Every
+app opens as a freeform window with a caption: title, then minimise `–`, maximise/restore `□` and
+close `✕`, about 88 px apart — close enough that aiming at restore and hitting close is easy.
+
+Two identification traps are worth knowing here. The chassis reports `product_name=OptiPlex 7070`
+with SMBIOS type 3, and the kernel loads `dell_wmi_aio` and registers a `Dell AIO WMI hotkeys` input
+device even though this machine has no built-in screen — so neither is evidence of an all-in-one. The
+DMI board part number is what settles it: `0Y3R3K` is the OptiPlex 7070 MFF board, and the 4K panel
+above is an external monitor on DP-2.
 
 | Action | Works | How it behaves |
 |---|---|---|
@@ -164,15 +171,16 @@ although a drag that lands on the wrong window scrolls that window instead.
   card's multi-instance icon. Touch injection and `am` cannot settle either.
 - **The fake battery is cosmetic.** It gives Android a plausible pack; it does not add power
   management, battery life reporting or a real charge curve.
-- **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this AIO is a different
+- **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this Micro is a different
   data point, not a replication.
 
 ## 6. Document history
 
 | Version | Date | Change |
 |---|---|---|
+| 2.1 | 1st December 2026 | Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the `dell_wmi_aio` hotkey device is recorded as a false all-in-one signal. Page moved to `dell7070-micro.html`; the old URL redirects. |
 | 2.0 | 1st December 2026 | Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections. |
 | 1.0 | 29th November 2026 | First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence. |
 
-Published at <https://barmynon.github.io/gbos86-notes/dell7070-silent-audio.html> as part of the
+Published at <https://barmynon.github.io/gbos86-notes/dell7070-micro.html> as part of the
 gbOS86 notes site ([index](index.html)); the sanitised source and build gates live in that repository.
