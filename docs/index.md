@@ -10,7 +10,7 @@ the evidence cannot support.
 
 | Report | Machine | Symptoms | Date |
 |---|---|---|---|
-| [Getting gbOS86 working](dell7070-micro.html) | Dell OptiPlex 7070 Micro (1L) | Silent audio, fake battery, sleep and wake, window snapping | 1st December 2026 |
+| [Getting gbOS86 working](dell7070-micro.html) | Dell OptiPlex 7070 Micro (1L) | Fault checklist: audio, fake battery, sleep and wake, windows, network, Play, AI, root | 1st December 2026 |
 
 ## 2. How these are built
 

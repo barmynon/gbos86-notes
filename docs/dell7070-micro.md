@@ -1,8 +1,8 @@
 # Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)
 
-No sound, a battery that does not exist, sleep that will not wake, and windows that do not snap like Windows
+Every subsystem that needed a fix, what is fixed, and what is still broken
 
-**Document version: 2.1** · published 1st December 2026 · Revised edition
+**Document version: 3.0** · published 1st December 2026 · Third edition
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700, 16 GB
 - Display: 3840×2160 external monitor on DP-2; there is no built-in panel
@@ -11,30 +11,68 @@ No sound, a battery that does not exist, sleep that will not wake, and windows t
 - Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
-This is a field note, not a survey. Everything here was read from the box over wireless adb or from
-its boot logs. What was not measured is listed in section 5.
+gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes. On this box it installs, boots and
+drives a 4K desk, but much of it does not work out of the box. This is the full list of what broke,
+ticked where a fix has been built and proved on this machine. Everything was read over wireless adb
+or from the boot logs; what was not measured is listed in section 6.
 
 ## 0. Summary
 
-gbOS86 is Google's Googlebook OS, a laptop build, running on a desktop. Four things follow from that
-mismatch and from the age of the image on the stick.
+It is not four problems, it is a dozen. The two serious ones were fixed in the image: a battery that
+does not exist (Android read 0% and headed for a critical-battery shutdown) and USB wake (the box
+slept and could not be woken from the keyboard). Sound is worked around rather than fixed: the HAL is
+suspended at every boot and the image carries an automatic restart that has not yet been proved on
+this box. The rest are settings, unproven paths, or limits of the project — Play certification,
+on-device AI, root over adb, CPU temperature, OTA updates and the security posture among them.
 
-- **No sound at boot.** There is no lid switch, so Android reports the lid as absent. Google's
-  `DesktopPowerService` reads that as "lid closed" and suspends the audio HAL with master mute. The
-  codec is fine and the HAL simply never opens it. One `audioserver` restart restores sound until the
-  next boot.
-- **A battery that does not exist** is reported as 0%, not charging, so a mains-powered box believes
-  it is about to die. An image with `FAKE_BATTERY` presents a 90% pack on AC instead.
-- **Sleep** works, but only once a wake source is armed. On a stock image the power key puts the box
-  somewhere nothing can wake it from.
-- **Windows** are freeform and snap by dragging the caption to a screen edge. The Windows habits —
-  double-click to maximise, Meta+arrow — do nothing.
+## 1. What breaks, and what is fixed
 
-The 29th November stick predates all of these fixes. The current tree in `~/gbos-x86` carries them:
-`audio/lidless_audio.sh` with `LIDLESS_AUDIO`, `fake_battery.sh` with `FAKE_BATTERY`, and
-`wake_on_suspend.sh` with `USB_WAKE`.
+✅ fixed and proved on this box · ☐ still open, unproven, or a hard limit
 
-## 1. No sound at boot
+Sound and power:
+
+- ☐ **Sound at boot.** Silent on every cold boot until the audio HAL is restarted; `LIDLESS_AUDIO`
+  in the tree does that automatically, but it has not been proved end to end here.
+- ☐ **Line-out and headphones.** Never tested; nothing was plugged into either jack.
+- ✅ **Bluetooth audio.** A2DP pairs and plays, SBC 44.1 kHz 16-bit only.
+- ☐ **DisplayPort / HDMI audio.** Untested; the codec enumerates but nothing has been played to it.
+- ✅ **Fake battery.** `FAKE_BATTERY` presents a 90% pack on AC; before it Android read 0%, unplugged.
+- ✅ **Suspend.** Enters and leaves s2idle; `suspend_stats/success` increments.
+- ✅ **Wake from suspend.** One keypress on the wired keyboard, after `USB_WAKE` arms the ports.
+- ☐ **Bluetooth wake.** The ACL is dropped on screen-off; unproven after the property overrides.
+- ☐ **Screensaver.** The photo dream holds the screen on indefinitely; the fix is a host-side guard.
+- ☐ **Power key as sleep.** One-way trip on an image without USB wake armed.
+
+Desktop:
+
+- ✅ **4K display.** DP-2 at 3840×2160, density 320, 60 Hz.
+- ✅ **USB keyboard and mouse.** HID keyboard and the Logitech dongle both bind and survive suspend.
+- ✅ **Window snapping.** Caption drag to either edge, exact halves with a 16 px gutter.
+- ✅ **Maximise, restore, minimise.** The three caption buttons.
+- ✅ **Task switcher.** One desk card with a thumbnail and a close button per window.
+- ☐ **Double-click to maximise.** Not implemented; the caption button is the only way.
+- ☐ **Meta+arrow window shortcuts.** Not bound.
+- ☐ **Second instance of an app.** `am start` reuses the top-most instance.
+- ☐ **Pointer resize.** Untested with a real mouse; `am task resize` works.
+
+Network, services and system:
+
+- ✅ **Wi-Fi.** Intel 9560 on iwlwifi, firmware loaded, associates.
+- ✅ **Ethernet.** e1000e binds and the installed system runs DHCP on it; the first live-stick boot
+  ignored the interface and that cause was never established.
+- ✅ **Install and boot.** USB install to the internal disk, boot menu, and update from a stick.
+- ☐ **Play certification.** The device is uncertified; registering its GSF ID is the fix, deferred.
+- ☐ **On-device AI.** AICore forwarding is disabled and the LLM service fails to bind; no hardware
+  key attestation.
+- ☐ **Root over adb.** `adb root` is refused and there is no `su`; KernelSU works only after a manual
+  Shell grant on the machine.
+- ☐ **CPU temperature.** No coretemp thermal zone; only the PCH and the Wi-Fi radio report.
+- ☐ **Updates.** USB stick only; there is no over-the-air path.
+- ☐ **Hardware security.** SELinux permissive, software Gatekeeper/KeyMint, Secure Boot off — treat
+  it as an insecure device.
+- ☐ **ARM-only apps.** Anything without an x86_64 build will not install.
+
+## 2. No sound at boot
 
 Media reports PLAYING, the volume is 15 of 15, master mute is off and the output thread is not in
 standby — yet nothing is audible on speaker, line-out or headphones. The tell is in the codec: while
@@ -62,7 +100,7 @@ If that has to be automatic, run it from `hook.sh` a few minutes after `boot_com
 converter count still being 0. It costs one audio blip per boot and should be deleted as soon as the
 image is updated.
 
-## 2. The fake battery
+## 3. The fake battery
 
 A desktop has no ACPI battery, so `/sys/class/power_supply` holds nothing the health HAL recognises.
 `dumpsys battery` then reports `present: false`, `level: 0`, and AC, USB and wireless all false, even
@@ -93,7 +131,7 @@ battery disappears from Android — cosmetic, but it looks like a regression. An
 contents, so the pack can be driven at runtime (`echo 55 >/sys/class/power_supply/battery/capacity`)
 without touching the framework.
 
-## 3. Sleep and wake
+## 4. Sleep and wake
 
 The idle path is ordinary Android: after `screen_off_timeout` (15 minutes here) the box enters
 `Dreaming` and runs the photo screensaver. The screen stays lit for as long as the dream runs, which is
@@ -128,12 +166,12 @@ Stopgap for an image without the arming service — keep the box out of sleep wh
 
 Undo both (`0` and `900000`) once USB wake is installed, or the box will never sleep at all.
 
-## 4. Windows: snapping, maximise, the desk
+## 5. Windows: snapping, maximise, the desk
 
 This is a desktop build: `ro.build.characteristics=desktop`, the root task is `Desk` in freeform
-mode, the desk is 3840×2160 at 272 dpi on the external monitor and the taskbar is 194 px tall. Every
-app opens as a freeform window with a caption: title, then minimise `–`, maximise/restore `□` and
-close `✕`, about 88 px apart — close enough that aiming at restore and hitting close is easy.
+mode, the desk is 3840×2160 at density 320 on the external monitor, and the taskbar is 194 px tall.
+Every app opens as a freeform window with a caption: title, then minimise `–`, maximise/restore `□`
+and close `✕`, about 88 px apart — close enough that aiming at restore and hitting close is easy.
 
 Two identification traps are worth knowing here. The chassis reports `product_name=OptiPlex 7070`
 with SMBIOS type 3, and the kernel loads `dell_wmi_aio` and registers a `Dell AIO WMI hotkeys` input
@@ -158,26 +196,29 @@ and the task switcher is a single card showing every window on the desk, each wi
 window dragged to an edge does not get dismissed by the drag — an endpoint at x=2 still snaps,
 although a drag that lands on the wrong window scrolls that window instead.
 
-## 5. What is not proven
+## 6. What is not proven
 
 - **Audio causality** is inferred. Boots 5–8 were silent with the same counters and sound followed
   the restart every time, but there was no controlled boot without the restart. The first HAL
   instance's own log was lost to logcat's ring buffer.
-- **Line-out and headphones** are untested here; the verified outputs are the internal speaker and
-  Bluetooth (SBC 44.1 kHz 16-bit — the build offers no better A2DP codec).
+- **`LIDLESS_AUDIO` on this box.** The script exists and is wired into the image build, but the
+  automatic restart has not been watched on a cold boot here; the proof is the manual restart.
+- **Line-out and headphones** are untested; the verified outputs are the internal speaker and
+  Bluetooth.
 - **BT wake** after the disconnect-on-suspend overrides is unproven; the state machine has not been
   re-read after a Bluetooth restart with them in place.
 - **Pointer resize and multiple instances** were not tested with a real mouse or through the Overview
-  card's multi-instance icon. Touch injection and `am` cannot settle either.
+  card's multi-instance icon.
 - **The fake battery is cosmetic.** It gives Android a plausible pack; it does not add power
   management, battery life reporting or a real charge curve.
 - **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this Micro is a different
   data point, not a replication.
 
-## 6. Document history
+## 7. Document history
 
 | Version | Date | Change |
 |---|---|---|
+| 3.0 | 1st December 2026 | Replaced the "four problems" framing with a tick list of every subsystem checked on this box, split into fixed and open. |
 | 2.1 | 1st December 2026 | Retitled. Machine corrected to OptiPlex 7070 Micro (MFF) after the owner confirmed there is no built-in screen; the `dell_wmi_aio` hotkey device is recorded as a false all-in-one signal. Page moved to `dell7070-micro.html`; the old URL redirects. |
 | 2.0 | 1st December 2026 | Rewritten for length: five evidence tables and the per-boot narrative removed. Added the fake battery, sleep and wake, and window management sections. |
 | 1.0 | 29th November 2026 | First edition, audio only. Built from live reads on boot 8 and the boot-5 and boot-7 evidence. |
