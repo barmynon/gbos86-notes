@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.2** · 1st December 2026 · [previous edition](dell7070-micro.html)
+**Document version: 5.3** · 1st December 2026 · [previous edition](dell7070-micro.html)
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**20 of 65 checks pass — 31%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**21 of 65 checks pass — 32%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -201,18 +201,35 @@ and 10 is the hub
 
 - ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. A 5 GHz association was measured on
   1st December 2026: 5260 MHz, 11ac, 1733 Mbps
-- ✅ Ethernet: e1000e with DHCP on the installed system
-- ☐ Ethernet to Wi-Fi failover mid-stream: both interfaces are up (`eth0` the LAN address (withheld), `wlan0`
-  the LAN address (withheld)) and Ethernet is the active default network (`Active default network: 100`, the
-  Ethernet agent, with `default via the LAN address (withheld) dev eth0`). One half is now measured: Wi-Fi was switched
-  off for 2 min 10 s and a device-side logger probing this LAN host every 2 s returned 64 of 64 HTTP 200s at
-  2.59 ms mean, 4.54 ms worst, with `eth0` holding its lease — the wired path is independent of Wi-Fi, and
-  the default route never moved because it was already Ethernet. Failover proper is the other direction
-  (pull the Ethernet cable, watch the default move to `wlan0`), which still needs hands at the box or
-  root: `ip link set eth0 down` from `shell` returns `Operation not permitted`
-- ❌ ADB over a USB cable: not possible on this hardware, not merely untested. `/sys/class/udc` is empty and
-  no gadget module is loaded, so the box cannot present itself as a USB device; every port is host-only and
-  an A-to-A cable to a PC produces no enumeration event on either end
+- ✅ Ethernet: e1000e (Intel I219-LM, `8086:15bb`) with DHCP on the installed system. The link negotiates
+  1000 Mb/s full duplex against this LAN's switch, and it is not merely nominally gigabit: three consecutive
+  300 MiB fetches from this LAN host measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second —
+  117.6 MB/s, about 940 Mb/s or 94% of line rate — with `rx_errors`, `tx_errors` and `rx_crc_errors` all 0
+  and 4 TCP retransmits across 314 MB. `ethtool` shows the controller advertises up to 10 GbE but the switch
+  port advertises only 10/100/1000, so the gigabit ceiling is the far end, not the NIC
+- ✅ Ethernet to Wi-Fi failover, measured in both directions on 1st December 2026. A device-side logger fetched
+  from this LAN host over HTTP every 2 s and recorded which local address each connection sourced, so every
+  sample names the transport in use:
+  **Cable out** — last wired sample 14:54:22 (HTTP 200, sourced `eth0`); the 14:54:24 probe failed on its 3 s
+  timeout while the default moved; from 14:54:29 traffic sourced `wlan0` and never failed again (12 consecutive
+  200s, 4.0–9.9 ms). One lost request, about 5 s end to end.
+  **Cable back** — carrier at 14:55:39, one bounce as it renegotiated, DHCP back at 14:55:43, default returned to
+  `eth0` at 14:55:45. Not a single request failed on the return leg; `carrier_up_count` and `carrier_down_count`
+  both 3 afterwards (boot plus the test's two edges). Wired latency is ~2.2 ms against 4–10 ms over Wi-Fi.
+  adb fails over with the data path: its transport on the `eth0` address died with the link and a fresh one on
+  the `wlan0` address took over — the same mechanism, seen from the debug channel.
+  **Wi-Fi-off half** — 64 of 64 HTTP 200s at 2.59 ms mean over 2 min 10 s with `eth0` holding its lease, exactly
+  as before: nothing moved because Ethernet was already the default, which is the point — the wired path is
+  independent of Wi-Fi. The reverse is not symmetric for adb: switching Wi-Fi off takes the TLS adb listener
+  with it, so that direction can only be observed from a device-side logger, not driven over adb
+- ❌ ADB over a USB cable: not possible on this hardware, not merely untested. `/sys/class/udc` is empty, no
+  `dwc3` device is instantiated though the driver is built in, `/sys/class/typec` is empty, and the image has no
+  `android.hardware.usb.gadget.IUsbGadget` in its VINTF manifest — three separate reasons the box cannot present
+  itself as a USB device. Every port (both root hubs, `usb1` at 480 Mb/s with 16 ports and `usb2` at 10 Gb/s with
+  10 ports) hangs off the one host-only xHCI at `0000:00:14.0`. Tested rather than argued: a USB-C to USB-C cable
+  between this box and a PC produced a config-error loop at both ends — the xHCI on each side raising host role,
+  the PC logging `usb usb10-port1: config error` and this box `usb usb2-port2: Cannot enable. Maybe the USB cable
+  is bad?` — and no UDC ever appeared
 - ☐ WPA3: the access point advertises `RSN-PSK+SAE` with management-frame protection, but the box
   associates with `wpa2-psk`, so SAE itself has not been exercised
 - ☐ Quick Share with the Pixel
@@ -553,12 +570,21 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.3 — 1st December 2026.** Failover closed in both directions, by hand on the RJ45, with a device-side
+  logger recording which local address sources every fetch. Cable out: last wired 200 at 14:54:22, one probe
+  lost to its 3 s timeout, traffic on `wlan0` from 14:54:29 — about 5 s, one request lost. Cable back: carrier
+  14:55:39, one renegotiation bounce, DHCP 14:55:43, default back on `eth0` 14:55:45, nothing failed. The ❌
+  for ADB over USB now carries the C-to-C experiment — a config-error loop on both hosts, no UDC — instead of
+  arguing from an empty `/sys/class/udc`. Ethernet line gains the measured figure: 117.6 MB/s, 940 Mb/s, 94% of
+  line rate over three 300 MiB fetches, zero errors, 4 retransmits per 314 MB, with the 1 Gb ceiling traced to
+  the switch's advertised modes.
 - **5.2 — 1st December 2026.** Adb transport archaeology, prompted by an attempt to hold a control channel
   with Wi-Fi off. Three transport facts promoted into section 0.4: the wireless-debugging TLS listener binds
   every address but dies with Wi-Fi (`svc wifi disable` closed 36805 on both addresses in ~5 s), the plain
   listener is loopback-only (`service.adb.listen_addrs = tcp:localhost:5555`, so a LAN connect to 5555 is
   refused), and there is no USB route at all because the box has no UDC (`/sys/class/udc` empty, no gadget
-  module) — which is why an A-to-A cable to a PC produces no kernel event on either side. New ❌ line for
+  module) — which is why a host-to-host cable produces no enumeration (a C-to-C attempt in 5.3 showed the
+  stronger form: a config-error loop at both ends). New ❌ line for
   ADB over USB. The failover item now carries the measured Wi-Fi-off half: 2 min 10 s, 64/64 probes at
   2.59 ms mean, `eth0` unaffected; the reverse direction still waits on hands. `20 of 65`.
 - **5.1 — 1st December 2026.** Driver probe of the running system, read-only over adb. NTFS sticks are
