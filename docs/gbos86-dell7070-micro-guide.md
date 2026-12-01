@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.7** · 1st December 2026
+**Document version: 6.8** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**29 of 67 checks pass — 43%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**30 of 67 checks pass — 45%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -195,7 +195,10 @@ and 10 is the hub
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
 - ☐ Second monitor: hotplug, mixed scaling, moving windows between screens
-- ☐ Booting with the monitor on a different port (DP vs HDMI)
+- ✅† Booting with the monitor on a different port works: the box comes up on the other connector too,
+  owner-confirmed at the box on 1st December 2026. Its DRM inventory is `card0-DP-1/-2/-3` and
+  `card0-HDMI-A-1/-2/-3`, and only the port in use reads `connected` — today DP-2 at 3840×2160, 60 Hz,
+  density 320
 - ✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc
   and hevc, with secure variants for all three
 - ☐ 4K playback on YouTube with CPU usage checked — the missing half of the line above
@@ -339,8 +342,8 @@ Every ✅ was measured on 1st December 2026. The ones without † came over wire
 notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
 gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
 dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
-four he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, and
-`/data` persistence on the stick. The counters: `dumpsys display` for the panel mode and density, `cmd
+five he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
+persistence on the stick, and a boot with the monitor on the other video port. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -634,6 +637,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.8 — 1st December 2026.** Booting with the monitor on the other video port is ✅† on the owner's word: the
+  box came up with the monitor on HDMI rather than DP. The line also records the connector inventory it was
+  checked against (`card0-DP-1/-2/-3`, `card0-HDMI-A-1/-2/-3`, one `connected`), and the Evidence note now
+  counts nine owner results instead of eight. `30 of 67`.
 - **6.7 — 1st December 2026.** Corrects 6.6's framing, not its verdict. The AP was returned to WPA2/WPA3
   transition mode after the SAE test, and a later scan shows it advertising `[WPA2-PSK][RSN-PSK+SAE]` again
   with the box back on WPA2-PSK at 1733 Mbit/s, so the WPA3 line now says the SAE association is a completed
