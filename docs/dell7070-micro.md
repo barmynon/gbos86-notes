@@ -10,8 +10,9 @@ The full test list, what has passed, and the three fixes that needed code
 - Kernel: 6.18.21-gbos-whl #64, Realtek ALC3234 on HDA Intel PCH
 - Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
-- Image credit: [gbOS86](https://gbos86.com/) — the project's patched, hardware-detecting build of
-  Google's Googlebook OS. This page is one machine's test record of it, not the project's own docs.
+- Image credit: gbOS86 — [https://gbos86.com/](https://gbos86.com/) — the project's patched,
+  hardware-detecting build of Google's Googlebook OS. This page is one machine's test record of it,
+  not the project's own docs.
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
 desktop. It installs, boots and drives a 4K desk; the counter at the head of the list below is the
