@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.6** · 1st December 2026
+**Document version: 6.7** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -254,16 +254,17 @@ and 10 is the hub
   between this box and a PC produced a config-error loop at both ends — the xHCI on each side raising host role,
   the PC logging `usb usb10-port1: config error` and this box `usb usb2-port2: Cannot enable. Maybe the USB cable
   is bad?` — and no UDC ever appeared
-- ✅ WPA3: the box associates with SAE. The AP was switched to SAE-only — a scan finds a single BSSID
-  on 5500 MHz advertising `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]`, so there is no PSK
-  left to fall back to — and the box came up on it: `cmd wifi status` reads `Security type: 4` (SAE) with
-  `Supplicant state: COMPLETED` on that BSSID, `cmd wifi list-networks` marks the `wpa3-sae` line as the
-  active one, `dumpsys wifi` gives `mCandidateSecurityParams … KeyMgmt: SAE, RequirePmf: true`, and the
-  connection event is `networkType=TYPE_WPA3` with `connectionResult=1` in 321 ms. It carries traffic:
-  `iw dev wlan0 link` reads 5500 MHz, 866.7 Mbit/s, VHT-MCS 9, 80 MHz, and a `curl --interface wlan0` of
-  this page returned 200. What was not instant: the two attempts either side of the AP's changeover failed
-  (`AUTHENTICATION_FAILURE` on the first, `ROAM_TIMEOUT` after 15 s on the second), so expect a retry or
-  two right after the mode flips
+- ✅ WPA3: the box associates with SAE, proved while the AP was in SAE-only mode. At 19:51 on 1st December
+  2026 a scan found a single BSSID on 5500 MHz advertising `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]` — no PSK
+  left to fall back to at that moment — and the box came up on it: `cmd wifi status` read `Security type: 4`
+  (SAE) with `Supplicant state: COMPLETED`, `dumpsys wifi` gave `mCandidateSecurityParams … KeyMgmt: SAE,
+  RequirePmf: true`, and the connection event was `networkType=TYPE_WPA3` with `connectionResult=1` in
+  321 ms. It carried traffic: `iw dev wlan0 link` read 5500 MHz, 866.7 Mbit/s, VHT-MCS 9, 80 MHz, and a
+  `curl --interface wlan0` of this page returned 200. The AP has since been returned to WPA2/WPA3 transition
+  mode (`[WPA2-PSK][RSN-PSK+SAE][ESS][MFPC]`) and the box sits on WPA2-PSK again at 1733 Mbit/s, so this is
+  a completed test rather than the steady state. The two attempts during the changeover failed
+  (`AUTHENTICATION_FAILURE` on the first, `ROAM_TIMEOUT` after 15 s on the second), so expect a retry or two
+  right after a mode flip
 - ☐ Quick Share with the Pixel
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
@@ -633,6 +634,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.7 — 1st December 2026.** Corrects 6.6's framing, not its verdict. The AP was returned to WPA2/WPA3
+  transition mode after the SAE test, and a later scan shows it advertising `[WPA2-PSK][RSN-PSK+SAE]` again
+  with the box back on WPA2-PSK at 1733 Mbit/s, so the WPA3 line now says the SAE association is a completed
+  test rather than the state the box sits in. `29 of 67`.
 - **6.6 — 1st December 2026.** WPA3 is ✅, measured rather than argued. The AP was switched to SAE-only —
   `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]`, one BSSID, no PSK left to fall back to — and the box associated
   over SAE: `Security type: 4` and `Supplicant state: COMPLETED` on the router's 5 GHz BSSID, the `wpa3-sae`
