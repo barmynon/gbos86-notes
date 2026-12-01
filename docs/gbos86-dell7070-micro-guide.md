@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.3** · 1st December 2026
+**Document version: 6.4** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -35,9 +35,9 @@ What works, what is broken, and what nobody has looked at:
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`.
-- **Partial**: speaker, HDMI and Bluetooth audio all work, but only after the audio HAL has been
-  restarted, and that restart needs root. The screensaver only darkens the panel through a guard
-  running on another machine.
+- **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
+  and that restart needs root. The screensaver only darkens the panel through a guard running on another
+  machine. Both are laptop assumptions this desktop breaks — section 2.
 - **Not tested**: WPA3, a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
   controller, Play Integrity, phone pairing, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
@@ -66,7 +66,7 @@ stick. Afterwards `fsck.fat -n /dev/sdX2` must be clean — "File size is N byte
   `verifiedbootstate=orange`.
 - **SATA operation AHCI**, not RAID/Intel RST. RST hides the internal disk from the installer.
 - **Block Sleep enabled.** With it off the firmware advertises S3, the kernel picks `deep`, and with no
-  wake source armed the next sleep is a one-way trip. Section 4 has the detail.
+  wake source armed the next sleep is a one-way trip. Section 2.3 has the detail.
 - **VT-x on** (VT-d not needed). Without it `kvm_intel` never loads and the Linux VM has no hypervisor.
 - **USB Wake Support on**, **Deep Sleep Control disabled**, so a keypress can bring the box back.
 - **AC recovery = Power On.** Set explicitly, this is what makes the box return by itself after a power
@@ -125,22 +125,21 @@ adb connect <ip>:<connect port>
 
 **28 of 67 checks pass — 42%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
-**Sound** — the boot fault is section 2
+**Sound** — one line each; symptom, cause and workaround are in section 2
 
-- ❌ Sound at boot: every cold boot is silent until the audio HAL is restarted, and this image has no
+- ❌ Sound at boot: silent on every cold boot until the audio HAL is restarted, and this image has no
   automatic restart ([section 2](#s2))
-- ⚠ Speaker output: works once the HAL has been restarted; that restart needs root ([section 2](#s2))
-- ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, with A2DP offload disabled
-  (`bluetooth.a2dp_offload.disabled=true`, offload not supported by this build) — owner-confirmed
-- ⚠ HDMI/DP audio out to the monitor: works after the same restart ([section 2](#s2))
+- ⚠ Speaker output: works after that restart, which needs root ([section 2](#s2))
+- ✅ Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled — owner-confirmed
+- ⚠ HDMI/DP audio to the monitor: works after the same restart ([section 2](#s2))
 - ☐ Headset mic on the front jack: record, then a video call
 - ☐ Auto-switching between headphones, speaker and Bluetooth
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
 
-**Google services** — the Store and sync work uncertified; certification is section 7
+**Google services** — the Store and sync work uncertified; certification is section 5
 
 - ❌ Play Protect shows certified: still "Device is not certified" after registering user 10's 16-hex
-  value ([section 7](#s7))
+  value ([section 5](#s5))
 - ✅ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive) —
   confirmed by the owner on 1st December 2026
 - ☐ Play Integrity level, checked with an app: basic / device / strong
@@ -149,7 +148,7 @@ adb connect <ip>:<connect port>
   `fused: false`. L3 is the whole of it, so Netflix and the other HD-gated services cap at SD; the secure
   VP9 decoder beside it does not lift that, because L1 needs keys held in a TEE. Read 1st December 2026
 - ☐ Banking or work apps that refuse to run on uncertified devices
-- ☐ Phone pairing: the QR code opens the phone's toggles and the 7070 never responds ([section 7](#s7))
+- ☐ Phone pairing: the QR code opens the phone's toggles and the 7070 never responds ([section 5](#s5))
 - ✅ On-device AI: AICore binds and Gemini and the on-device features run — confirmed on the box on
   1st December 2026
 
@@ -173,12 +172,12 @@ and 10 is the hub
   `wm density` (320) for the whole box. The input method is stored per user and is the same LatinIME in
   users 0, 10 and 11 — read on 1st December 2026
 
-**Window management** — all of it is in the table in section 5
+**Window management** — all of it is in the table in section 3
 
-- ✅ Free-form windows: snap, maximise/restore, minimise, task switcher ([section 5](#s5))
+- ✅ Free-form windows: snap, maximise/restore, minimise, task switcher ([section 3](#s3))
 - ✅ Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it — owner-confirmed with a real mouse on 1st December 2026. The earlier ☐ was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events, which the freeform resize path ignores, and the box enumerates three relative pointers in `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
 - ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
-  not `am start`: a second `am start` reuses the top-most instance ([section 5](#s5))
+  not `am start`: a second `am start` reuses the top-most instance ([section 3](#s3))
 - ☐ Drag and drop of text and files between windows
 - ✅ Desktop Chrome: sync, extensions, downloads
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
@@ -272,15 +271,12 @@ and 10 is the hub
   boot-time enforcement of the setting is the one part still unobserved. What the image carries for IPsec
   and for SSL/TLS is in the VPN notes under this list
 
-**Power and system**
+**Power and system** — one line each; the mechanisms are in section 2
 
-- ✅ Wake from sleep with a keypress on the wired keyboard
-- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back
-- ✅ The phantom battery never triggers battery saver or a low-battery warning
-- ⚠ Screensaver reaches a dark screen only through a guard that runs on another machine: the photo dream
-  holds the panel on by design, and a systemd timer on the Linux host injects `keyevent 223` over adb
-  after a dwell. Nothing on the 7070 darkens it by itself, and that timer is currently disabled
-  ([section 4](#s4))
+- ✅ Wake from sleep with a keypress on the wired keyboard ([section 2](#s2))
+- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2](#s2))
+- ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2](#s2))
+- ⚠ Screensaver reaches a dark screen only through a guard running on another machine ([section 2](#s2))
 - ✅ Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: no driver for it exists in this kernel; only the PCH and the Wi-Fi chip report
 - ☐ Wall power at idle, during sleep and under load, using the smart plug
@@ -301,7 +297,7 @@ and 10 is the hub
   medium: the internal SSD install is a separate line below
 - ✅ Install to the internal SSD and boot from it in UEFI
 - ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
-  ([section 6](#s6))
+  ([section 4](#s4))
 - ☐ The module additions (coretemp, kvm_intel) and the `hook.sh` changes survive an update
 - ✅ Updates are a re-install from a stick, not a download: virtual A/B on disk and an `update_engine`
   service run, but no OTA source is configured — no `update_engine` config directory, no Omaha URL
@@ -353,16 +349,27 @@ Two measurements came from the kernel itself: `intel-rapl:0/constraint_0_power_l
 package DTS.
 ```
 
-## 2. No sound at boot
 
-Media reports PLAYING, the volume is 15 of 15, master mute is off, yet nothing is audible on speaker,
-line-out or headphones. The tell is in the codec: while music plays, every `Converter: stream=` tag on
-both codecs reads 0. Samples are being pushed into a codec that was never told to listen.
+## 2. Desktop quirks: no lid, no battery
 
-The cause is the missing lid. Enumerating the input devices finds a sleep button, power buttons, the
-Dell hotkeys and the HDA jacks, but no lid switch, and `/sys/class/switch/` is empty. Android therefore
-reports `LID_ABSENT`, `DesktopPowerService` treats that as a closed lid and sends `notifySuspend(true)`
-to the audio HAL, and the HAL stays suspended and muted. The upstream account and fix are in
+Googlebook OS is built for Google's own laptop: it expects a lid switch, an ACPI battery, and a sleep
+model driven by closing that lid. This box is an OptiPlex 7070 Micro — a desktop with none of the three.
+Every fault in this chapter is that one mismatch seen from a different subsystem: the audio HAL is told
+the lid is closed and stays suspended, the health HAL reads a flat unplugged battery, and sleep has no lid
+to close. The same three will meet anyone running this image on another mini PC, which is why this
+chapter, not the checklist, is the part that carries over to other machines.
+
+### 2.1 No lid, so every cold boot is silent
+
+**Symptom.** Media reports `PLAYING`, the volume is 15 of 15 and master mute is off, yet nothing is
+audible on speaker, line-out or headphones. The tell is in the codec: while music plays, every
+`Converter: stream=` tag on both codecs reads 0 — samples pushed into a codec that was never told to
+listen.
+
+**Cause.** There is no lid switch. Enumerating the input devices finds a sleep button, power buttons, the
+Dell hotkeys and the HDA jacks, but no `SW_LID`, and `/sys/class/switch/` is empty. Android therefore
+reports `LID_ABSENT`, `DesktopPowerService` treats that as a closed lid and sends `notifySuspend(true)` to
+the audio HAL, which stays suspended and muted. The upstream account and fix are at
 [gbos86.com/forum/t/71](https://gbos86.com/forum/t/71) (22nd November 2026); the same defect was first
 found on an OptiPlex 7040 with the same ALC3234 codec.
 
@@ -372,8 +379,9 @@ adb shell 'grep -E "Converter: stream" /proc/asound/card0/codec#0 | sort | uniq 
 # 2   Converter: stream=1, channel=0        <- after a HAL restart
 ```
 
-**Restarting the HAL is not something `adb shell` can do, and this page said it could.** `audioserver`
-runs as uid `audioserver`, not as `shell`, so the documented `killall audioserver` fails:
+**Workaround, and it needs root.** `adb shell` cannot restart the HAL: `audioserver` runs as uid
+`audioserver`, so `killall audioserver` from `shell` answers `Operation not permitted`, and `adb root` is
+refused on this production build.
 
 ```
 adb shell 'pidof audioserver'      # 5277
@@ -381,62 +389,59 @@ adb shell 'kill -0 5277'           # /system/bin/sh: kill: 5277: Operation not p
 adb root                           # adbd cannot run as root in production builds
 ```
 
-On this image the restart happened through a KernelSU grant (the kernel reports KernelSU 32680 and the
-manager app is installed, `KSU_MANAGER=1`), or by rebooting. Without a KSU grant, a user following the
-two-line recipe gets the silent box and no error worth reading. State that up front rather than printing
-a command that cannot work.
-
-**The image also does not automate it, despite the config.** `gbos.cfg` carries `LIDLESS_AUDIO=auto` and
-`hook.sh` builds a `gbos_lidless_audio` service that would run `gbos/audio/lidless_audio.sh`, but that
-script is not in this image's `audio/` directory and the init service reads `stopped`. So the automation
-exists as plumbing only; every cold boot here is silent.
-
-If you have root (KernelSU), the repair for the session is one command; the log then shows converters
-moving to `stream=1` on the next playback:
+With a KernelSU grant (the kernel reports KernelSU, and `me.weishu.kernelsu` is installed when
+`KSU_MANAGER=1`) the repair for the session is one command, after which the converters move to `stream=1`
+on the next playback. Without a grant the only repair is a reboot, and the next cold boot is silent again.
 
 ```
 adb shell 'su -c killall audioserver'
 ```
 
+**The image does not automate it, despite the config.** `gbos.cfg` carries `LIDLESS_AUDIO=auto` and
+`hook.sh` builds a `gbos_lidless_audio` service that would run `gbos/audio/lidless_audio.sh`, but that
+script is not in this image's `audio/` directory and `init.svc.gbos_lidless_audio` reads `stopped`. The
+automation exists as plumbing only.
+
 **On a fixed image** — kernel with `CONFIG_INPUT_GBOS_VIRTUAL_LID`, `audio/lidless_audio.sh`,
 `LIDLESS_AUDIO=auto` — nothing needs doing. To check a stick: `/sys/class/switch/` should list a lid,
-`/postinstall/gbos/audio/lidless_audio.sh` should exist, and a `Lid closed` line in the boot log means
-the fix is not active.
+`/postinstall/gbos/audio/lidless_audio.sh` should exist, and a `Lid closed` line in the boot log means the
+fix is not active.
 
-```{details} Evidence — what the boot captures show
-Boot 8 is the only boot with before/during/after captures. Its `codec0.txt` holds five
-`Converter: stream=0` tags and no `stream=1`, taken while playback was reported as running; after the
-restart the converters switched to `stream=1` and sound was audible on the internal speaker and on
-A2DP. Boots 9 and 10 carry the same card and codec inventory (`ALC3234 Analog`, three HDMI PCMs) but no
-counter captures, so the causal claim rests on boot 8 plus the manual restarts, not on a controlled
-boot without a restart. That limit is repeated in section 9 rather than glossed over.
-```
+**Not proven.** The causality is inferred. Every boot captured during the diagnosis was silent with all
+converters at `stream=0` and sound followed the restart each time, but no controlled boot was run without
+the restart, and the first HAL instance's own log was lost to logcat's ring buffer. Boot 8 is the only
+boot with before/during/after captures — its `codec0.txt` holds five `Converter: stream=0` tags and no
+`stream=1`, taken while playback was reported as running; boots 9 and 10 carry the same card and codec
+inventory (`ALC3234 Analog`, three HDMI PCMs) but no counter captures. The mechanism is also cited from
+an OptiPlex 7040, so this Micro is a different data point rather than a replication, and
+`LIDLESS_AUDIO=auto` has never actually run here.
 
-## 3. The fake battery
+### 2.2 No battery, so Android reads 0% and unplugged
 
-A desktop has no ACPI battery, so `/sys/class/power_supply` holds nothing the health HAL recognises.
-`dumpsys battery` then reports `present: false`, `level: 0`, and AC, USB and wireless all false, even
-though the box is on mains. The HAL logs the same pair every 30 seconds:
+**Symptom.** `dumpsys battery` reports `present: false`, `level: 0`, with AC, USB and wireless all false,
+while the box is on mains. The HAL logs the same pair every 30 seconds:
 
 ```
 Failed to read smart battery info from ec-executor: '-2: Failed to initialize EC device:'
 Battery Debug: Level=0% Status=1 CurrentUA=0 AC=0 USB=0 PluggedIn=0
 ```
 
-Android treats that as a flat, unplugged battery: Settings shows 0%, Play services complain that
-`RequiredBatteryLevel is missing`, and the health HAL's `CriticalBattery` path is one step away from a
-shutdown. That path is real — a pack made to read empty took the box down with
-`ro.boot.bootreason=shutdown,battery`.
+Settings shows 0%, Play services complain that `RequiredBatteryLevel is missing`, and the health HAL's
+`CriticalBattery` path sits one step from a shutdown.
 
-**Never use `dumpsys battery set ...` as a probe.** It returns `DEAD_OBJECT` from the battery service
-within seconds, takes system_server with it and powers the box off. Read battery state with plain
+**Cause.** A desktop has no ACPI battery, so `/sys/class/power_supply` holds nothing the health HAL
+recognises, and Android treats the result as a flat, unplugged pack.
+
+**Never probe it with `dumpsys battery set ...`.** That call returns `DEAD_OBJECT` from the battery
+service within seconds, takes system_server with it and powers the box off; a pack made to read empty took
+this machine down with `ro.boot.bootreason=shutdown,battery`. Read battery state with plain
 `dumpsys battery` only.
 
-The fix is to give Android a pack to read. An init service on `post-fs`, before the HAL class starts,
+**Workaround.** Give Android a pack to read: an init service on `post-fs`, before the HAL class starts,
 builds a tmpfs holding a `battery/` supply and an `AC/` supply and bind-mounts it over
-`/sys/class/power_supply`. It is seeded high and on mains, because the first read is the one the HAL
-acts on. This is not a kernel module and not `test_power`: it is `gbos/fake_battery.sh` plus the
-`FAKE_BATTERY*` keys in `gbos.cfg` (section 6).
+`/sys/class/power_supply`. It is seeded high and on mains, because the first read is the one the HAL acts
+on. This is not a kernel module and not `test_power`: it is `gbos/fake_battery.sh` plus the
+`FAKE_BATTERY*` keys in `gbos.cfg` (section 4).
 
 ```
 AC powered: true   present: true   level: 90   status: 2 (charging)   technology: Li-ion
@@ -447,7 +452,25 @@ battery disappears from Android — cosmetic, but it looks like a regression. An
 contents, so the pack can be driven at runtime (`echo 55 >/sys/class/power_supply/battery/capacity`)
 without touching the framework.
 
-## 4. Sleep and wake
+**Not proven.** The fake battery is cosmetic. It gives Android a plausible pack; it does not add power
+management, battery-life reporting or a real charge curve.
+
+### 2.3 Sleep and wake assume a laptop
+
+**What it does here.** The idle path is ordinary Android: after `screen_off_timeout` the box enters
+`Dreaming` and runs the photo screensaver. Suspend itself is s2idle only.
+
+**Workaround, and USB wake is what makes sleep usable.** On a stock image the display-off suspend powers
+the xHCI ports down a moment after it settles, so a keypress never reaches the kernel and only the chassis
+button wakes it. `usb/wake_on_suspend.sh` (service `gbos_usb_wake`, `USB_WAKE=auto`) writes `enabled` to
+`power/wakeup` and `on` to `power/control` on every USB device **and interface**, plus the xHCI
+controllers, after which a keypress on the wired keyboard resumes the box: `PM: suspend entry (s2idle)` →
+`exit`, and `suspend_stats/success` moves 0 → 1.
+
+**Keep Block Sleep enabled in the BIOS.** With it off the firmware advertises S3, the kernel selects
+`deep`, and with every GPE disabled the next sleep is a one-way trip — the box leaves the network about
+five seconds after the keypress and needs a 5–10 second hold of the power button. Section 6 has the
+recovery steps for a box that has already taken that trip.
 
 **Bluetooth cannot wake this box yet.** On screen-off Android enters `SuspendedState` with
 `bluetooth.power.suspend.disconnect_acl.enabled=true`, so the ACL link is dropped and a Bluetooth mouse
@@ -457,43 +480,32 @@ beside a state machine still saying `Disconnect ACL on suspend=true` means Bluet
 restarted, not that the setting failed. Until that path is reworked, treat Bluetooth as a wake source
 that does not exist.
 
-**USB wake does work, and it is what makes sleep usable.** The idle path is ordinary Android: after
-`screen_off_timeout` the box enters `Dreaming` and runs the photo screensaver. Suspend itself is s2idle
-only. On a stock image the display-off suspend powers the xHCI ports down a moment after it settles, so
-a keypress never reaches the kernel and only the chassis button wakes it. `usb/wake_on_suspend.sh`
-(service `gbos_usb_wake`, `USB_WAKE=auto`) writes `enabled` to `power/wakeup` and `on` to
-`power/control` on every USB device **and interface**, plus the xHCI controllers, after which a keypress
-on the wired keyboard resumes the box: `PM: suspend entry (s2idle)` → `exit`, and
-`suspend_stats/success` moves 0 → 1.
+**The screensaver is a separate problem, and its fix is not on this machine.** With `screensaver_enabled=1`
+the idle timeout enters `Dreaming`, PowerManagerService holds the display for as long as the dream runs,
+and when the photo dream finishes itself the box returns AWAKE (`WAKE_REASON_DREAM_FINISHED`) — photos,
+desktop, photos, panel lit all night, with no wake lock to find. Nothing in the framework darkens the
+panel after a dream. What was used here is a systemd timer on the Linux host that fires `keyevent 223`
+over adb after a dwell; that timer is currently disabled, so the box does not darken itself today.
 
-Keep **Block Sleep enabled** in the BIOS. With it off the firmware advertises S3, the kernel selects
-`deep`, and with every GPE disabled the next sleep is a one-way trip — the box leaves the network about
-five seconds after the keypress and needs a 5–10 second hold of the power button.
-
-**The screensaver is a separate problem, and the fix is not on this machine.** With
-`screensaver_enabled=1` the idle timeout enters `Dreaming`, PowerManagerService holds the display for as
-long as the dream runs, and when the photo dream finishes it returns the box AWAKE
-(`WAKE_REASON_DREAM_FINISHED`) — photos, desktop, photos, panel lit all night, no wake lock to find.
-Nothing in the framework darkens the panel after a dream. What was used here is a systemd timer on the
-Linux host that fires `keyevent 223` over adb after a dwell; that timer is currently disabled, so the
-box does not darken itself today. A user who wants the behaviour must run that guard somewhere.
-
-Stopgap for an image without the USB arming service — keep the box out of sleep while on mains. Undo
-both once the service is installed, or the box never sleeps at all:
+**Stopgap for an image without the USB arming service** — keep the box out of sleep while on mains, and
+undo both once the service is installed, or the box never sleeps at all:
 
 ```
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell settings put system screen_off_timeout 2147483647
 ```
 
+**Not proven.** The wake test covers the wired keyboard only; Bluetooth is a separate path and, as above,
+not working.
+
 ```{details} Evidence — suspend and the boot stalls, in numbers
-On the 29th November stick the boot log holds seven s2idle entries that each exited within 20–40 ms,
-plus one `freezing user space processes aborted ... 805 tasks refusing to freeze`. Those are normal
-`EBUSY` aborts on a desktop with services holding wake locks, not a broken suspend path — they are
-collected here so the numbers stop being mistaken for faults in section 4.
+On the 29th November stick the boot log holds seven s2idle entries that each exited within 20–40 ms, plus
+one `freezing user space processes aborted ... 805 tasks refusing to freeze`. Those are normal `EBUSY`
+aborts on a desktop with services holding wake locks, not a broken suspend path — collected here so the
+numbers stop being mistaken for faults in this chapter.
 ```
 
-## 5. Window management
+## 3. Window management
 
 This is a desktop build: `ro.build.characteristics=desktop`, the root task is `Desk` in freeform mode,
 the desk is 3840×2160 at density 320 on the external monitor. Every app opens as a freeform window with
@@ -515,7 +527,7 @@ table is the whole of what was measured.
 The one trap worth repeating: a drag that lands on the wrong window scrolls that window instead of
 snapping the one you meant. Confirm `mCurrentFocus` names the target package before dragging.
 
-## 6. gbos.cfg reference
+## 4. gbos.cfg reference
 
 The keys the image actually reads, with the default in the shipped file and whether this machine has
 proved it. Everything here is edited on the stick and takes effect at the next boot from it.
@@ -534,10 +546,10 @@ proved it. Everything here is edited on the stick and takes effect at the next b
 | `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
 | `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
 | `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots, which is why boot 8 is the one with counters |
-| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, section 2** |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, section 2.1** |
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
-| `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 3 |
+| `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 2.2 |
 | `FAKE_BATTERY_LEVEL` | `90` | seeded capacity; keep it high or the health HAL shuts down | yes |
 | `FAKE_BATTERY_STATUS` | `Charging` | seeded status | yes |
 | `FAKE_BATTERY_AC` | `1` | AC supply online | yes |
@@ -546,7 +558,7 @@ proved it. Everything here is edited on the stick and takes effect at the next b
 | `INSTALL_DISK` | commented | name the disk to install to when there is more than one internal disk | no |
 | `GBOS_INSTALL_MODE` | commented | pre-answer dual-boot vs clean | no |
 
-## 7. Play certification and phone pairing
+## 5. Play certification and phone pairing
 
 The Store and Google account sync work without certification; what certification gates is the Play
 Protect banner, Play Integrity verdicts, and DRM-dependent apps.
@@ -572,10 +584,11 @@ Scope, so certification does not read as more than it is: registration would fli
 ordinary Play installs. It does not make the build CTS-passing or Google-signed, so Play Integrity
 verdicts — banking apps, some DRM playback — would still fail.
 
-## 8. Recovery
+## 6. Recovery
 
 - **Sleep that does not come back.** Hold the power button 5–10 seconds. Then check the BIOS setting
-  from section 0: S3 with no armed wake source is the usual cause, and `Block Sleep` must be enabled.
+  from section 0: S3 with no armed wake source is the usual cause, and `Block Sleep` must be enabled —
+  section 2.3 explains why, in one place.
 - **A failed or interrupted update.** The installer writes `super.img` into the GBOSSYS partition and
   verifies it file by file; an interrupted run leaves a half-written system image. The way back is a
   stick, not a key command: boot the stick (the live entry always works, writes nothing) and re-run the
@@ -585,22 +598,6 @@ verdicts — banking apps, some DRM playback — would still fail.
 - **Keep the previous stick.** It is the only rollback image this machine has.
 - **Nothing that needs root is recoverable from adb.** If a change needs `su`, it needs a stick boot or
   a KernelSU grant first; see the root item in section 1.
-
-## 9. What is not proven
-
-- **Audio causality** is inferred. Every boot captured during the diagnosis was silent with all
-  converters at `stream=0`, and sound followed the restart each time, but no controlled boot was run
-  without the restart, and the first HAL instance's own log was lost to logcat's ring buffer.
-- **`LIDLESS_AUDIO` on this box.** The script is absent from this image, so the automatic restart has
-  never run here; the proof is the manual restart described in section 2.
-- **The fake battery is cosmetic.** It gives Android a plausible pack; it does not add power management,
-  battery life reporting or a real charge curve.
-- **The wake test covers the wired keyboard only.** Bluetooth wake is a separate path and, per section 4,
-  not working.
-- **One machine, one codec.** The mechanism is cited from an OptiPlex 7040; this Micro is a different
-  data point, not a replication.
-- **WPA3, second-monitor, webcam, printing and wall power** are listed as untested in section 1 and
-  nothing in this page should be read as covering them.
 
 ## Appendix A. Device and desktop detail
 
@@ -631,6 +628,15 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.4 — 1st December 2026.** Restructured; no verdict changed. Sections 2–4 were three chapters making
+  one argument — Googlebook OS expects a laptop, this is a desktop — and each of them repeated itself in
+  the section 1 subgroups, in the closing "what is not proven" list and in recovery. They are now one
+  chapter, "Desktop quirks: no lid, no battery", with a subsection per fault carrying symptom, cause,
+  workaround and caveat, and the matching caveats from the old section 9 moved into the subsection they
+  qualify. Section 1's Sound and Power groups are one line per check with a link into that chapter; window
+  management, the `gbos.cfg` reference, certification and recovery renumbered 3–6, with every reference
+  updated. The old section 9 is gone: each claim now carries its own "not proven" note. `28 of 67`
+  unchanged.
 - **6.3 — 1st December 2026.** `/data` and settings surviving a reboot is ✅ on the owner's word: he
   rebooted a stick install and its state came back, so the line moves off ☐ and is attributed to his
   hands rather than to a probe. `28 of 67`.
