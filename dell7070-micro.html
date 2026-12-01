@@ -49,13 +49,13 @@ a { color:var(--acc); }
 <li>Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026</li>
 <li>Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware</li>
 </ul>
-<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and nine of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
+<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and ten of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
 <h2 id="s0">0. The full test list</h2>
 <p>✅ works on this box today · ☐ untested, or a known open issue</p>
-<p><strong>Google services</strong> — all of these wait on the certification fix</p>
+<p><strong>Google services</strong> — the Store and sync work uncertified; certification gates Play Integrity and the apps that refuse an uncertified device</p>
 <ul>
 <li>☐ Play Protect shows certified after registering user 10's GSF ID</li>
-<li>☐ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)</li>
+<li>✅ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive) — confirmed by the owner on 1st December 2026</li>
 <li>☐ Play Integrity level, checked with an app: basic / device / strong</li>
 <li>☐ Widevine level, e.g. whether Netflix plays in HD</li>
 <li>☐ Banking or work apps that refuse to run on uncertified devices</li>

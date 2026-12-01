@@ -12,7 +12,7 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and nine of the checks below already pass. Everything
+desktop. It installs, boots and drives a 4K desk, and ten of the checks below already pass. Everything
 else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
@@ -21,10 +21,12 @@ a restart, which the image now automates but which has not yet been watched on a
 
 ✅ works on this box today · ☐ untested, or a known open issue
 
-**Google services** — all of these wait on the certification fix
+**Google services** — the Store and sync work uncertified; certification gates Play Integrity and the
+apps that refuse an uncertified device
 
 - ☐ Play Protect shows certified after registering user 10's GSF ID
-- ☐ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
+- ✅ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive) —
+  confirmed by the owner on 1st December 2026
 - ☐ Play Integrity level, checked with an app: basic / device / strong
 - ☐ Widevine level, e.g. whether Netflix plays in HD
 - ☐ Banking or work apps that refuse to run on uncertified devices
