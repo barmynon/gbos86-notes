@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.5** · 1st December 2026
+**Document version: 5.6** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -30,8 +30,8 @@ What works, what is broken, and what nobody has looked at:
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, and clean shutdown, reboot and power-on after a power cut.
-- **Broken**: sound is silent on every cold boot and this image carries no automatic fix; double-click
-  and Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; NTFS sticks
+- **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
+  window shortcuts are not bound; there is no CPU die temperature to read; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`.
 - **Partial**: speaker, HDMI and Bluetooth audio all work, but only after the audio HAL has been
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**21 of 66 checks pass — 32%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**23 of 67 checks pass — 34%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -163,13 +163,16 @@ and 10 is the hub
 **Window management** — all of it is in the table in section 5
 
 - ✅ Free-form windows: snap, maximise/restore, minimise, task switcher ([section 5](#s5))
-- ☐ Pointer and edge resize with a real mouse: injected touch does nothing, `am task resize` works
+- ✅ Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it — owner-confirmed with a real mouse on 1st December 2026. The earlier ☐ was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events, which the freeform resize path ignores, and the box enumerates three relative pointers in `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
 - ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
   not `am start`: a second `am start` reuses the top-most instance ([section 5](#s5))
 - ☐ Drag and drop of text and files between windows
 - ✅ Desktop Chrome: sync, extensions, downloads
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
-- ❌ Windows habits: double-click to maximise, and Meta+arrow snap — neither is bound
+- ✅ Double-click to maximise: double-clicking a caption maximises the window — owner-confirmed with a
+  real mouse on 1st December 2026; two injected taps on the same caption do nothing
+- ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
+  window left its frame unchanged at `[0,72][3840,2159]`
 - ☐ Printing to a network printer: both print services are installed (IPP, and mDNS discovery), but no
   IPP printer answers on this network, so nothing has been printed
 
@@ -283,8 +286,11 @@ and 10 is the hub
   passes.
 
 ```{details} Evidence — the counters behind these ticks
-Every tick and every ⚠ was read on the box on 1st December 2026 over wireless adb, not inferred from
-earlier notes: `dumpsys display` for the panel mode and density, `cmd wifi status` and
+Every tick was read on the box on 1st December 2026 over wireless adb, not inferred from earlier notes —
+except the three pointer results (drag an edge or corner to resize, double-click a caption to maximise),
+which are the owner's own tests with a real mouse. Those cannot be read from adb: `input tap` and
+`input swipe` carry the touchscreen source, so a mouse is never synthesised, which is why those lines sat
+at ☐ and ❌ while the hardware below them was fine. The counters: `dumpsys display` for the panel mode and density, `cmd wifi status` and
 `wifi list-scan-results` for the 5260 MHz association and the AP's `RSN-PSK+SAE` capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
 android.hardware.media.c2.IComponentStore/default` for the cros-codecs decoder list (it prints no AV1
@@ -449,12 +455,12 @@ table is the whole of what was measured.
 |---|---|---|
 | Snap left or right half | yes | drag the caption to a screen edge; exact halves with a 16 px gutter |
 | Maximise / restore | yes | the caption button; full width, taskbar auto-hides |
-| Maximise by double-click | no | two taps on the caption do nothing |
+| Maximise by double-click | yes | with a real mouse; two injected taps on the same caption do nothing |
 | Restore a snapped window | yes | returns the pre-maximise geometry, which after a snap is full width |
 | Minimise | yes | the task moves to the minimised desk and focus drops to the window underneath |
 | Task switcher | yes | `input keyevent 187` gives one desk card with per-window close buttons, not phone recents |
-| Meta+arrow snap | no | keyboard window shortcuts are not bound |
-| Resize by dragging a corner | unproven | injected touch does nothing; `am task resize` works |
+| Meta+arrow snap | no | an injected `META_LEFT`+`DPAD_LEFT` on the focused maximised window changed nothing |
+| Resize by dragging a corner | yes | with a real mouse; injected touch does nothing, `am task resize` works |
 | Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
 
 The one trap worth repeating: a drag that lands on the wrong window scrolls that window instead of
@@ -576,6 +582,13 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.6 — 1st December 2026.** Three window-management lines corrected by the owner at the box, with a real
+  mouse: dragging an edge or corner resizes a freeform window (the ☐ becomes ✅), and double-clicking a
+  caption maximises (the ❌ was a touchscreen-injection artefact, now split off as its own ✅). What
+  remains broken is keyboard-only snapping: `META_LEFT`+`DPAD_LEFT` injected against the focused, maximised
+  Chrome window left its frame at `[0,72][3840,2159]`, so that line keeps its ❌ and now carries its own
+  evidence. The pointer hardware behind the two new ticks is in `/proc/bus/input/devices`: three relative
+  pointers (Logitech M510, M185/M225, M185) beside the K780 keyboard. `23 of 67`.
 - **5.5 — 1st December 2026.** The keyboard line split, because "media keys" was asserting more than was
   tested. The K780 itself stays ✅; media keys become their own ☐ with the evidence that does exist — the
   keyboard reports every media usage in `getevent -pl`, and the OS handles them (injected KEY_VOLUME_DOWN
