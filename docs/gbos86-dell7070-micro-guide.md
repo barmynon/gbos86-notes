@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.0** · 1st December 2026 · [previous edition](dell7070-micro.html)
+**Document version: 5.1** · 1st December 2026 · [previous edition](dell7070-micro.html)
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -31,13 +31,14 @@ What works, what is broken, and what nobody has looked at:
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, and clean shutdown, reboot and power-on after a power cut.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; double-click
-  and Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; SELinux is
-  permissive; `adb root` is refused and there is no `su`.
+  and Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; NTFS sticks
+  cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
+  and there is no `su`.
 - **Partial**: speaker, HDMI and Bluetooth audio all work, but only after the audio HAL has been
   restarted, and that restart needs root. The screensaver only darkens the panel through a guard
   running on another machine.
-- **Not tested**: WPA3, a second monitor, a webcam, printing, SD cards and USB sticks, a game controller,
-  the Linux VM, Play Integrity and Widevine, phone pairing, and wall power.
+- **Not tested**: WPA3, a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
+  controller, the Linux VM, Play Integrity and Widevine, phone pairing, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
   until SELinux is enforcing and Google's certification check passes.
 
@@ -108,7 +109,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**20 of 62 checks pass — 32%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**20 of 64 checks pass — 31%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -172,9 +173,15 @@ and 10 is the hub
 **Peripherals**
 
 - ✅ USB keyboard and the Logitech receiver's keyboard and mouse
-- ☐ USB webcam in Meet and Camera
-- ☐ SD card reader, and USB sticks formatted FAT32, exFAT and NTFS: mount and eject
-- ☐ Game controller over USB and Bluetooth
+- ☐ USB webcam in Meet and Camera: `uvcvideo` and `snd-usb-audio` are both registered USB drivers, so
+  the image is not the blocker; no camera has been plugged in
+- ❌ SD card reader: no MMC host controller ever registers — `/sys/class/mmc_host` is empty although
+  `rtsx_pci_sdmmc` is loaded — so there is no reader on this box to test
+- ☐ USB sticks formatted FAT32 and exFAT: the kernel carries the drivers (`vfat`, `msdos`, `exfat` in
+  `/proc/filesystems`); mount and eject not yet exercised
+- ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
+  the image carries no `ntfs-3g`, so the stick cannot mount
+- ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
 - ✅ K780 in Bluetooth mode, and media keys
 
 **Networking**
@@ -182,12 +189,17 @@ and 10 is the hub
 - ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. A 5 GHz association was measured on
   1st December 2026: 5260 MHz, 11ac, 1733 Mbps
 - ✅ Ethernet: e1000e with DHCP on the installed system
-- ☐ Ethernet to Wi-Fi failover mid-stream (both interfaces are up and Wi-Fi is the primary transport)
+- ☐ Ethernet to Wi-Fi failover mid-stream: both interfaces are up (`eth0` the LAN address (withheld), `wlan0`
+  the LAN address (withheld)) and Ethernet is the active default network (`Active default network: 100`, the
+  Ethernet agent, with `default via the LAN address (withheld) dev eth0`). The test needs one transport taken down
+  mid-stream; `svc wifi disable` works from the shell but cuts the wireless-adb channel this record was
+  collected over, so it needs a wired-adb session or hands at the box
 - ☐ WPA3: the access point advertises `RSN-PSK+SAE` with management-frame protection, but the box
   associates with `wpa2-psk`, so SAE itself has not been exercised
 - ☐ Quick Share with the Pixel
-- ✅ Private DNS: a DoT hostname validated on both Ethernet and Wi-Fi
-  (`ValidatedPrivateDnsAddresses: 1.1.1.1, 1.0.0.1`) with name resolution intact, 1st December 2026
+- ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
+  `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
+  validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
 - ☐ Always-on VPN: no VPN profile exists on the box, so there is nothing to switch on
 
 **Power and system**
@@ -522,6 +534,14 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.1 — 1st December 2026.** Driver probe of the running system, read-only over adb. NTFS sticks are
+  a known failure, not an untested item: there is no `ntfs`/`ntfs3` in `/proc/filesystems` and no
+  `ntfs-3g` in the image, so the storage line split into three — SD, FAT32/exFAT, NTFS. The SD reader
+  has no host controller at all (`/sys/class/mmc_host` empty with `rtsx_pci_sdmmc` loaded). The webcam
+  and controller items now record that `uvcvideo`, `snd-usb-audio` and `xpad` are present, so those
+  tests are waiting on hardware, not on the image. The failover item says which interface is actually
+  the default (Ethernet, not Wi-Fi) and why the switch cannot be flipped from this side. Private DNS
+  addresses refreshed to the ones live today. `20 of 64`.
 - **5.0 — 1st December 2026.** Reviewed edition. Commands moved into real code blocks (two of them were
   rendering as one line, and the `killall audioserver` recipe is now described accurately as needing
   root). Three-state checklist: ✅ / ⚠ / ❌ / ☐, with the half-passed items split. Install guide and

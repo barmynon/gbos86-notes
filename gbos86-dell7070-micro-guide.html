@@ -45,7 +45,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. No sound at boot</a></li><li><a href="#s3">3. The fake battery</a></li><li><a href="#s4">4. Sleep and wake</a></li><li><a href="#s5">5. Window management</a></li><li><a href="#s6">6. gbos.cfg reference</a></li><li><a href="#s7">7. Play certification and phone pairing</a></li><li><a href="#s8">8. Recovery</a></li><li><a href="#s9">9. What is not proven</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 5.0</strong> · 1st December 2026 · <a href="dell7070-micro.html">previous edition</a></p>
+<p><strong>Document version: 5.1</strong> · 1st December 2026 · <a href="dell7070-micro.html">previous edition</a></p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro is usually shipped with a 90 W brick</li>
@@ -62,9 +62,9 @@ a { color:var(--acc); }
 <p>What works, what is broken, and what nobody has looked at:</p>
 <ul>
 <li><strong>Works</strong>: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync, on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep with a keypress, and clean shutdown, reboot and power-on after a power cut.</li>
-<li><strong>Broken</strong>: sound is silent on every cold boot and this image carries no automatic fix; double-click and Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; SELinux is permissive; <code>adb root</code> is refused and there is no <code>su</code>.</li>
+<li><strong>Broken</strong>: sound is silent on every cold boot and this image carries no automatic fix; double-click and Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; <code>adb root</code> is refused and there is no <code>su</code>.</li>
 <li><strong>Partial</strong>: speaker, HDMI and Bluetooth audio all work, but only after the audio HAL has been restarted, and that restart needs root. The screensaver only darkens the panel through a guard running on another machine.</li>
-<li><strong>Not tested</strong>: WPA3, a second monitor, a webcam, printing, SD cards and USB sticks, a game controller, the Linux VM, Play Integrity and Widevine, phone pairing, and wall power.</li>
+<li><strong>Not tested</strong>: WPA3, a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, the Linux VM, Play Integrity and Widevine, phone pairing, and wall power.</li>
 <li><strong>Verdict</strong>: fine as a browser and office-desktop machine. Keep banking and work accounts off it until SELinux is enforcing and Google's certification check passes.</li>
 </ul>
 <h2 id="s0">0. Install and first boot</h2>
@@ -102,7 +102,7 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li><code>adb root</code> is refused on this production build and there is no <code>su</code>; see the root item in the list.</li>
 </ul>
 <h2 id="s1">1. The test list</h2>
-<p><strong>20 of 62 checks pass — 32%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
+<p><strong>20 of 64 checks pass — 31%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
 <p><strong>Sound</strong> — the boot fault is section 2</p>
 <ul>
 <li>❌ Sound at boot: every cold boot is silent until the audio HAL is restarted, and this image has no automatic restart (<a href="#s2">section 2</a>)</li>
@@ -153,19 +153,21 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <p><strong>Peripherals</strong></p>
 <ul>
 <li>✅ USB keyboard and the Logitech receiver's keyboard and mouse</li>
-<li>☐ USB webcam in Meet and Camera</li>
-<li>☐ SD card reader, and USB sticks formatted FAT32, exFAT and NTFS: mount and eject</li>
-<li>☐ Game controller over USB and Bluetooth</li>
+<li>☐ USB webcam in Meet and Camera: <code>uvcvideo</code> and <code>snd-usb-audio</code> are both registered USB drivers, so the image is not the blocker; no camera has been plugged in</li>
+<li>❌ SD card reader: no MMC host controller ever registers — <code>/sys/class/mmc_host</code> is empty although <code>rtsx_pci_sdmmc</code> is loaded — so there is no reader on this box to test</li>
+<li>☐ USB sticks formatted FAT32 and exFAT: the kernel carries the drivers (<code>vfat</code>, <code>msdos</code>, <code>exfat</code> in <code>/proc/filesystems</code>); mount and eject not yet exercised</li>
+<li>❌ USB sticks formatted NTFS: no driver at all — <code>/proc/filesystems</code> lists no <code>ntfs</code> or <code>ntfs3</code>, and the image carries no <code>ntfs-3g</code>, so the stick cannot mount</li>
+<li>☐ Game controller: <code>xpad</code> is registered for USB pads; USB and Bluetooth both untested</li>
 <li>✅ K780 in Bluetooth mode, and media keys</li>
 </ul>
 <p><strong>Networking</strong></p>
 <ul>
 <li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. A 5 GHz association was measured on 1st December 2026: 5260 MHz, 11ac, 1733 Mbps</li>
 <li>✅ Ethernet: e1000e with DHCP on the installed system</li>
-<li>☐ Ethernet to Wi-Fi failover mid-stream (both interfaces are up and Wi-Fi is the primary transport)</li>
+<li>☐ Ethernet to Wi-Fi failover mid-stream: both interfaces are up (<code>eth0</code> the LAN address (withheld), <code>wlan0</code> the LAN address (withheld)) and Ethernet is the active default network (<code>Active default network: 100</code>, the Ethernet agent, with <code>default via the LAN address (withheld) dev eth0</code>). The test needs one transport taken down mid-stream; <code>svc wifi disable</code> works from the shell but cuts the wireless-adb channel this record was collected over, so it needs a wired-adb session or hands at the box</li>
 <li>☐ WPA3: the access point advertises <code>RSN-PSK+SAE</code> with management-frame protection, but the box associates with <code>wpa2-psk</code>, so SAE itself has not been exercised</li>
 <li>☐ Quick Share with the Pixel</li>
-<li>✅ Private DNS: a DoT hostname validated on both Ethernet and Wi-Fi (<code>ValidatedPrivateDnsAddresses: 1.1.1.1, 1.0.0.1</code>) with name resolution intact, 1st December 2026</li>
+<li>✅ Private DNS: a DoT hostname is set and validated — <code>UsePrivateDns: true</code>, <code>ValidatedPrivateDnsAddresses: 8.8.4.4</code> on the Ethernet network, 1st December 2026; an earlier check validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact</li>
 <li>☐ Always-on VPN: no VPN profile exists on the box, so there is nothing to switch on</li>
 </ul>
 <p><strong>Power and system</strong></p>
@@ -282,6 +284,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>5.1 — 1st December 2026.</strong> Driver probe of the running system, read-only over adb. NTFS sticks are a known failure, not an untested item: there is no <code>ntfs</code>/<code>ntfs3</code> in <code>/proc/filesystems</code> and no <code>ntfs-3g</code> in the image, so the storage line split into three — SD, FAT32/exFAT, NTFS. The SD reader has no host controller at all (<code>/sys/class/mmc_host</code> empty with <code>rtsx_pci_sdmmc</code> loaded). The webcam and controller items now record that <code>uvcvideo</code>, <code>snd-usb-audio</code> and <code>xpad</code> are present, so those tests are waiting on hardware, not on the image. The failover item says which interface is actually the default (Ethernet, not Wi-Fi) and why the switch cannot be flipped from this side. Private DNS addresses refreshed to the ones live today. <code>20 of 64</code>.</li>
 <li><strong>5.0 — 1st December 2026.</strong> Reviewed edition. Commands moved into real code blocks (two of them were rendering as one line, and the <code>killall audioserver</code> recipe is now described accurately as needing root). Three-state checklist: ✅ / ⚠ / ❌ / ☐, with the half-passed items split. Install guide and <code>gbos.cfg</code> reference added. Certification and phone-pairing findings, and recovery, are new sections. The hardware-identification notes moved to the machine summary; the duplicates around the audio caveat and window management are gone; the version is stated once.</li>
 <li><strong>4.x — 1st December 2026.</strong> Earlier editions of the same record: ticks added as tests passed, the pass counter introduced, the gbOS86 credit added.</li>
 <li><strong>1.0 — 29th November 2026.</strong> First edition: the silent-audio diagnosis and the boot evidence.</li>
