@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.1** · 1st December 2026 · [previous edition](dell7070-micro.html)
+**Document version: 5.2** · 1st December 2026 · [previous edition](dell7070-micro.html)
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -106,10 +106,23 @@ adb connect <ip>:<connect port>
 - A boot can drop the TLS pairing. `adb devices` empty while `adb mdns services` advertises
   `_adb-tls-pairing._tcp` means the box is sitting in the pairing dialog waiting for the code.
 - `adb root` is refused on this production build and there is no `su`; see the root item in the list.
+- The TLS listener binds every interface, not only Wi-Fi: `adb connect` to the box's **Ethernet** address
+  with the port Wireless debugging shows (36805 in this record) answers and gives a normal shell, so the
+  transport can be wired. Its lifetime is still tied to Wi-Fi — `svc wifi disable` closed port 36805 on
+  **both** addresses about 5 s later, because the listener belongs to the Wireless-debugging service rather
+  than to `adbd` on its own.
+- The plain, non-TLS listener is loopback-only on this image: `service.adb.listen_addrs` reads
+  `tcp:localhost:5555`, so `adbd` answers on `127.0.0.1:5555` inside the box and refuses a LAN connect on
+  the same port. Setting `service.adb.tcp.port` would not change that binding.
+- There is no USB cable route to `adbd`, and a cable is not what is missing. The box has no USB device
+  controller: `/sys/class/udc` is empty and no gadget module is loaded, so its ports are host-only and it
+  can never enumerate as a USB device to another PC — an A-to-A cable produces no kernel event on either
+  end. `adb tcpip 5555` needs a RootShell grant (KernelSU is installed but `gbos_ksu` is stopped and no
+  `su` is on `PATH`), not a cable.
 
 ## 1. The test list
 
-**20 of 64 checks pass — 31%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**20 of 65 checks pass — 31%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -191,9 +204,15 @@ and 10 is the hub
 - ✅ Ethernet: e1000e with DHCP on the installed system
 - ☐ Ethernet to Wi-Fi failover mid-stream: both interfaces are up (`eth0` the LAN address (withheld), `wlan0`
   the LAN address (withheld)) and Ethernet is the active default network (`Active default network: 100`, the
-  Ethernet agent, with `default via the LAN address (withheld) dev eth0`). The test needs one transport taken down
-  mid-stream; `svc wifi disable` works from the shell but cuts the wireless-adb channel this record was
-  collected over, so it needs a wired-adb session or hands at the box
+  Ethernet agent, with `default via the LAN address (withheld) dev eth0`). One half is now measured: Wi-Fi was switched
+  off for 2 min 10 s and a device-side logger probing this LAN host every 2 s returned 64 of 64 HTTP 200s at
+  2.59 ms mean, 4.54 ms worst, with `eth0` holding its lease — the wired path is independent of Wi-Fi, and
+  the default route never moved because it was already Ethernet. Failover proper is the other direction
+  (pull the Ethernet cable, watch the default move to `wlan0`), which still needs hands at the box or
+  root: `ip link set eth0 down` from `shell` returns `Operation not permitted`
+- ❌ ADB over a USB cable: not possible on this hardware, not merely untested. `/sys/class/udc` is empty and
+  no gadget module is loaded, so the box cannot present itself as a USB device; every port is host-only and
+  an A-to-A cable to a PC produces no enumeration event on either end
 - ☐ WPA3: the access point advertises `RSN-PSK+SAE` with management-frame protection, but the box
   associates with `wpa2-psk`, so SAE itself has not been exercised
 - ☐ Quick Share with the Pixel
@@ -534,6 +553,14 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.2 — 1st December 2026.** Adb transport archaeology, prompted by an attempt to hold a control channel
+  with Wi-Fi off. Three transport facts promoted into section 0.4: the wireless-debugging TLS listener binds
+  every address but dies with Wi-Fi (`svc wifi disable` closed 36805 on both addresses in ~5 s), the plain
+  listener is loopback-only (`service.adb.listen_addrs = tcp:localhost:5555`, so a LAN connect to 5555 is
+  refused), and there is no USB route at all because the box has no UDC (`/sys/class/udc` empty, no gadget
+  module) — which is why an A-to-A cable to a PC produces no kernel event on either side. New ❌ line for
+  ADB over USB. The failover item now carries the measured Wi-Fi-off half: 2 min 10 s, 64/64 probes at
+  2.59 ms mean, `eth0` unaffected; the reverse direction still waits on hands. `20 of 65`.
 - **5.1 — 1st December 2026.** Driver probe of the running system, read-only over adb. NTFS sticks are
   a known failure, not an untested item: there is no `ntfs`/`ntfs3` in `/proc/filesystems` and no
   `ntfs-3g` in the image, so the storage line split into three — SD, FAT32/exFAT, NTFS. The SD reader
