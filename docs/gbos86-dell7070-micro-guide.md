@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.4** · 1st December 2026
+**Document version: 5.5** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**21 of 65 checks pass — 32%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
+**21 of 66 checks pass — 32%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested
 
 **Sound** — the boot fault is section 2
 
@@ -195,7 +195,13 @@ and 10 is the hub
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
-- ✅ K780 in Bluetooth mode, and media keys
+- ✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse
+- ☐ Media keys: the keyboard does report the whole set — `getevent -pl` lists `KEY_MUTE`, `KEY_VOLUMEUP`,
+  `KEY_VOLUMEDOWN`, `KEY_PLAYPAUSE`, `KEY_PLAY`/`PAUSE`/`STOP`, `KEY_NEXTSONG`/`PREVIOUSSONG`, `KEY_MEDIA`,
+  `KEY_CALC`, `KEY_HOMEPAGE`, `KEY_SEARCH` and `KEY_BRIGHTNESSUP`/`DOWN` — and the OS acts on them: an injected
+  `KEY_VOLUME_DOWN` moved `STREAM_MUSIC` from 5 to 4, and `KEY_VOLUME_UP` put it back. What is untested is a
+  physical press doing what the key promises in an app (transport control in a player, brightness), which is
+  why this stays ☐
 
 **Networking**
 
@@ -570,6 +576,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.5 — 1st December 2026.** The keyboard line split, because "media keys" was asserting more than was
+  tested. The K780 itself stays ✅; media keys become their own ☐ with the evidence that does exist — the
+  keyboard reports every media usage in `getevent -pl`, and the OS handles them (injected KEY_VOLUME_DOWN
+  moved STREAM_MUSIC 5 → 4 and back) — and the gap named: a physical press driving an app.
 - **5.4 — 1st December 2026.** The previous edition is retired. Everything it held lives here now, so
   `dell7070-micro.html` is no longer built or listed in the index; the URL is a redirect stub to this page,
   the same way the original slug is handled. The build drops that report and fails if the index lists it.

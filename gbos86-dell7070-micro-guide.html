@@ -45,7 +45,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. No sound at boot</a></li><li><a href="#s3">3. The fake battery</a></li><li><a href="#s4">4. Sleep and wake</a></li><li><a href="#s5">5. Window management</a></li><li><a href="#s6">6. gbos.cfg reference</a></li><li><a href="#s7">7. Play certification and phone pairing</a></li><li><a href="#s8">8. Recovery</a></li><li><a href="#s9">9. What is not proven</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 5.4</strong> · 1st December 2026</p>
+<p><strong>Document version: 5.5</strong> · 1st December 2026</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro is usually shipped with a 90 W brick</li>
@@ -105,7 +105,7 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>There is no USB cable route to <code>adbd</code>, and a cable is not what is missing. The box has no USB device controller: <code>/sys/class/udc</code> is empty and no gadget module is loaded, so its ports are host-only and it can never enumerate as a USB device to another PC — an A-to-A cable produces no kernel event on either end. <code>adb tcpip 5555</code> needs a RootShell grant (KernelSU is installed but <code>gbos_ksu</code> is stopped and no <code>su</code> is on <code>PATH</code>), not a cable.</li>
 </ul>
 <h2 id="s1">1. The test list</h2>
-<p><strong>21 of 65 checks pass — 32%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
+<p><strong>21 of 66 checks pass — 32%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested</p>
 <p><strong>Sound</strong> — the boot fault is section 2</p>
 <ul>
 <li>❌ Sound at boot: every cold boot is silent until the audio HAL is restarted, and this image has no automatic restart (<a href="#s2">section 2</a>)</li>
@@ -161,7 +161,8 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>☐ USB sticks formatted FAT32 and exFAT: the kernel carries the drivers (<code>vfat</code>, <code>msdos</code>, <code>exfat</code> in <code>/proc/filesystems</code>); mount and eject not yet exercised</li>
 <li>❌ USB sticks formatted NTFS: no driver at all — <code>/proc/filesystems</code> lists no <code>ntfs</code> or <code>ntfs3</code>, and the image carries no <code>ntfs-3g</code>, so the stick cannot mount</li>
 <li>☐ Game controller: <code>xpad</code> is registered for USB pads; USB and Bluetooth both untested</li>
-<li>✅ K780 in Bluetooth mode, and media keys</li>
+<li>✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse</li>
+<li>☐ Media keys: the keyboard does report the whole set — <code>getevent -pl</code> lists <code>KEY_MUTE</code>, <code>KEY_VOLUMEUP</code>, <code>KEY_VOLUMEDOWN</code>, <code>KEY_PLAYPAUSE</code>, <code>KEY_PLAY</code>/<code>PAUSE</code>/<code>STOP</code>, <code>KEY_NEXTSONG</code>/<code>PREVIOUSSONG</code>, <code>KEY_MEDIA</code>, <code>KEY_CALC</code>, <code>KEY_HOMEPAGE</code>, <code>KEY_SEARCH</code> and <code>KEY_BRIGHTNESSUP</code>/<code>DOWN</code> — and the OS acts on them: an injected <code>KEY_VOLUME_DOWN</code> moved <code>STREAM_MUSIC</code> from 5 to 4, and <code>KEY_VOLUME_UP</code> put it back. What is untested is a physical press doing what the key promises in an app (transport control in a player, brightness), which is why this stays ☐</li>
 </ul>
 <p><strong>Networking</strong></p>
 <ul>
@@ -288,6 +289,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>5.5 — 1st December 2026.</strong> The keyboard line split, because "media keys" was asserting more than was tested. The K780 itself stays ✅; media keys become their own ☐ with the evidence that does exist — the keyboard reports every media usage in <code>getevent -pl</code>, and the OS handles them (injected KEY_VOLUME_DOWN moved STREAM_MUSIC 5 → 4 and back) — and the gap named: a physical press driving an app.</li>
 <li><strong>5.4 — 1st December 2026.</strong> The previous edition is retired. Everything it held lives here now, so <code>dell7070-micro.html</code> is no longer built or listed in the index; the URL is a redirect stub to this page, the same way the original slug is handled. The build drops that report and fails if the index lists it.</li>
 <li><strong>5.3 — 1st December 2026.</strong> Failover closed in both directions, by hand on the RJ45, with a device-side logger recording which local address sources every fetch. Cable out: last wired 200 at 14:54:22, one probe lost to its 3 s timeout, traffic on <code>wlan0</code> from 14:54:29 — about 5 s, one request lost. Cable back: carrier 14:55:39, one renegotiation bounce, DHCP 14:55:43, default back on <code>eth0</code> 14:55:45, nothing failed. The ❌ for ADB over USB now carries the C-to-C experiment — a config-error loop on both hosts, no UDC — instead of arguing from an empty <code>/sys/class/udc</code>. Ethernet line gains the measured figure: 117.6 MB/s, 940 Mb/s, 94% of line rate over three 300 MiB fetches, zero errors, 4 retransmits per 314 MB, with the 1 Gb ceiling traced to the switch's advertised modes.</li>
 <li><strong>5.2 — 1st December 2026.</strong> Adb transport archaeology, prompted by an attempt to hold a control channel with Wi-Fi off. Three transport facts promoted into section 0.4: the wireless-debugging TLS listener binds every address but dies with Wi-Fi (<code>svc wifi disable</code> closed 36805 on both addresses in ~5 s), the plain listener is loopback-only (<code>service.adb.listen_addrs = tcp:localhost:5555</code>, so a LAN connect to 5555 is refused), and there is no USB route at all because the box has no UDC (<code>/sys/class/udc</code> empty, no gadget module) — which is why a host-to-host cable produces no enumeration (a C-to-C attempt in 5.3 showed the stronger form: a config-error loop at both ends). New ❌ line for ADB over USB. The failover item now carries the measured Wi-Fi-off half: 2 min 10 s, 64/64 probes at 2.59 ms mean, <code>eth0</code> unaffected; the reverse direction still waits on hands. <code>20 of 65</code>.</li>
