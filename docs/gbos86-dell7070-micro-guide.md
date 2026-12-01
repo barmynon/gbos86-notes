@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 5.6** · 1st December 2026
+**Document version: 5.7** · 1st December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -31,8 +31,8 @@ What works, what is broken, and what nobody has looked at:
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, and clean shutdown, reboot and power-on after a power cut.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
-  window shortcuts are not bound; there is no CPU die temperature to read; NTFS sticks
-  cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
+  window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
+  L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`.
 - **Partial**: speaker, HDMI and Bluetooth audio all work, but only after the audio HAL has been
   restarted, and that restart needs root. The screensaver only darkens the panel through a guard
@@ -143,8 +143,10 @@ adb connect <ip>:<connect port>
 - ✅ Play Store installs and updates, and Google account sync works (contacts, Photos, Drive) —
   confirmed by the owner on 1st December 2026
 - ☐ Play Integrity level, checked with an app: basic / device / strong
-- ☐ Widevine level, e.g. whether Netflix plays in HD (the secure VP9 decoder exists, so L1 is at least
-  possible)
+- ❌ Widevine HD: the HAL answers with a software CDM — `dumpsys android.hardware.drm.IDrmFactory/widevine`
+  reports `default_security_level: L3`, `soc_model: Software`, `tee_os: none`, `form_factor: L3`,
+  `fused: false`. L3 is the whole of it, so Netflix and the other HD-gated services cap at SD; the secure
+  VP9 decoder beside it does not lift that, because L1 needs keys held in a TEE. Read 1st December 2026
 - ☐ Banking or work apps that refuse to run on uncertified devices
 - ☐ Phone pairing: the QR code opens the phone's toggles and the 7070 never responds ([section 7](#s7))
 - ✅ On-device AI: AICore binds and Gemini and the on-device features run — confirmed on the box on
@@ -173,8 +175,11 @@ and 10 is the hub
   real mouse on 1st December 2026; two injected taps on the same caption do nothing
 - ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
   window left its frame unchanged at `[0,72][3840,2159]`
-- ☐ Printing to a network printer: both print services are installed (IPP, and mDNS discovery), but no
-  IPP printer answers on this network, so nothing has been printed
+- ☐ Printing to a network printer: both services are bound in `dumpsys print` for user 10
+  (`com.android.desktop.printservice.IppPrintService` and `com.android.bips.BuiltInPrintService`), and
+  discovery works — but this LAN advertises no printer. An mDNS browse from the Linux host returns 40-plus
+  services (`_googlecast`, Sonos, Spotify Connect, the router itself) and not one `_ipp._tcp` or
+  `_printer._tcp` entry, so the item is waiting on a printer, not on the box
 
 **Display and graphics**
 
@@ -239,13 +244,19 @@ and 10 is the hub
   between this box and a PC produced a config-error loop at both ends — the xHCI on each side raising host role,
   the PC logging `usb usb10-port1: config error` and this box `usb usb2-port2: Cannot enable. Maybe the USB cable
   is bad?` — and no UDC ever appeared
-- ☐ WPA3: the access point advertises `RSN-PSK+SAE` with management-frame protection, but the box
-  associates with `wpa2-psk`, so SAE itself has not been exercised
+- ☐ WPA3: the stack is capable — `cmd wifi status` lists `WIFI_FEATURE_WPA3_SAE`, `WIFI_FEATURE_SAE_PK`,
+  `WIFI_FEATURE_OWE`, MBO and FILS among its features, and `cmd wifi` will take `wpa3` as a network
+  security type. What is missing is a network to prove it on: the saved profile for this AP is
+  `wpa2-psk` with `PMF: false`, while the AP advertises `[WPA2-PSK][RSN-PSK+SAE][MFPC]` — transition
+  mode, so the box connects with PSK and SAE is never exercised. The one SSID here that is SAE-only
+  (`jB56A`, `RSN-SAE` with `MFPR`) is not a network this box holds a key for
 - ☐ Quick Share with the Pixel
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
   validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
-- ☐ Always-on VPN: no VPN profile exists on the box, so there is nothing to switch on
+- ☐ Always-on VPN: nothing to switch on — `settings get global always_on_vpn_app` and
+  `always_on_vpn_lockdown` both return `null`, and no VPN service is declared, so the setting has no
+  target until a VPN app is installed
 
 **Power and system**
 
@@ -582,6 +593,14 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **5.7 — 1st December 2026.** Four ☐ lines turned into measured answers without touching the box's
+  desktop. Widevine is a software CDM: the HAL dump gives `default_security_level: L3`, `soc_model:
+  Software`, `tee_os: none`, so HD streaming is impossible on this box and the old "L1 is at least
+  possible" guess is withdrawn — the line becomes ❌. WPA3 gets its real blocker named: the stack carries
+  `WIFI_FEATURE_WPA3_SAE`, `SAE_PK`, `OWE` and FILS, the saved profile is `wpa2-psk` with `PMF: false`,
+  and the only SAE-only SSID in range is one this box has no key for. Always-on VPN is `null` in both
+  global settings, so there is nothing to switch on; printing has both services bound and no printer on
+  the LAN — an mDNS browse returns no `_ipp._tcp` or `_printer._tcp` at all. `23 of 67`.
 - **5.6 — 1st December 2026.** Three window-management lines corrected by the owner at the box, with a real
   mouse: dragging an edge or corner resizes a freeform window (the ☐ becomes ✅), and double-clicking a
   caption maximises (the ❌ was a touchscreen-injection artefact, now split off as its own ✅). What
