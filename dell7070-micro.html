@@ -49,9 +49,9 @@ a { color:var(--acc); }
 <li>Evidence: boots 8-10 of the 29th November stick and the installed system, 29-30 November 2026</li>
 <li>Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware</li>
 </ul>
-<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and sixteen of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
+<p>gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre desktop. It installs, boots and drives a 4K desk, and eighteen of the checks below already pass. Everything else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by a restart, which the image now automates but which has not yet been watched on a cold boot.</p>
 <h2 id="s0">0. The full test list</h2>
-<p><strong>16 of 59 checks pass — 27%</strong> · ✅ works on this box today · ☐ untested, or a known open issue</p>
+<p><strong>18 of 59 checks pass — 31%</strong> · ✅ works on this box today · ☐ untested, or a known open issue</p>
 <p><strong>Sound</strong> — the boot problem is section 1</p>
 <ul>
 <li>☐ Sound at boot: silent on every cold boot until the audio HAL is restarted; the image now automates the restart, but that has not been watched on a cold boot here</li>
@@ -70,7 +70,7 @@ a { color:var(--acc); }
 <li>☐ Widevine level, e.g. whether Netflix plays in HD</li>
 <li>☐ Banking or work apps that refuse to run on uncertified devices</li>
 <li>☐ Phone pairing, retried after certification with logcat running</li>
-<li>☐ On-device AI: AICore forwarding is disabled and its LLM service fails to bind, so Gemini and the on-device features do not run</li>
+<li>✅ On-device AI: AICore binds and Gemini and the on-device features run — confirmed on the box on 1st December 2026</li>
 </ul>
 <p><strong>Multi-user</strong> — the box runs users 0 and 10</p>
 <ul>
@@ -104,7 +104,7 @@ a { color:var(--acc); }
 <li>☐ USB webcam in Meet and the Camera app</li>
 <li>☐ SD card reader, and USB sticks formatted FAT32, exFAT and NTFS: mount and eject</li>
 <li>☐ Game controller over USB and Bluetooth</li>
-<li>☐ K780 in Bluetooth mode, and media keys</li>
+<li>✅ K780 in Bluetooth mode, and media keys</li>
 </ul>
 <p><strong>Networking</strong></p>
 <ul>

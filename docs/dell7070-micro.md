@@ -12,14 +12,14 @@ The full test list, what has passed, and the three fixes that needed code
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
 
 gbOS86 is Google's Googlebook OS: Android 17 in laptop clothes, running on a mains-powered 1-litre
-desktop. It installs, boots and drives a 4K desk, and sixteen of the checks below already pass. Everything
+desktop. It installs, boots and drives a 4K desk, and eighteen of the checks below already pass. Everything
 else is untested, so treat it as a candidate failure rather than a known fault. Two faults needed code
 in the image and were proved here — the phantom battery and USB wake. The audio HAL is worked around by
 a restart, which the image now automates but which has not yet been watched on a cold boot.
 
 ## 0. The full test list
 
-**16 of 59 checks pass — 27%** · ✅ works on this box today · ☐ untested, or a known open issue
+**18 of 59 checks pass — 31%** · ✅ works on this box today · ☐ untested, or a known open issue
 
 **Sound** — the boot problem is section 1
 
@@ -42,8 +42,8 @@ apps that refuse an uncertified device
 - ☐ Widevine level, e.g. whether Netflix plays in HD
 - ☐ Banking or work apps that refuse to run on uncertified devices
 - ☐ Phone pairing, retried after certification with logcat running
-- ☐ On-device AI: AICore forwarding is disabled and its LLM service fails to bind, so Gemini and the
-  on-device features do not run
+- ✅ On-device AI: AICore binds and Gemini and the on-device features run — confirmed on the box on
+  1st December 2026
 
 **Multi-user** — the box runs users 0 and 10
 
@@ -77,7 +77,7 @@ apps that refuse an uncertified device
 - ☐ USB webcam in Meet and the Camera app
 - ☐ SD card reader, and USB sticks formatted FAT32, exFAT and NTFS: mount and eject
 - ☐ Game controller over USB and Bluetooth
-- ☐ K780 in Bluetooth mode, and media keys
+- ✅ K780 in Bluetooth mode, and media keys
 
 **Networking**
 
