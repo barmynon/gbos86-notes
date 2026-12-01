@@ -164,7 +164,8 @@ and 10 is the hub
   the AI assistant are bound as user 10 only, so none of it reaches the foreground shade. Its alarms
   still run while it is in the background: `dumpsys alarm` reads `u0a208:com.google.android.gms +611ms
   running, 21 wakeups` at 19:19 on 1st December 2026, one delivery more than the 20 at 19:18 with user 10
-  current, and user 0 keeps its own schedule in the per-uid list (`u0a208:8`). The ringing itself was not
+  current, and that same sample drops user 0's pending count 8 → 7 as the delivered alarm leaves the queue,
+  so its own schedule sits in the per-uid list beside the others'. The ringing itself was not
   heard: no clock app is installed in user 0 (`cmd package query-activities -a
   android.intent.action.SET_ALARM --user 0` finds none), so the alert path is measured at the platform,
   not by ear
