@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.12** · 2nd December 2026
+**Document version: 6.13** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -30,12 +30,14 @@ What works, what is broken, and what nobody has looked at:
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
   on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, clean shutdown, reboot and power-on after a power cut, and the Linux terminal's
-  Debian VM with network access and file sharing.
+  Debian VM with network access and file sharing, and remote desktop over VNC from another
+  machine on the LAN.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all three verdicts; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
-  and there is no `su`.
+  and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
+  host at all.
 - **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
   and that restart needs root. The screensaver only darkens the panel through a guard running on another
   machine. Both are laptop assumptions this desktop breaks — section 2.
@@ -123,7 +125,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**33 of 67 checks pass — 49%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**34 of 69 checks pass — 49%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -289,6 +291,23 @@ and 10 is the hub
   removed, app uninstalled, `always_on_vpn_app` cleared), so the box ships with no tunnel configured;
   boot-time enforcement of the setting is the one part still unobserved. What the image carries for IPsec
   and for SSL/TLS is in the VPN notes under this list
+
+**Remote access** — from another machine on this LAN; the Chrome Remote Desktop limit is a missing
+Android host, not a setting
+
+- ❌ Chrome Remote Desktop as a host: not possible on this image, and nothing on the box blocks it. The
+  Play listing is a Trusted Web Activity (`versionName=TWA 1.5.2`, no native libraries, only Chromium's
+  TWA delegation services), and CRD ships a host for Windows, macOS, Linux and ChromeOS but never for
+  Android. The support page on the box offers only the desktop host download, and the one inbound path
+  CRD has needs `getDisplayMedia`: read over DevTools on 2nd December 2026, that call on this build
+  (Chrome 159) opens a tab picker, so a page can capture one browser tab and never the desktop.
+  Whole-screen capture belongs to the system MediaProjection sheet, which only a native app can ask for
+- ✅ Remote desktop over VNC, no root, from any browser on the LAN: droidVNC-NG 2.22.3 (Play, x86_64)
+  serves RFB on 5900 behind a password plus its own noVNC page on 5800, so a Chromebook needs a tab and
+  nothing else. Measured on 2nd December 2026: after `adb reboot` the boot receiver started the server
+  with no consent tap, a VNC client pulled a 1920×1080 frame of the desktop, and an injected `Home`
+  travelled the other way and moved the box to its desk. Sessions that start at boot run software
+  fallback capture until the "upgrade to fast mode" prompt is accepted on the box
 
 **Power and system** — one line each; the wake and screensaver mechanisms are in [section 2.3](#s2-3),
 the fake pack in [2.2](#s2-2)
@@ -651,6 +670,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.13 — 2nd December 2026.** Two remote-access lines, one per product, both measured rather than
+  assumed: Chrome Remote Desktop is ❌ because Android has no CRD host — the Play app is a TWA and the
+  one inbound path needs `getDisplayMedia`, which on this build only reaches a browser tab — while
+  droidVNC-NG is ✅, serving a real desktop to a VNC client and taking input back, and starting itself
+  after a reboot with no consent tap. The denominator grew by two, 67 → 69, because these are new lines
+  rather than a reclassification. `34 of 69`.
 - **6.12 — 2nd December 2026.** Play Integrity is ❌, checked rather than assumed: Play Integrity API Checker
   2.2 from Play on user 10 shows three red crosses, and the raw response is `UNEVALUATED` for
   `appRecognitionVerdict`, `deviceActivityLevel`, `appLicensingVerdict` and `playProtectVerdict`, against
@@ -662,11 +687,7 @@ The measurements that do not change a decision, kept out of the prose above.
   5 → 4 → 5. The line also names what the capability list advertises without a legend on this keyboard —
   calculator, stop/play/pause and brightness — and says the physical press and the keyboard's fn+Esc mode
   stay unexercised, that mode being firmware state Android cannot read. `33 of 67`.
-- **6.10 — 1st December 2026.** Switching users is ✅†, and the reboot half is measured rather than taken on
-  trust: the box rebooted at 19:57:04 and `am_switch_user: 10` lands 26 s later, so the hub/dream UI comes up
-  in user 10 after every boot (`uptime -s`, the `ssm_user_switching [0,10]` pair, `am get-current-user`).
-  Changelog trimmed back to three versions again, 6.7 and older deferred to git. `32 of 67`.
-Earlier versions — 6.7 back to 1.0, from the SAE test and the restructure through the window-management
+Earlier versions — 6.10 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
 
