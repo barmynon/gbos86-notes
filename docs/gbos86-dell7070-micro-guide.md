@@ -2,11 +2,12 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.13** · 2nd December 2026
+**Document version: 6.14** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
-  The adapter's own rating has not been recorded here; a 65 W Micro is usually shipped with a 90 W brick
+  The adapter's own rating has not been recorded here; a 65 W Micro typically ships with a 90 W brick, and no
+  source is cited for that figure
 - Identification: DMI `product_name=OptiPlex 7070`, board part `0Y3R3K` (the 7070 MFF board). The kernel
   loads `dell_wmi_aio` and registers a `Dell AIO WMI hotkeys` device on this machine even though it has
   no built-in panel, and SMBIOS type 3 says desktop — none of those identify the chassis; the board part
@@ -34,15 +35,16 @@ What works, what is broken, and what nobody has looked at:
   machine on the LAN.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
-  L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all three verdicts; NTFS sticks
+  L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all four of its fields; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
-  host at all.
+  host at all; the box never darkens its own panel; and phone pairing never completes.
 - **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
-  and that restart needs root. The screensaver only darkens the panel through a guard running on another
-  machine. Both are laptop assumptions this desktop breaks — section 2.
+  and that restart needs root — a laptop assumption this desktop breaks, section 2. So is an always-on VPN:
+  a `VpnService` tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed.
+  Alerts from the background user are measured in the framework's own counters, not heard.
 - **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
-  controller, phone pairing, and wall power.
+  controller, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
   until SELinux is enforcing and Google's certification check passes.
 
@@ -82,9 +84,11 @@ Boot the stick; `MODE=ask` in `gbos.cfg` gives a menu: 1 live (writes nothing), 
 The installer then asks Update/Reinstall, then Dual-Boot/Clean, then wants the target disk's serial
 number typed. On this machine:
 
-- First install: about 25–30 minutes. The copy is quick (70→267 s for the component directories);
-  the verify is the slow half — 5,224 files at roughly 0.15 s each, about 790 s, because it runs one
-  `cmp` process per file.
+- First install: about 8 minutes on this machine. `install.log` on the stick runs from the disk prompt at
+  47 s to `Rebooting into gbOS86` at 495 s, with the component copy starting at 151 s and the integrity check
+  at 477 s. An update that has to re-verify everything is the slow path: the copy takes 70→267 s for the
+  component directories, then the verify about 790 s for 5,224 files at roughly 0.15 s each, because it runs
+  one `cmp` process per file — budget about 18 minutes for that, not half an hour.
 - The console prints nothing during the verify. It has not hung; `install.log` on the stick is where
   `ok <file>` lines appear. A blank tty during install means power loss, not sleep — `consoleblank=0`
   is on the kernel command line.
@@ -108,7 +112,8 @@ adb connect <ip>:<connect port>
   yesterday is worthless.
 - A boot can drop the TLS pairing. `adb devices` empty while `adb mdns services` advertises
   `_adb-tls-pairing._tcp` means the box is sitting in the pairing dialog waiting for the code.
-- `adb root` is refused on this production build and there is no `su`; see the root item in the list.
+- `adb root` is refused on this production build and there is no `su`; see the `adb root` line in
+  [section 1](#s1).
 - The TLS listener binds every interface, not only Wi-Fi: `adb connect` to the box's **Ethernet** address
   with the port Wireless debugging shows (36805 in this record) answers and gives a normal shell, so the
   transport can be wired. Its lifetime is still tied to Wi-Fi — `svc wifi disable` closed port 36805 on
@@ -125,7 +130,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**34 of 69 checks pass — 49%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**32 of 69 checks pass — 46%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -144,7 +149,7 @@ adb connect <ip>:<connect port>
   value ([section 5](#s5))
 - ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
 - ❌ Play Integrity level, checked with an app: there is no level at all. Play Integrity API Checker 2.2,
-  installed from Play on user 10, draws a red cross against all three and its raw response is `UNEVALUATED`
+  installed from Play on user 10, draws a red cross against all four fields it reports and its raw response is `UNEVALUATED`
   in every field — `appRecognitionVerdict`, `recentDeviceActivity.deviceActivityLevel`,
   `appLicensingVerdict`, `playProtectVerdict` — with `deviceAttributes` empty. The device side of that,
   read the same session: `ro.boot.verifiedbootstate=orange`, `ro.boot.flash.locked=0`, `ro.build.type=user`,
@@ -154,7 +159,8 @@ adb connect <ip>:<connect port>
   `fused: false`. L3 is the whole of it, so Netflix and the other HD-gated services cap at SD; the secure
   VP9 decoder beside it does not lift that, because L1 needs keys held in a TEE. Read 1st December 2026
 - ☐ Banking or work apps that refuse to run on uncertified devices
-- ☐ Phone pairing: the QR code opens the phone's toggles and the 7070 never responds ([section 5](#s5))
+- ❌ Phone pairing: the QR code opens the phone's own pairing toggles and the 7070 never answers. It was
+  retried with logcat running after the certification attempt and still stalled ([section 5](#s5))
 - ✅† On-device AI: AICore binds and Gemini and the on-device features run
 
 **Multi-user** — the box runs users 0, 10 and 11; user 11 is an empty "New User" created during testing,
@@ -165,7 +171,7 @@ and 10 is the hub
   10` lands at 19:57:30 (26 s into the boot), and `am get-current-user` reads 10. User 11 is still the empty
   "New User" left by testing, so it is the next subject rather than a working account
 - ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in every user
-- ✅ Alerts from the background user stay in their own user. A notification posted into user 0
+- ⚠ Alerts from the background user stay in their own user, at the platform level. A notification posted into user 0
   (`cmd notification post -u 0`) is held in user 0's records — `cmd notification list` prints the user id
   as each key's first field, 2 keys for user 0 against 13 for user 10 — and the launcher's listener and
   the AI assistant are bound as user 10 only, so none of it reaches the foreground shade. Its alarms
@@ -182,7 +188,7 @@ and 10 is the hub
 
 **Window management** — all of it is in the table in section 3
 
-- ✅ Free-form windows: snap, maximise/restore, minimise, task switcher ([section 3](#s3))
+- ✅† Free-form windows: snap, maximise/restore, minimise, task switcher ([section 3](#s3))
 - ✅† Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it. The earlier ☐
   was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events,
   which the freeform resize path ignores, and the box enumerates three relative pointers in
@@ -247,17 +253,22 @@ and 10 is the hub
   117.6 MB/s, about 940 Mb/s or 94% of line rate — with `rx_errors`, `tx_errors` and `rx_crc_errors` all 0
   and 4 TCP retransmits across 314 MB. `ethtool` shows the controller advertises up to 10 GbE but the switch
   port advertises only 10/100/1000, so the gigabit ceiling is the far end, not the NIC
-- ✅ Ethernet to Wi-Fi failover, measured in both directions on 1st December 2026. A device-side logger fetched
-  from this LAN host over HTTP every 2 s and recorded which local address each connection sourced, so every
-  sample names the transport in use:
-  **Cable out** — last wired sample 14:54:22 (HTTP 200, sourced `eth0`); the 14:54:24 probe failed on its 3 s
-  timeout while the default moved; from 14:54:29 traffic sourced `wlan0` and never failed again (12 consecutive
-  200s, 4.0–9.9 ms). One lost request, about 5 s end to end.
-  **Cable back** — carrier at 14:55:39, one bounce as it renegotiated, DHCP back at 14:55:43, default returned to
-  `eth0` at 14:55:45. Not a single request failed on the return leg; `carrier_up_count` and `carrier_down_count`
-  both 3 afterwards (boot plus the test's two edges). Wired latency is ~2.2 ms against 4–10 ms over Wi-Fi.
+- ✅† Ethernet to Wi-Fi failover, measured in both directions on 1st December 2026. A device-side logger
+  fetched from this LAN host over HTTP and recorded which local address each connection sourced, so every
+  sample names the transport in use. Its loop is `curl -m 3` then `sleep 2`, and the timeline below has to be
+  read against that: a probe that hangs stretches the gap between samples to about 5 s.
+  **Cable out** — last wired sample 14:54:22 (HTTP 200, sourced `eth0`). The probe that started at 14:54:24
+  died on its own 3 s timeout, the loop slept 2 s, and the sample at 14:54:29 was the first to source `wlan0`;
+  from there it never failed again (12 consecutive 200s, 4.0–9.9 ms). One lost request, about 5 s without a
+  working path, counted from the lost probe's start.
+  **Cable back** — carrier at 14:55:39, one bounce as it renegotiated, DHCP back at 14:55:43, default returned
+  to `eth0` at 14:55:45, and no request failed across those samples. The counter pair afterwards reads
+  `carrier_up_count` 3 and `carrier_down_count` 2 — the boot edge, the pull, the re-seat and one renegotiation
+  bounce — and the earlier printing of both as 3 was a transcription slip. Wired latency is ~2.2 ms against
+  4–10 ms over Wi-Fi.
   adb fails over with the data path: its transport on the `eth0` address died with the link and a fresh one on
-  the `wlan0` address took over — the same mechanism, seen from the debug channel.
+  the `wlan0` address took over — the same mechanism, seen from the debug channel. That run's sampler log was
+  not kept, so the seconds above are the session record; the cadence is the part that can be re-derived.
   **Wi-Fi-off half** — 64 of 64 HTTP 200s at 2.59 ms mean over 2 min 10 s with `eth0` holding its lease, exactly
   as before: nothing moved because Ethernet was already the default, which is the point — the wired path is
   independent of Wi-Fi. The reverse is not symmetric for adb: switching Wi-Fi off takes the TLS adb listener
@@ -285,12 +296,12 @@ and 10 is the hub
 - ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
   `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
   validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
-- ✅ Always-on VPN: proved end to end on 1st December 2026 with a real WireGuard tunnel — a live
-  handshake, byte counts and a Chrome page fetched through it. The test rig was removed afterwards at the
-  owner's request (server unit disabled, `/etc/wireguard` and its keys deleted, the LAN firewall rules
-  removed, app uninstalled, `always_on_vpn_app` cleared), so the box ships with no tunnel configured;
-  boot-time enforcement of the setting is the one part still unobserved. What the image carries for IPsec
-  and for SSL/TLS is in the VPN notes under this list
+- ⚠ Always-on VPN: a `VpnService` tunnel carried traffic — proved end to end on 1st December 2026 with a
+  WireGuard tunnel (a live handshake, byte counts and a Chrome page fetched through it) — but that rig was
+  removed afterwards at the owner's request (server unit disabled, `/etc/wireguard` and its keys deleted, the
+  LAN firewall rules removed, app uninstalled, `always_on_vpn_app` cleared). Nothing is configured on the box
+  today, and boot-time enforcement of the setting was never observed, which is why this is partial rather than
+  proved. What the image carries for IPsec and for SSL/TLS VPNs is in [section 1.1](#s1-1)
 
 **Remote access** — from another machine on this LAN; the Chrome Remote Desktop limit is a missing
 Android host, not a setting
@@ -312,12 +323,15 @@ Android host, not a setting
 **Power and system** — one line each; the wake and screensaver mechanisms are in [section 2.3](#s2-3),
 the fake pack in [2.2](#s2-2)
 
-- ✅ Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
+- ✅† Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
 - ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2.3](#s2-3))
 - ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2.2](#s2-2))
-- ⚠ Screensaver reaches a dark screen only through a guard on another machine ([section 2.3](#s2-3))
-- ✅ Clean shutdown and reboot, and power-on after a power loss
-- ❌ CPU die temperature: no driver for it exists in this kernel; only the PCH and the Wi-Fi chip report
+- ❌ Screensaver: the box never darkens its own panel. The idle timeout enters `Dreaming` and the dream hands
+  the desktop back awake with the panel lit; the only cure here — a guard on another machine firing
+  `keyevent 223` — is currently disabled ([section 2.3](#s2-3))
+- ✅† Clean shutdown and reboot, and power-on after a power loss
+- ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
+  are unset — so only the PCH and the Wi-Fi chip report
 - ☐ Wall power at idle, during sleep and under load, using the smart plug
 
 **Linux Terminal VM**
@@ -332,11 +346,11 @@ the fake pack in [2.2](#s2-2)
 - ✅† `/data` and settings survive a reboot when running from the stick. The stick's own install keeps
   `/data` on the medium, which is why the check is per medium: the internal SSD install is a separate line
   below
-- ✅ Install to the internal SSD and boot from it in UEFI
+- ✅† Install to the internal SSD and boot from it in UEFI
 - ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
   ([section 4](#s4))
 - ☐ The module additions (coretemp, kvm_intel) and the `hook.sh` changes survive an update
-- ✅ Updates are a re-install from a stick, not a download: virtual A/B on disk and an `update_engine`
+- ✅† Updates are a re-install from a stick, not a download: virtual A/B on disk and an `update_engine`
   service run, but no OTA source is configured — no `update_engine` config directory, no Omaha URL
   ([section 0](#s0))
 - ☐ Where the ~30 s boot stall comes from, under different boot conditions
@@ -348,7 +362,7 @@ the fake pack in [2.2](#s2-2)
 - ❌ SELinux enforcing. It is permissive now, so keep banking and work accounts off the box until this
   passes.
 
-**VPN — what this image offers**
+### 1.1 VPN — what this image offers
 
 - IKEv2/IPSec is native: the IPsec mainline module is mounted (`/system/apex/com.android.ipsec`, carrying
   `android.net.ipsec.ike.jar`), `android.net.IIpSecService` is registered, and the build declares
@@ -368,13 +382,18 @@ the fake pack in [2.2](#s2-2)
 - One VPN at a time: a second profile displaces the first, whichever type it is.
 
 ```{details} Evidence — the counters behind these ticks
-Every ✅ was measured on 1st or 2nd December 2026. The ones without † came over wireless adb, not from earlier
-notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
-gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
-dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
-seven he reported from using the box: Bluetooth audio, Play Store installs and sync, on-device AI, `/data`
-persistence on the stick, a boot with the monitor on the other video port, 4K YouTube playback, and switching
-users. The counters: `dumpsys display` for the panel mode and density, `cmd
+Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks a result that did not come
+from a shell alone, of three kinds: results adb cannot produce at all — three mouse gestures, because `input
+tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a dead UI: the caption
+drag that snaps, the edge or corner drag that resizes, and the double-click that maximises — plus the
+development-environment toggle and the Debian guest (Settings, and the VM's own window); seven the owner
+reported from using the box — Bluetooth audio, Play Store installs and sync, on-device AI, `/data` persistence
+on the stick, a boot with the monitor on the other video port, 4K YouTube playback, and switching users; and
+five that needed hands or the installer rather than a shell — the keypress wake, the clean shutdown and
+power-on after a power cut, the internal-SSD install and the update path (their numbers come from
+`install.log` on the stick), and the Ethernet cable pulls, where the box-side sampler recorded the result but
+a person unplugged the cable. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -452,7 +471,7 @@ converters at `stream=0` and sound followed the restart each time, but no contro
 the restart, and the first HAL instance's own log was lost to logcat's ring buffer. Boot 8 is the only
 boot with before/during/after captures — its `codec0.txt` holds five `Converter: stream=0` tags and no
 `stream=1`, taken while playback was reported as running; boots 9 and 10 carry the same card and codec
-inventory (`ALC3234 Analog`, three HDMI PCMs) but no counter captures. The mechanism is also cited from
+inventory (`ALC3234 Analog`, three HDMI PCMs) but no counter captures. The mechanism was first seen on
 an OptiPlex 7040, so this Micro is a different data point rather than a replication, and
 `LIDLESS_AUDIO=auto` has never actually run here.
 
@@ -498,7 +517,8 @@ management, battery-life reporting or a real charge curve.
 ### 2.3 Sleep and wake assume a laptop
 
 **What it does here.** The idle path is ordinary Android: after `screen_off_timeout` the box enters
-`Dreaming` and runs the photo screensaver. Suspend itself is s2idle only.
+`Dreaming` and runs the photo screensaver. Suspend itself is s2idle only with Block Sleep enabled — with it
+switched off the firmware advertises S3 and the kernel picks `deep`, which the next paragraph covers.
 
 **Workaround, and USB wake is what makes sleep usable.** On a stock image the display-off suspend powers
 the xHCI ports down a moment after it settles, so a keypress never reaches the kernel and only the chassis
@@ -538,7 +558,7 @@ adb shell settings put system screen_off_timeout 2147483647
 **Not proven.** The wake test covers the wired keyboard only; Bluetooth is a separate path and, as above,
 not working.
 
-```{details} Evidence — suspend and the boot stalls, in numbers
+```{details} Evidence — suspend entries, in numbers
 On the 29th November stick the boot log holds seven s2idle entries that each exited within 20–40 ms, plus
 one `freezing user space processes aborted ... 805 tasks refusing to freeze`. Those are normal `EBUSY`
 aborts on a desktop with services holding wake locks, not a broken suspend path — collected here so the
@@ -557,12 +577,17 @@ table is the whole of what was measured.
 | Snap left or right half | yes | drag the caption to a screen edge; exact halves with a 16 px gutter |
 | Maximise / restore | yes | the caption button; full width, taskbar auto-hides |
 | Maximise by double-click | yes | with a real mouse; two injected taps on the same caption do nothing |
-| Restore a snapped window | yes | returns the pre-maximise geometry, which after a snap is full width |
+| Restore a snapped window | yes | returns the window to the size and position it held before it was maximised — after a snap, that is the full-width snapped box |
 | Minimise | yes | the task moves to the minimised desk and focus drops to the window underneath |
 | Task switcher | yes | `input keyevent 187` gives one desk card with per-window close buttons, not phone recents |
 | Meta+arrow snap | no | an injected `META_LEFT`+`DPAD_LEFT` on the focused maximised window changed nothing |
 | Resize by dragging a corner | yes | with a real mouse; injected touch does nothing, `am task resize` works |
 | Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
+
+The rows behind the ✅† marks in the list above are these, and they are the owner's: the caption drag that
+snaps, the edge or corner drag that resizes, and the double-click that maximises. Everything else here was
+read over adb — including rows that also respond to injected input, which is why the table and the list agree
+on which ones carry a dagger.
 
 The one trap worth repeating: a drag that lands on the wrong window scrolls that window instead of
 snapping the one you meant. Confirm `mCurrentFocus` names the target package before dragging.
@@ -635,18 +660,19 @@ certification path would have to clear that as well as the banner.
   verifies it file by file; an interrupted run leaves a half-written system image. The way back is a
   stick, not a key command: boot the stick (the live entry always works, writes nothing) and re-run the
   installer, either updating to the same build again or installing clean. There is no user-visible
-  "boot the other slot" — the disk is virtual A/B, but the installer manages the image on GBOSSYS rather
-  than switching slots, so a rollback means the previous stick.
+  "boot the other slot" — the disk carries the virtual A/B layout, but the installer writes both boot slots
+  and manages the system image on GBOSSYS instead of ever switching between them, so a rollback means the
+  previous stick.
 - **Keep the previous stick.** It is the only rollback image this machine has.
 - **Nothing that needs root is recoverable from adb.** If a change needs `su`, it needs a stick boot or
-  a KernelSU grant first; see the root item in section 1.
+  a KernelSU grant first; see the `adb root` line in [section 1](#s1).
 
 ## Appendix A. Device and desktop detail
 
 The measurements that do not change a decision, kept out of the prose above.
 
 - **CPU**: i7-9700, 8 cores / 8 threads, 3.0 GHz base. PL1 65 W, PL2 100 W (RAPL `long_term` /
-  `short_term`), with a 7.99 s PL1 time window. Dell's Micro chassis normally carries a 35 W T-series
+  `short_term`), with a 7.99 s PL1 time window. Dell's Micro chassis is typically sold with a 35 W T-series
   part, so a 65 W chip in a 1-litre box is worth knowing before copying any of this to another Micro —
   the board evidence (part `0Y3R3K`) says 7070 MFF, and the CPU is what the firmware and `/proc/cpuinfo`
   report.
@@ -670,24 +696,28 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.14 — 2nd December 2026.** Review pass, nineteen findings, all applied. Verdicts corrected rather than
+  wording only: the screensaver is ❌ (the guard timer is disabled, so nothing darkens the panel), phone pairing
+  is ❌ (section 5 already recorded the retry stalling), and the always-on VPN and the background-user alerts
+  drop to ⚠ because the tunnel was removed and the alert path was never heard. Five lines gained a dagger and
+  the evidence note now says what † covers — the keypress wake, power-cut recovery, the two stick installs and
+  the cable pulls were never adb results. The failover timeline explains the sampler's `curl -m 3` + `sleep 2`
+  cadence that makes a 14:54:24 → 14:54:29 gap, and its counter pair is corrected to 3 up / 2 down. The install
+  time is 8 minutes measured, 18 for a re-verifying update. `32 of 69` — pass count 34 → 32, denominator
+  unchanged.
 - **6.13 — 2nd December 2026.** Two remote-access lines, one per product, both measured rather than
   assumed: Chrome Remote Desktop is ❌ because Android has no CRD host — the Play app is a TWA and the
   one inbound path needs `getDisplayMedia`, which on this build only reaches a browser tab — while
   droidVNC-NG is ✅, serving a real desktop to a VNC client and taking input back, and starting itself
   after a reboot with no consent tap. The denominator grew by two, 67 → 69, because these are new lines
-  rather than a reclassification. `34 of 69`.
+  rather than a reclassification, and the pass count rose with them, 33 → 34. `34 of 69`.
 - **6.12 — 2nd December 2026.** Play Integrity is ❌, checked rather than assumed: Play Integrity API Checker
   2.2 from Play on user 10 shows three red crosses, and the raw response is `UNEVALUATED` for
   `appRecognitionVerdict`, `deviceActivityLevel`, `appLicensingVerdict` and `playProtectVerdict`, against
   `verifiedbootstate=orange`, unlocked boot, `user` build and permissive SELinux. Removed from the intro's
   not-tested list and added to broken; section 5 now says the certification path has to clear this too.
   `33 of 67` — the pass count did not move, the denominator did not either.
-- **6.11 — 2nd December 2026.** Media keys are ✅, from two adb reads rather than a keypress: the K780's input
-  node carries the printed set (`getevent -pl`), and injected `KEY_VOLUME_DOWN`/`UP` moved `STREAM_MUSIC`
-  5 → 4 → 5. The line also names what the capability list advertises without a legend on this keyboard —
-  calculator, stop/play/pause and brightness — and says the physical press and the keyboard's fn+Esc mode
-  stay unexercised, that mode being firmware state Android cannot read. `33 of 67`.
-Earlier versions — 6.10 back to 1.0, from the SAE test and the restructure through the window-management
+Earlier versions — 6.11 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
 
