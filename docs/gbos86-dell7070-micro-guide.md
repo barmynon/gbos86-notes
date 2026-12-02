@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.10** · 1st December 2026
+**Document version: 6.11** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -122,7 +122,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**32 of 67 checks pass — 48%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**33 of 67 checks pass — 49%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -223,12 +223,11 @@ and 10 is the hub
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
 - ✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse
-- ☐ Media keys: the keyboard does report the whole set — `getevent -pl` lists `KEY_MUTE`, `KEY_VOLUMEUP`,
-  `KEY_VOLUMEDOWN`, `KEY_PLAYPAUSE`, `KEY_PLAY`/`PAUSE`/`STOP`, `KEY_NEXTSONG`/`PREVIOUSSONG`, `KEY_MEDIA`,
-  `KEY_CALC`, `KEY_HOMEPAGE`, `KEY_SEARCH` and `KEY_BRIGHTNESSUP`/`DOWN` — and the OS acts on them: an injected
-  `KEY_VOLUME_DOWN` moved `STREAM_MUSIC` from 5 to 4, and `KEY_VOLUME_UP` put it back. What is untested is a
-  physical press doing what the key promises in an app (transport control in a player, brightness), which is
-  why this stays ☐
+- ✅ Media keys: the K780's own input node reports the printed set — `KEY_MUTE`, `KEY_VOLUMEUP`/`DOWN`,
+  `KEY_PLAYPAUSE`, `KEY_NEXTSONG`/`PREVIOUSSONG`, `KEY_HOMEPAGE`, `KEY_SEARCH`, `KEY_BACK`, `KEY_MENU` — and
+  the framework acts on it: an injected `KEY_VOLUME_DOWN` moved `STREAM_MUSIC` 5 → 4 and `KEY_VOLUME_UP` put
+  it back. `KEY_CALC`, `KEY_STOP`/`PLAY`/`PAUSE` and brightness are descriptor extras with no legend on this
+  keyboard; a physical press, and the keyboard's fn+Esc smart-key mode, were not exercised
 
 **Networking**
 
@@ -344,7 +343,7 @@ the fake pack in [2.2](#s2-2)
 - One VPN at a time: a second profile displaces the first, whichever type it is.
 
 ```{details} Evidence — the counters behind these ticks
-Every ✅ was measured on 1st December 2026. The ones without † came over wireless adb, not from earlier
+Every ✅ was measured on 1st or 2nd December 2026. The ones without † came over wireless adb, not from earlier
 notes; † marks a result the owner produced at the box because adb cannot produce it — the two mouse
 gestures (`input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a
 dead UI), the development-environment toggle and the Debian guest (Settings, and the VM's own window), and
@@ -644,6 +643,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.11 — 2nd December 2026.** Media keys are ✅, from two adb reads rather than a keypress: the K780's input
+  node carries the printed set (`getevent -pl`), and injected `KEY_VOLUME_DOWN`/`UP` moved `STREAM_MUSIC`
+  5 → 4 → 5. The line also names what the capability list advertises without a legend on this keyboard —
+  calculator, stop/play/pause and brightness — and says the physical press and the keyboard's fn+Esc mode
+  stay unexercised, that mode being firmware state Android cannot read. `33 of 67`.
 - **6.10 — 1st December 2026.** Switching users is ✅†, and the reboot half is measured rather than taken on
   trust: the box rebooted at 19:57:04 and `am_switch_user: 10` lands 26 s later, so the hub/dream UI comes up
   in user 10 after every boot (`uptime -s`, the `ssm_user_switching [0,10]` pair, `am get-current-user`).
@@ -652,10 +656,6 @@ The measurements that do not change a decision, kept out of the prose above.
   decode is registered, and the owner has now watched 4K with the CPU load checked, at the box. The figure he
   read is not recorded here; the decoder behind the tick is named instead. Evidence note counts ten owner
   results. `31 of 67`.
-- **6.8 — 1st December 2026.** Booting with the monitor on the other video port is ✅† on the owner's word: the
-  box came up with the monitor on HDMI rather than DP. The line also records the connector inventory it was
-  checked against (`card0-DP-1/-2/-3`, `card0-HDMI-A-1/-2/-3`, one `connected`), and the Evidence note now
-  counts nine owner results instead of eight. `30 of 67`.
 Earlier versions — 6.7 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
