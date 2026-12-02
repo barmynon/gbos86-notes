@@ -37,15 +37,20 @@ nav a { color:var(--acc); text-decoration:none; }
 nav a:hover { text-decoration:underline; }
 nav ol { margin:.4em 0 0; padding-left:1.3em; }
 a { color:var(--acc); }
+figure { margin:1.5em 0; }
+figure img { display:block; width:100%; max-width:720px; height:auto; margin:0 auto; background:#fff;
+  border:1px solid var(--line); border-radius:10px; padding:8px; }
+figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:720px; }
 @media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
-  pre,table{page-break-inside:avoid} main{max-width:none} }
+  pre,table,figure{page-break-inside:avoid} main{max-width:none} }
 </style></head>
 <body><main>
 <h1>Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)</h1>
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. Desktop quirks: no lid, no battery</a></li><li><a href="#s3">3. Window management</a></li><li><a href="#s4">4. gbos.cfg reference</a></li><li><a href="#s5">5. Play certification and phone pairing</a></li><li><a href="#s6">6. Recovery</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 6.18</strong> · 2nd December 2026</p>
+<p><strong>Document version: 6.19</strong> · 2nd December 2026</p>
+<figure><img src="assets/7070-front-rear.jpg" alt="The machine this page is about: OptiPlex 7070 Micro, front and rear. The two DisplayPort outputs on the rear panel are what the monitor — and with it the monitor&#x27;s audio — arrives on." loading="lazy"><figcaption>The machine this page is about: OptiPlex 7070 Micro, front and rear. The two DisplayPort outputs on the rear panel are what the monitor — and with it the monitor's audio — arrives on.</figcaption></figure>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro typically ships with a 90 W brick, and no source is cited for that figure</li>
@@ -314,6 +319,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>6.19 — 2nd December 2026.</strong> The page now opens with a picture of the machine: an OptiPlex 7070 Micro from front and rear, with the two DisplayPort outputs the monitor — and its audio — arrives on. <code>tools/md2html.py</code> gained exactly one block rule for it, so a line that is only <code>![caption](path)</code> renders as a captioned <code>&lt;figure&gt;</code> pointing at a repo-relative asset, with a width cap and no page break inside. Image metadata is stripped before it is committed. Counts unchanged.</li>
 <li><strong>6.18 — 2nd December 2026.</strong> The BIOS list answers the audio question it used to wave off: the 7070's <code>Audio</code> page offers <code>Enable Audio</code>, <code>Enable Microphone</code> and <code>Enable Internal Speaker</code>, and none of them fixes boot silence — <code>Enable Audio</code> off takes DisplayPort audio with it, because DP audio and the ALC3234 share the one <code>HDA Intel PCH</code> controller; <code>Enable Internal Speaker</code> off leaves Android routing to a <code>BUILTIN_SPEAKER</code> that no longer makes sound. Counts unchanged. That page's wording came from Dell's OptiPlex 7070 specification and owner's manuals, not from a read of this machine's firmware.</li>
 <li><strong>6.17 — 2nd December 2026.</strong> Audio over DisplayPort is followed through to routing, which is where the other half of "no sound" lives: with the monitor on DP and a soundbar connected over A2DP, media can stay pinned to the built-in speaker — the output the lid-mute fault silences — and <code>cmd audio set-preferred-output-device</code> moves it without root. Section 2.1 carries the measured 17:29–17:31 timeline, and the auto-switching line drops from ☐ to ❌ on the same measurement, since the policy chose the speaker while both sinks were connected. <code>33 of 69</code> — ✅ unchanged; ⚠ 4, ❌ 15 → 16, ☐ 17 → 16.</li>
 <li><strong>6.16 — 2nd December 2026.</strong> HDMI/DP audio is ticked on the owner's own test and re-checked over adb: the DisplayPort path works on a cold boot with <code>audioserver</code> untouched — an ELD parsed for the port in use and the framework already routed to <code>type:hdmi</code> — so the ⚠ that made it depend on the HAL restart was wrong, and the ❌ on boot-time silence is narrowed to the analog speaker. <code>33 of 69</code> — ✅ 32 → 33, ⚠ 5 → 4.</li>

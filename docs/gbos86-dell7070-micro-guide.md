@@ -2,7 +2,9 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.18** · 2nd December 2026
+**Document version: 6.19** · 2nd December 2026
+
+![The machine this page is about: OptiPlex 7070 Micro, front and rear. The two DisplayPort outputs on the rear panel are what the monitor — and with it the monitor's audio — arrives on.](assets/7070-front-rear.jpg)
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -741,6 +743,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.19 — 2nd December 2026.** The page now opens with a picture of the machine: an OptiPlex 7070 Micro
+  from front and rear, with the two DisplayPort outputs the monitor — and its audio — arrives on.
+  `tools/md2html.py` gained exactly one block rule for it, so a line that is only `![caption](path)`
+  renders as a captioned `<figure>` pointing at a repo-relative asset, with a width cap and no page break
+  inside. Image metadata is stripped before it is committed. Counts unchanged.
 - **6.18 — 2nd December 2026.** The BIOS list answers the audio question it used to wave off: the 7070's
   `Audio` page offers `Enable Audio`, `Enable Microphone` and `Enable Internal Speaker`, and none of them
   fixes boot silence — `Enable Audio` off takes DisplayPort audio with it, because DP audio and the

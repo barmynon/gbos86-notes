@@ -4,7 +4,8 @@
 Handles the subset a long technical report actually uses: headings, fenced code, pipe tables,
 ordered/unordered lists, horizontal rules, bold/italic/inline code, paragraphs. ASCII diagrams go
 into <pre> with white-space:pre and overflow-x:auto so box characters stay aligned and scroll
-rather than wrap. Produces one self-contained file (no external assets), a contents panel built
+rather than wrap. Produces one file — inline styles only, with repo-relative image assets (a line that is just
+`![caption](path)` becomes a captioned figure), a contents panel built
 from the ## headings, and a print stylesheet that drops the panel so Ctrl-P yields a clean PDF.
 
   usage: md2html.py input.md output.html "Document title"
@@ -52,8 +53,12 @@ nav a { color:var(--acc); text-decoration:none; }
 nav a:hover { text-decoration:underline; }
 nav ol { margin:.4em 0 0; padding-left:1.3em; }
 a { color:var(--acc); }
+figure { margin:1.5em 0; }
+figure img { display:block; width:100%; max-width:720px; height:auto; margin:0 auto; background:#fff;
+  border:1px solid var(--line); border-radius:10px; padding:8px; }
+figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:720px; }
 @media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
-  pre,table{page-break-inside:avoid} main{max-width:none} }
+  pre,table,figure{page-break-inside:avoid} main{max-width:none} }
 """
 
 
@@ -128,6 +133,16 @@ def render(md: str) -> str:
                 i += 1
             i += 1
             out.append("<pre><code>" + html.escape("\n".join(buf), quote=False) + "</code></pre>")
+            continue
+
+        if m := re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", line.strip()):
+            alt, src = m.group(1), m.group(2)
+            cap = f"<figcaption>{inline(alt)}</figcaption>" if alt else ""
+            out.append(
+                f'<figure><img src="{html.escape(src)}" alt="{html.escape(alt, quote=True)}"'
+                f' loading="lazy">{cap}</figure>'
+            )
+            i += 1
             continue
 
         if line.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
