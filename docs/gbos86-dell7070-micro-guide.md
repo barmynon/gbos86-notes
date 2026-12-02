@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.24** · 2nd December 2026
+**Document version: 6.25** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
@@ -16,6 +16,7 @@ Install, the fixes that needed code, and the full test record
 | CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.00 GHz |
 | Memory | 15.3 GiB usable (`MemTotal`); sold as 16 GB |
 | Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors |
+| M.2 slot | One full-size **2280** slot — PCIe 3.0 ×4 NVMe or SATA AHCI, up to 2 TB. From Dell's storage table, not a read-out: the kernel sees one SATA disk on `ata1` at 6.0 Gbps (`SanDisk SD9TB8W-256G-1006`) and cannot tell whether it sits in this slot or the 2.5-inch bay |
 | Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
 | Ethernet | Intel I219-LM, `8086:15bb`, driver `e1000e` |
 | Audio | Intel HDA `8086:a348` with the Realtek ALC3234 codec, driver `snd_hda_intel` |
@@ -767,6 +768,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.25 — 2nd December 2026.** The spec table now records the storage slot: one full-size M.2 2280,
+  PCIe 3.0 ×4 NVMe or SATA, to 2 TB, taken from Dell's storage table rather than from a read-out. The kernel
+  cannot see the slot — the fitted SanDisk presents as a single SATA disk on `ata1` at 6.0 Gbps, and an M.2
+  SATA drive and a 2.5-inch one look identical to it — so the row is cited and says so. Counts unchanged.
 - **6.24 — 2nd December 2026.** One check added for video over USB-C: a screen on the Type-C port of the
   optional rear bay, which Dell lists as `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`. It is ☐, because
   alt-mode negotiation sits below the kernel's view — `/sys/class/typec/` is empty and no `tcpm` driver loads —
