@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.32** · 2nd December 2026
+**Document version: 6.33** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -171,7 +171,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**34 of 73 checks pass — 47%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**35 of 73 checks pass — 48%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -245,7 +245,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 - ✅† Desktop Chrome: sync, extensions and downloads work — checked in Chrome's own UI on the box, since
   the profile is outside adb's reach: the account is signed in and syncing, an installed extension runs, and
   a finished download opens
-- ☐ Keyboard Shortcuts Helper, right-click menus, hover states
+- ✅† Keyboard Shortcuts Helper, right-click menus, hover states — owner-confirmed at the box: the helper opens,
+  a right-click raises the context menu, and hover states repaint on the pointer, none of which `input` can
+  produce because it injects the touchscreen source ([section 3](#s3))
 - ✅† Double-click to maximise: double-clicking a caption maximises the window; two injected taps on the
   same caption do nothing
 - ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
@@ -464,11 +466,12 @@ the fake pack in [2.2](#s2-2)
 
 ```{details} Evidence — the counters behind these ticks
 Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
-otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the twenty-one
-results a shell alone could not produce, of three kinds: six adb cannot produce at all — four mouse
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the twenty-two
+results a shell alone could not produce, of three kinds: seven adb cannot produce at all — four mouse
 gestures, because `input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads
 as a dead UI: the caption drag that snaps, the edge or corner drag that resizes, the double-click that
-maximises, and the drag that carries text from one window into another — plus the development-environment
+maximises, and the drag that carries text from one window into another — plus the right-click menus, hover
+states and shortcuts helper, and the development-environment
 toggle and the Debian guest (Settings, and the VM's own window); nine the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
 Store installs and sync, on-device AI, `/data` persistence on the stick, a boot with the monitor on the
 other video port, 4K YouTube playback, switching users, and Chrome's sync, extensions and downloads; and six
@@ -708,11 +711,13 @@ table is the whole of what was measured.
 | Meta+arrow snap | no | an injected `META_LEFT`+`DPAD_LEFT` on the focused maximised window changed nothing |
 | Resize by dragging a corner | yes | with a real mouse; injected touch does nothing, `am task resize` works |
 | Drag text or files between windows | yes | owner-confirmed at the box on 2nd December 2026; no adb path, since the drag carries a pointer source |
+| Right-click menus, hover states, Shortcuts Helper | yes | owner-confirmed at the box on 2nd December 2026: the context menu opens, hover repaints, and the helper lists the bindings — all pointer affordances, so nothing here is an adb read-out |
 | Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
 
 The rows behind the ✅† marks in the list above are these, and they are the owner's: the caption drag that
 snaps, the edge or corner drag that resizes, the double-click that maximises, and the drag that carries text
-or a file from one window into another. Everything else here was
+or a file from one window into another — plus the right-click menus, hover states and shortcuts helper, which
+no injected input reproduces faithfully. Everything else here was
 read over adb — including rows that also respond to injected input, which is why the table and the list agree
 on which ones carry a dagger.
 
@@ -826,6 +831,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.33 — 2nd December 2026.** The Keyboard Shortcuts Helper, right-click menus and hover states are ✅ on the
+  owner's report, not ☐ — the helper opens, a right-click raises the context menu and hover repaints, and none
+  of that is reachable through `input`, which injects the touchscreen source. It takes the seventh place in the
+  first dagger group and the count sits at twenty-two; the window table gained a row for the three, and the
+  paragraph under it names them. `35 of 73` — ✅ 34 → 35, ☐ 19 → 18.
 - **6.32 — 2nd December 2026.** Drag and drop between windows is ✅ on the owner's report, not ☐: text and files
   move from one freeform window into another. It carries a dagger because `input` injects the touchscreen
   source and cannot produce a pointer drag, which makes it the fourth such gesture — twenty-one daggers now,
