@@ -428,7 +428,7 @@ the fake pack in [2.2](#s2-2)
   service run, but no OTA source is configured — no `update_engine` config directory, no Omaha URL
   ([section 0](#s0))
 - ☐ Where the ~30 s boot stall comes from, under different boot conditions
-- {#adb-root} ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
+- ❌ {#adb-root} Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
   own app
 
 **Before daily use**

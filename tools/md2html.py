@@ -192,11 +192,12 @@ def render(md: str) -> str:
                     break
                 item.append(s)
                 i += 1
-            # A bullet may name its own anchor: "- {#adb-root} Root from adb: ..." gives the row a
-            # stable id, so prose elsewhere can cite the row instead of the chapter it sits in.
+            # A bullet may name its own anchor: "- ❌ {#adb-root} Root from adb: ..." gives the row a
+            # stable id, so prose elsewhere can cite the row instead of the chapter it sits in. The
+            # status glyph stays first in the source so the checklist still counts by marker.
             lid = ""
-            if am := re.match(r"^\{#([\w-]+)\}\s+(.*)$", item[0]):
-                lid, item = f' id="{am.group(1)}"', [am.group(2)] + item[1:]
+            if am := re.match(r"^((?:[✅❌⚠☐]\ufe0f?\s+)?)\{#([\w-]+)\}\s+(.*)$", item[0]):
+                lid, item = f' id="{am.group(2)}"', [am.group(1) + am.group(3)] + item[1:]
             out.append(f"<li{lid}>{inline(' '.join(item))}</li>")
             continue
         elif in_list:
