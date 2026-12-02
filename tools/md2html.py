@@ -135,9 +135,10 @@ def render(md: str) -> str:
             out.append("<pre><code>" + html.escape("\n".join(buf), quote=False) + "</code></pre>")
             continue
 
-        if m := re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", line.strip()):
-            alt, src = m.group(1), m.group(2)
-            cap = f"<figcaption>{inline(alt)}</figcaption>" if alt else ""
+        if m := re.fullmatch(r'!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)', line.strip()):
+            alt, src, title = m.group(1), m.group(2), m.group(3)
+            caption_text = title if title is not None else alt
+            cap = f"<figcaption>{inline(caption_text)}</figcaption>" if caption_text else ""
             out.append(
                 f'<figure><img src="{html.escape(src)}" alt="{html.escape(alt, quote=True)}"'
                 f' loading="lazy">{cap}</figure>'

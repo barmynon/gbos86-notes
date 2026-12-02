@@ -2,9 +2,9 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.20** · 2nd December 2026
+**Document version: 6.21** · 2nd December 2026
 
-![The machine this page is about: OptiPlex 7070 Micro, front and rear. The two DisplayPort outputs on the rear panel are what the monitor — and with it the monitor's audio — arrives on.](assets/7070-front-rear.jpg)
+![OptiPlex 7070 Micro, front and rear views on a white background, showing the front USB ports, the rear panel with two DisplayPort outputs, and a blank port expansion slot.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
 ### The machine, as the firmware and the OS report it
 
@@ -757,6 +757,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.21 — 2nd December 2026.** The caption under the photo now says what the picture does not show: this
+  unit carries an extra USB-C port where the render has a blank expansion slot. The renderer's image rule
+  gained an optional title so the alternative text can describe the image while the caption carries that
+  note — `![alt](path "caption")`. Counts unchanged.
 - **6.20 — 2nd December 2026.** The machine's specification and its BIOS version now sit together in one
   table at the top of the page, replacing four prose bullets: system and board identifiers, **BIOS 1.35.0
   dated 04/09/2025**, i7-9700, 15.3 GiB usable, the 256 GB SanDisk SSD with its sector count, the Intel
