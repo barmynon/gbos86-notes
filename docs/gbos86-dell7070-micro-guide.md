@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.16** · 2nd December 2026
+**Document version: 6.17** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -142,7 +142,9 @@ adb connect <ip>:<connect port>
 - ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL
   restart ([section 2.1](#s2-1))
 - ☐ Headset mic on the front jack: record, then a video call
-- ☐ Auto-switching between headphones, speaker and Bluetooth
+- ❌ Auto-switching between headphones, speaker and Bluetooth: media stayed on the built-in speaker with
+  the soundbar connected and playing, both sinks sitting in the policy's connected list, so the choice has
+  to be made by hand ([section 2.1](#s2-1))
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
 
 **Google services** — the Store and sync work uncertified; certification is section 5
@@ -450,6 +452,25 @@ to `uptime`, so nothing had been restarted):
 So a monitor with speakers, or the monitor's headphone jack, gives working audio from power-on; only the
 analog codec path needs the restart below.
 
+**Routing is a separate switch, and it can leave media on the muted speaker.** With the monitor on
+DisplayPort *and* a soundbar connected over A2DP, `dumpsys audio` showed media preferred to the built-in
+speaker — the one output this fault silences — so both sinks looked broken at once when neither was.
+Measured on 2nd December 2026: media was on `type:hdmi` at 17:29:26, the soundbar's A2DP link went
+`CONNECTED → DISCONNECTING → DISCONNECTED → CONNECTING → CONNECTED` between 17:29:41 and 17:30:31 (the
+drop carries `Active Device Changed: null for profile: A2DP` and ACL reason 22, terminated by the box),
+and by 17:31 the strategy read `type:speaker`. The switch needs no root and no UI:
+
+```
+cmd audio get-connected-output-devices            # [BUILTIN_SPEAKER, BLUETOOTH_A2DP, HDMI]
+cmd audio get-current-output-device               # BUILTIN_SPEAKER — what you actually hear
+cmd audio set-preferred-output-device HDMI        # or BLUETOOTH_A2DP; AUTO hands it back to the policy
+```
+
+It applies to the running stream: the change landed mid-playback, `mIsPlaying` stayed true and the audio
+was audible at once. The pinning is runtime-only, so it does not survive a reboot. Two UI paths look like
+they do this and do not — the Quick Settings tile that names the connected device opens the Bluetooth
+card, and the Sound sheet's "Play … on" row is not clickable.
+
 ```
 adb shell 'grep -E "Converter: stream" /proc/asound/card0/codec#0 | sort | uniq -c'
 # 3   Converter: stream=0, channel=0        <- every converter parked: silent
@@ -714,6 +735,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.17 — 2nd December 2026.** Audio over DisplayPort is followed through to routing, which is where the
+  other half of "no sound" lives: with the monitor on DP and a soundbar connected over A2DP, media can stay
+  pinned to the built-in speaker — the output the lid-mute fault silences — and `cmd audio
+  set-preferred-output-device` moves it without root. Section 2.1 carries the measured 17:29–17:31
+  timeline, and the auto-switching line drops from ☐ to ❌ on the same measurement, since the policy chose
+  the speaker while both sinks were connected. `33 of 69` — ✅ unchanged; ⚠ 4, ❌ 15 → 16, ☐ 17 → 16.
 - **6.16 — 2nd December 2026.** HDMI/DP audio is ticked on the owner's own test and re-checked over adb:
   the DisplayPort path works on a cold boot with `audioserver` untouched — an ELD parsed for the port in
   use and the framework already routed to `type:hdmi` — so the ⚠ that made it depend on the HAL restart

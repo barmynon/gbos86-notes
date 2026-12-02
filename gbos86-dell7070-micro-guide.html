@@ -45,7 +45,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. Desktop quirks: no lid, no battery</a></li><li><a href="#s3">3. Window management</a></li><li><a href="#s4">4. gbos.cfg reference</a></li><li><a href="#s5">5. Play certification and phone pairing</a></li><li><a href="#s6">6. Recovery</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 6.16</strong> · 2nd December 2026</p>
+<p><strong>Document version: 6.17</strong> · 2nd December 2026</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro typically ships with a 90 W brick, and no source is cited for that figure</li>
@@ -113,7 +113,7 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled</li>
 <li>✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL restart (<a href="#s2-1">section 2.1</a>)</li>
 <li>☐ Headset mic on the front jack: record, then a video call</li>
-<li>☐ Auto-switching between headphones, speaker and Bluetooth</li>
+<li>❌ Auto-switching between headphones, speaker and Bluetooth: media stayed on the built-in speaker with the soundbar connected and playing, both sinks sitting in the policy's connected list, so the choice has to be made by hand (<a href="#s2-1">section 2.1</a>)</li>
 <li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
 </ul>
 <p><strong>Google services</strong> — the Store and sync work uncertified; certification is section 5</p>
@@ -234,6 +234,11 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>the owner heard it at the box on that same boot, with no <code>su</code> and no HAL restart</li>
 </ul>
 <p>So a monitor with speakers, or the monitor's headphone jack, gives working audio from power-on; only the analog codec path needs the restart below.</p>
+<p><strong>Routing is a separate switch, and it can leave media on the muted speaker.</strong> With the monitor on DisplayPort <em>and</em> a soundbar connected over A2DP, <code>dumpsys audio</code> showed media preferred to the built-in speaker — the one output this fault silences — so both sinks looked broken at once when neither was. Measured on 2nd December 2026: media was on <code>type:hdmi</code> at 17:29:26, the soundbar's A2DP link went <code>CONNECTED → DISCONNECTING → DISCONNECTED → CONNECTING → CONNECTED</code> between 17:29:41 and 17:30:31 (the drop carries <code>Active Device Changed: null for profile: A2DP</code> and ACL reason 22, terminated by the box), and by 17:31 the strategy read <code>type:speaker</code>. The switch needs no root and no UI:</p>
+<pre><code>cmd audio get-connected-output-devices            # [BUILTIN_SPEAKER, BLUETOOTH_A2DP, HDMI]
+cmd audio get-current-output-device               # BUILTIN_SPEAKER — what you actually hear
+cmd audio set-preferred-output-device HDMI        # or BLUETOOTH_A2DP; AUTO hands it back to the policy</code></pre>
+<p>It applies to the running stream: the change landed mid-playback, <code>mIsPlaying</code> stayed true and the audio was audible at once. The pinning is runtime-only, so it does not survive a reboot. Two UI paths look like they do this and do not — the Quick Settings tile that names the connected device opens the Bluetooth card, and the Sound sheet's "Play … on" row is not clickable.</p>
 <pre><code>adb shell 'grep -E "Converter: stream" /proc/asound/card0/codec#0 | sort | uniq -c'
 # 3   Converter: stream=0, channel=0        &lt;- every converter parked: silent
 # 2   Converter: stream=1, channel=0        &lt;- after a HAL restart</code></pre>
@@ -309,6 +314,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>6.17 — 2nd December 2026.</strong> Audio over DisplayPort is followed through to routing, which is where the other half of "no sound" lives: with the monitor on DP and a soundbar connected over A2DP, media can stay pinned to the built-in speaker — the output the lid-mute fault silences — and <code>cmd audio set-preferred-output-device</code> moves it without root. Section 2.1 carries the measured 17:29–17:31 timeline, and the auto-switching line drops from ☐ to ❌ on the same measurement, since the policy chose the speaker while both sinks were connected. <code>33 of 69</code> — ✅ unchanged; ⚠ 4, ❌ 15 → 16, ☐ 17 → 16.</li>
 <li><strong>6.16 — 2nd December 2026.</strong> HDMI/DP audio is ticked on the owner's own test and re-checked over adb: the DisplayPort path works on a cold boot with <code>audioserver</code> untouched — an ELD parsed for the port in use and the framework already routed to <code>type:hdmi</code> — so the ⚠ that made it depend on the HAL restart was wrong, and the ❌ on boot-time silence is narrowed to the analog speaker. <code>33 of 69</code> — ✅ 32 → 33, ⚠ 5 → 4.</li>
 <li><strong>6.15 — 2nd December 2026.</strong> The screensaver line is back to ⚠ on the owner's instruction — the host guard is a caveat, not a failure, and 6.14 should not have moved it. As re-read for this version <code>gbos-dream-guard.timer</code> is <code>disabled; preset: enabled</code> and <code>inactive (dead)</code>, with the box carrying <code>screensaver_enabled=1</code>, <code>screensaver_activate_on_sleep=1</code> and a 20-minute timeout, so the caveat is real: the panel darkens only when that timer on the Linux host is armed. <code>32 of 69</code> — ✅ unchanged; ⚠ 4 → 5 and ❌ 16 → 15.</li>
 <li><strong>6.14 — 2nd December 2026.</strong> Review pass, nineteen findings, all applied. Verdicts corrected rather than wording only: phone pairing is ❌ (section 5 already recorded the retry stalling), and the always-on VPN and the background-user alerts drop to ⚠ because the tunnel was removed and the alert path was never heard. Five lines gained a dagger and the evidence note now says what † covers — the keypress wake, power-cut recovery, the two stick installs and the cable pulls were never adb results. The failover timeline explains the sampler's <code>curl -m 3</code> + <code>sleep 2</code> cadence that makes a 14:54:24 → 14:54:29 gap, and its counter pair is corrected to 3 up / 2 down. The install time is 8 minutes measured, 18 for a re-verifying update. <code>32 of 69</code> — pass count 34 → 32, denominator unchanged.</li>
