@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.30** · 2nd December 2026
+**Document version: 6.31** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -14,7 +14,7 @@ Install, the fixes that needed code, and the full test record
 | Board | Dell `0Y3R3K`, the 7070 MFF board |
 | BIOS | Dell **1.35.0**, built 4 September 2025 (`bios_date` reads `09/04/2025`, month first; Dell published it on 15 October 2025) |
 | CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.0 GHz |
-| Memory | **16 GB** fitted as 2 × 8 GB in two DDR4 SODIMM slots (`MemTotal` 16,071,076 KiB). Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per slot, dual channel, at 2666 MHz |
+| Memory | **16 GB** fitted as 2 × 8 GB in two DDR4 SODIMM slots (`MemTotal` 16,071,076 KiB). Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65,536 MB with 32,768 MB per slot, dual channel, at 2666 MHz |
 | Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors |
 | M.2 slot | One full-size **2280** slot — PCIe 3.0 ×4 NVMe or SATA AHCI, up to 2 TB. From Dell's storage table, not a read-out: the kernel sees one SATA disk on `ata1` at 6.0 Gbps (`SanDisk SD9TB8W-256G-1006`) and cannot tell whether it sits in this slot or the 2.5-inch bay |
 | Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
@@ -36,7 +36,7 @@ Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/p
 - Disk: virtual A/B (`boot_a`/`boot_b`, `super`, `vbmeta_a`/`vbmeta_b`), currently booted on slot `_a`,
   verified boot state orange
 - Memory above Dell's rating: the chassis is not capped at the 32 GB its specification table gives — 2 × 32 GB
-  DDR4 runs in a 7070 Micro on this BIOS (a field report on 1.35.0 reads `65536 MB`, 32768 MB per slot, dual
+  DDR4 runs in a 7070 Micro on this BIOS (a field report on 1.35.0 reads `65,536 MB`, 32,768 MB per slot, dual
   channel, 2666 MHz), and this unit has run 64 GB — under CachyOS and Windows 11, both stable — since removed.
   The OS cannot confirm the slot inventory
   here: `/sys/firmware/dmi/tables/DMI` is `0400 root`, the image ships no `su`, and there is no
@@ -127,7 +127,7 @@ number typed. On this machine:
 - First install: about 8 minutes on this machine. `install.log` on the stick runs from the disk prompt at
   47 s to `Rebooting into gbOS86` at 495 s, with the component copy starting at 151 s and the integrity check
   at 477 s. An update that has to re-verify everything is the slow path: the copy takes 70→267 s for the
-  component directories, then the verify about 790 s for 5,224 files at roughly 0.15 s each, because it runs
+  component directories, then the verify about 790 s for 5224 files at roughly 0.15 s each, because it runs
   one `cmp` process per file — budget about 18 minutes for that, not half an hour.
 - The console prints nothing during the verify. It has not hung; `install.log` on the stick is where
   `ok <file>` lines appear. A blank tty during install means power loss, not sleep — `consoleblank=0`
@@ -239,7 +239,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 - ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
   not `am start`: a second `am start` reuses the top-most instance ([section 3](#s3))
 - ☐ Drag and drop of text and files between windows
-- ✅ Desktop Chrome: sync, extensions, downloads
+- ✅† Desktop Chrome: sync, extensions and downloads work — checked in Chrome's own UI on the box, since
+  the profile is outside adb's reach: the account is signed in and syncing, an installed extension runs, and
+  a finished download opens
 - ☐ Keyboard Shortcuts Helper, right-click menus, hover states
 - ✅† Double-click to maximise: double-clicking a caption maximises the window; two injected taps on the
   same caption do nothing
@@ -286,7 +288,7 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 - ☐ 64 GB (2 × 32 GB): above Dell's 32 GB rating for this chassis, and reported on this hardware by the
   owner — 2 × 32 GB ran in
   this unit, working under CachyOS and Windows 11, before removal, and a 7070 Micro field report on BIOS
-  1.35.0 reads 65536 MB with 32768 MB per slot. Untested on gbOS86, and the image cannot even report the slot
+  1.35.0 reads 65,536 MB with 32,768 MB per slot. Untested on gbOS86, and the image cannot even report the slot
   inventory (`/sys/firmware/dmi/tables/DMI` is root-only and there is no `su`), so the check is a boot with
   the sticks fitted, then `MemTotal` read against `dumpsys meminfo`
 
@@ -386,12 +388,13 @@ Android host, not a setting
   CRD has needs `getDisplayMedia`: read over DevTools on 2nd December 2026, that call on this build
   (Chrome 159) opens a tab picker, so a page can capture one browser tab and never the desktop.
   Whole-screen capture belongs to the system MediaProjection sheet, which only a native app can ask for
-- ✅ Remote desktop over VNC, no root, from any browser on the LAN: droidVNC-NG 2.22.3 (Play, x86_64)
+- ✅† Remote desktop over VNC, no root, from any browser on the LAN: droidVNC-NG 2.22.3 (Play, x86_64)
   serves RFB on 5900 behind a password plus its own noVNC page on 5800, so a Chromebook needs a tab and
   nothing else. Measured on 2nd December 2026: after `adb reboot` the boot receiver started the server
   with no consent tap, a VNC client pulled a 1920×1080 frame of the desktop, and an injected `Home`
   travelled the other way and moved the box to its desk. Sessions that start at boot run software
-  fallback capture until the "upgrade to fast mode" prompt is accepted on the box
+  fallback capture until the "upgrade to fast mode" prompt is accepted on the box — that tap is the only
+  hand work in the chain, and it is why this line carries a dagger
 
 **Power and system** — one line each; the wake and screensaver mechanisms are in [section 2.3](#s2-3),
 the fake pack in [2.2](#s2-2)
@@ -458,17 +461,18 @@ the fake pack in [2.2](#s2-2)
 
 ```{details} Evidence — the counters behind these ticks
 Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
-otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the eighteen
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the twenty
 results a shell alone could not produce, of three kinds: five adb cannot produce at all — three mouse
 gestures, because `input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads
 as a dead UI: the caption drag that snaps, the edge or corner drag that resizes, and the double-click that
 maximises — plus the development-environment toggle and the Debian guest (Settings, and the VM's own
-window); eight the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
+window); nine the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
 Store installs and sync, on-device AI, `/data` persistence on the stick, a boot with the monitor on the
-other video port, 4K YouTube playback, and switching users; and five that needed hands or the installer
-rather than a shell — the keypress wake, the clean shutdown and power-on after a power cut, the internal-SSD
-install and the update path (their numbers come from `install.log` on the stick), and the Ethernet cable
-pulls, where the box-side sampler recorded the result but a person unplugged the cable. The counters: `dumpsys display` for the panel mode and density, `cmd
+other video port, 4K YouTube playback, switching users, and Chrome's sync, extensions and downloads; and six
+that needed hands or the installer rather than a shell — the keypress wake, the clean shutdown and power-on
+after a power cut, the internal-SSD install and the update path (their numbers come from `install.log` on
+the stick), the Ethernet cable pulls, where the box-side sampler recorded the result but a person unplugged
+the cable, and the VNC fast-mode tap. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -817,6 +821,13 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.31 — 2nd December 2026.** The last three findings of the 6.30 review. Desktop Chrome now says how it was
+  checked and carries a dagger — the profile is outside adb's reach, so the sync state, an installed extension
+  and a finished download were read in Chrome's own UI — and the VNC line carries one too, because the only
+  hand work in that chain is the fast-mode consent tap. That puts the dagger count at twenty, and the evidence
+  note now accounts for twenty: five adb cannot produce, nine the owner reported, six that needed hands or the
+  installer. Thousands separators follow one rule (from five digits up, never on resolutions or identifiers),
+  so `65,536 MB`, `32,768 MB` and `5224 files`.
 - **6.30 — 2nd December 2026.** Review pass, every finding applied, three of them first. The screensaver is now
   two facts instead of one conflated line: the dream starts and keeps the panel lit, and nothing in the
   framework darkens it afterwards — the only darkening measured came from a host timer, and that timer is
@@ -845,7 +856,7 @@ The measurements that do not change a decision, kept out of the prose above.
   makes public. Counts unchanged.
 - **6.27 — 2nd December 2026.** Memory now records what the chassis takes, not just what is fitted: two DDR4
   SODIMM slots, Dell's 32 GB rating, and 64 GB working in fact — 2 × 32 GB ran in this unit and has been
-  removed, with a field report on BIOS 1.35.0 showing 65536 MB in dual channel at 2666. Two ☐ checks added in
+  removed, with a field report on BIOS 1.35.0 showing 65,536 MB in dual channel at 2666. Two ☐ checks added in
   a new **Memory** group: 32 GB and 64 GB on gbOS86, the second above Dell's rating. Neither can be read from
   the OS — the SMBIOS table is `0400 root` and the image has no `su` — so both wait on a physical swap.
   `33 of 73` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 18 → 20.
