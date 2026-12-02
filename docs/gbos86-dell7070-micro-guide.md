@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.21** · 2nd December 2026
+**Document version: 6.22** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front and rear views on a white background, showing the front USB ports, the rear panel with two DisplayPort outputs, and a blank port expansion slot.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
@@ -757,6 +757,9 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.22 — 2nd December 2026.** The photo is the native 908 px render rather than a 1440 px upscale, and the
+  figure is capped at 600 px rather than 720: on a 2× display that is a 1.3× upscale instead of 1.6×, the
+  closest to pixel-parity this source allows (exact parity is 454 px). Counts unchanged.
 - **6.21 — 2nd December 2026.** The caption under the photo now says what the picture does not show: this
   unit carries an extra USB-C port where the render has a blank expansion slot. The renderer's image rule
   gained an optional title so the alternative text can describe the image while the caption carries that

@@ -54,9 +54,9 @@ nav a:hover { text-decoration:underline; }
 nav ol { margin:.4em 0 0; padding-left:1.3em; }
 a { color:var(--acc); }
 figure { margin:1.5em 0; }
-figure img { display:block; width:100%; max-width:720px; height:auto; margin:0 auto; background:#fff;
+figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
   border:1px solid var(--line); border-radius:10px; padding:8px; }
-figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:720px; }
+figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:600px; }
 @media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
   pre,table,figure{page-break-inside:avoid} main{max-width:none} }
 """
