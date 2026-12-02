@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.23** · 2nd December 2026
+**Document version: 6.24** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
@@ -153,7 +153,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**33 of 69 checks pass — 48%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**33 of 70 checks pass — 47%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -242,6 +242,16 @@ and 10 is the hub
   owner-confirmed at the box on 1st December 2026. Its DRM inventory is `card0-DP-1/-2/-3` and
   `card0-HDMI-A-1/-2/-3`, and only the port in use reads `connected` — today DP-2 at 3840×2160, 60 Hz,
   density 320
+- ☐ Video over USB-C (DP Alt Mode) on the optional rear port: a screen on the Type-C port of the optional
+  bay. Dell's table lists that bay as `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`, and this unit carries
+  the Type-C version (the front USB-C is listed as USB only, USB 3.1 Gen 2 with PowerShare). The OS side is
+  already wired and idle: i915 exposes `DP-1`, `DP-2` and `DP-3` beside `HDMI-A-1/-2/-3` — `card1-*` on this
+  boot, `card0-*` on the boot quoted above — with `DP-2`
+  connected at 3840×2160 and `-1` and `-3` both `disconnected` with no modes. Nothing on the image reports
+  the port itself — `/sys/class/typec/` is empty and `dmesg` carries no `tcpm` or typec driver, only the
+  firmware's `TbtTypeC` SSDT — so alt-mode negotiation is below Android's view and cannot be predicted from
+  here: the pass criterion is that one of those idle DP connectors flips to `connected` with modes while the
+  cable is in, and a USB-C→DP adapter proves the path if no native USB-C display is to hand
 - ✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc
   and hevc, with secure variants for all three
 - ✅† 4K playback on YouTube holds up, with the CPU load checked while it ran as this line requires —
@@ -757,6 +767,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.24 — 2nd December 2026.** One check added for video over USB-C: a screen on the Type-C port of the
+  optional rear bay, which Dell lists as `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`. It is ☐, because
+  alt-mode negotiation sits below the kernel's view — `/sys/class/typec/` is empty and no `tcpm` driver loads —
+  so nothing on the image can predict it; the read-back that settles it is one of the idle DP connectors
+  turning `connected` with modes. `33 of 70` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 16 → 17.
 - **6.23 — 2nd December 2026.** The photo at the top is replaced with the front three-quarter and rear render
   supplied by the owner (937 × 1136 native, no resampling). The caption stands; the alternative text now
   describes this image — front power button, audio jacks, one USB-C and one USB-A, and at the rear the
