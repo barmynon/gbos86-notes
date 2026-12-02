@@ -45,7 +45,7 @@ a { color:var(--acc); }
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. Desktop quirks: no lid, no battery</a></li><li><a href="#s3">3. Window management</a></li><li><a href="#s4">4. gbos.cfg reference</a></li><li><a href="#s5">5. Play certification and phone pairing</a></li><li><a href="#s6">6. Recovery</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 6.15</strong> · 2nd December 2026</p>
+<p><strong>Document version: 6.16</strong> · 2nd December 2026</p>
 <ul>
 <li>Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB</li>
 <li>CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL. The adapter's own rating has not been recorded here; a 65 W Micro typically ships with a 90 W brick, and no source is cited for that figure</li>
@@ -63,7 +63,7 @@ a { color:var(--acc); }
 <ul>
 <li><strong>Works</strong>: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync, on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, and the Linux terminal's Debian VM with network access and file sharing, and remote desktop over VNC from another machine on the LAN.</li>
 <li><strong>Broken</strong>: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at L3, so HD streaming is capped at SD; Play Integrity returns <code>UNEVALUATED</code> on all four of its fields; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; <code>adb root</code> is refused and there is no <code>su</code>; Chrome Remote Desktop cannot host from this box, because Android has no CRD host at all; and phone pairing never completes.</li>
-<li><strong>Partial</strong>: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2. So is an always-on VPN: a <code>VpnService</code> tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed. Alerts from the background user are measured in the framework's own counters, not heard.</li>
+<li><strong>Partial</strong>: analog speaker output works only after the audio HAL has been restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2. HDMI/DP audio to the monitor does not need it, and Bluetooth audio never did. So is an always-on VPN: a <code>VpnService</code> tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed. Alerts from the background user are measured in the framework's own counters, not heard.</li>
 <li><strong>Not tested</strong>: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.</li>
 <li><strong>Verdict</strong>: fine as a browser and office-desktop machine. Keep banking and work accounts off it until SELinux is enforcing and Google's certification check passes.</li>
 </ul>
@@ -105,13 +105,13 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>There is no USB cable route to <code>adbd</code>, and a cable is not what is missing. The box has no USB device controller: <code>/sys/class/udc</code> is empty and no gadget module is loaded, so its ports are host-only and it can never enumerate as a USB device to another PC — an A-to-A cable produces no kernel event on either end. <code>adb tcpip 5555</code> needs a RootShell grant (KernelSU is installed but <code>gbos_ksu</code> is stopped and no <code>su</code> is on <code>PATH</code>), not a cable.</li>
 </ul>
 <h2 id="s1">1. The test list</h2>
-<p><strong>32 of 69 checks pass — 46%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb</p>
+<p><strong>33 of 69 checks pass — 48%</strong> · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb</p>
 <p><strong>Sound</strong> — one line each; symptom, cause and workaround are in <a href="#s2-1">section 2.1</a></p>
 <ul>
-<li>❌ Sound at boot: silent on every cold boot until the audio HAL is restarted, and this image has no automatic restart (<a href="#s2-1">section 2.1</a>)</li>
+<li>❌ Analog speaker at boot: silent on every cold boot until the audio HAL is restarted, and this image has no automatic restart. The DisplayPort path is exempt (<a href="#s2-1">section 2.1</a>)</li>
 <li>⚠ Speaker output: works after that restart, which needs root (<a href="#s2-1">section 2.1</a>)</li>
 <li>✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled</li>
-<li>⚠ HDMI/DP audio to the monitor: works after the same restart (<a href="#s2-1">section 2.1</a>)</li>
+<li>✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL restart (<a href="#s2-1">section 2.1</a>)</li>
 <li>☐ Headset mic on the front jack: record, then a video call</li>
 <li>☐ Auto-switching between headphones, speaker and Bluetooth</li>
 <li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
@@ -227,6 +227,13 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <h3 id="s2-1">2.1 No lid, so every cold boot is silent</h3>
 <p><strong>Symptom.</strong> Media reports <code>PLAYING</code>, the volume is 15 of 15 and master mute is off, yet nothing is audible on speaker, line-out or headphones. The tell is in the codec: while music plays, every <code>Converter: stream=</code> tag on both codecs reads 0 — samples pushed into a codec that was never told to listen.</p>
 <p><strong>Cause.</strong> There is no lid switch. Enumerating the input devices finds a sleep button, power buttons, the Dell hotkeys and the HDA jacks, but no <code>SW_LID</code>, and <code>/sys/class/switch/</code> is empty. Android therefore reports <code>LID_ABSENT</code>, <code>DesktopPowerService</code> treats that as a closed lid and sends <code>notifySuspend(true)</code> to the audio HAL, which stays suspended and muted. The upstream account and fix are at <a href="https://gbos86.com/forum/t/71">gbos86.com/forum/t/71</a> (22nd November 2026); the same defect was first found on an OptiPlex 7040 with the same ALC3234 codec.</p>
+<p><strong>The DisplayPort path is exempt, and that is the answer to "no sound" on this box.</strong> The fault is the codec's own converters being left asleep; HDMI/DP audio does not pass through them. Measured on the cold boot of 2nd December 2026, 26 minutes in, with <code>audioserver</code> still the boot instance (<code>ps</code> elapsed equal to <code>uptime</code>, so nothing had been restarted):</p>
+<ul>
+<li>the kernel parsed an ELD for the port in use — <code>cat /proc/asound/card0/eld#2.3</code> reads <code>monitor_present 1</code>, <code>eld_valid 1</code>, <code>monitor_name BenQ EW3270U</code>, <code>connection_type DisplayPort</code>, <code>speakers [0x1] FL/FR</code>, <code>sad_count 1</code>, <code>sad0_coding_type [0x1] LPCM</code>, <code>sad0_channels 2</code>, <code>sad0_rates 0xe0</code> (32, 44.1 and 48 kHz), <code>sad0_bits 0xe</code> (16, 20 and 24-bit)</li>
+<li>the framework was already routed there — <code>dumpsys audio</code> prints <code>Connected devices: strategy: 1001 role:1 devices:[AudioDeviceAttributes: … type:hdmi …]</code>, and <code>dumpsys media.audio_policy</code> lists <code>Port ID: 17; "HDMI Out"; {AUDIO_DEVICE_OUT_HDMI}</code> beside the speaker, while <code>cat /proc/asound/pcm</code> shows <code>HDMI 0/1/2</code> playback nodes</li>
+<li>the owner heard it at the box on that same boot, with no <code>su</code> and no HAL restart</li>
+</ul>
+<p>So a monitor with speakers, or the monitor's headphone jack, gives working audio from power-on; only the analog codec path needs the restart below.</p>
 <pre><code>adb shell 'grep -E "Converter: stream" /proc/asound/card0/codec#0 | sort | uniq -c'
 # 3   Converter: stream=0, channel=0        &lt;- every converter parked: silent
 # 2   Converter: stream=1, channel=0        &lt;- after a HAL restart</code></pre>
@@ -302,6 +309,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2>Changelog</h2>
 <ul>
+<li><strong>6.16 — 2nd December 2026.</strong> HDMI/DP audio is ticked on the owner's own test and re-checked over adb: the DisplayPort path works on a cold boot with <code>audioserver</code> untouched — an ELD parsed for the port in use and the framework already routed to <code>type:hdmi</code> — so the ⚠ that made it depend on the HAL restart was wrong, and the ❌ on boot-time silence is narrowed to the analog speaker. <code>33 of 69</code> — ✅ 32 → 33, ⚠ 5 → 4.</li>
 <li><strong>6.15 — 2nd December 2026.</strong> The screensaver line is back to ⚠ on the owner's instruction — the host guard is a caveat, not a failure, and 6.14 should not have moved it. As re-read for this version <code>gbos-dream-guard.timer</code> is <code>disabled; preset: enabled</code> and <code>inactive (dead)</code>, with the box carrying <code>screensaver_enabled=1</code>, <code>screensaver_activate_on_sleep=1</code> and a 20-minute timeout, so the caveat is real: the panel darkens only when that timer on the Linux host is armed. <code>32 of 69</code> — ✅ unchanged; ⚠ 4 → 5 and ❌ 16 → 15.</li>
 <li><strong>6.14 — 2nd December 2026.</strong> Review pass, nineteen findings, all applied. Verdicts corrected rather than wording only: phone pairing is ❌ (section 5 already recorded the retry stalling), and the always-on VPN and the background-user alerts drop to ⚠ because the tunnel was removed and the alert path was never heard. Five lines gained a dagger and the evidence note now says what † covers — the keypress wake, power-cut recovery, the two stick installs and the cable pulls were never adb results. The failover timeline explains the sampler's <code>curl -m 3</code> + <code>sleep 2</code> cadence that makes a 14:54:24 → 14:54:29 gap, and its counter pair is corrected to 3 up / 2 down. The install time is 8 minutes measured, 18 for a re-verifying update. <code>32 of 69</code> — pass count 34 → 32, denominator unchanged.</li>
 <li><strong>6.13 — 2nd December 2026.</strong> Two remote-access lines, one per product, both measured rather than assumed: Chrome Remote Desktop is ❌ because Android has no CRD host — the Play app is a TWA and the one inbound path needs <code>getDisplayMedia</code>, which on this build only reaches a browser tab — while droidVNC-NG is ✅, serving a real desktop to a VNC client and taking input back, and starting itself after a reboot with no consent tap. The denominator grew by two, 67 → 69, because these are new lines rather than a reclassification, and the pass count rose with them, 33 → 34. <code>34 of 69</code>.</li>

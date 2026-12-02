@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.15** · 2nd December 2026
+**Document version: 6.16** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -39,8 +39,9 @@ What works, what is broken, and what nobody has looked at:
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
   host at all; and phone pairing never completes.
-- **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
-  and that restart needs root — a laptop assumption this desktop breaks, section 2. So is an always-on VPN:
+- **Partial**: analog speaker output works only after the audio HAL has been restarted, and that restart
+  needs root — a laptop assumption this desktop breaks, section 2. HDMI/DP audio to the monitor does not
+  need it, and Bluetooth audio never did. So is an always-on VPN:
   a `VpnService` tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed.
   Alerts from the background user are measured in the framework's own counters, not heard.
 - **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
@@ -130,15 +131,16 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**32 of 69 checks pass — 46%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**33 of 69 checks pass — 48%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
-- ❌ Sound at boot: silent on every cold boot until the audio HAL is restarted, and this image has no
-  automatic restart ([section 2.1](#s2-1))
+- ❌ Analog speaker at boot: silent on every cold boot until the audio HAL is restarted, and this image
+  has no automatic restart. The DisplayPort path is exempt ([section 2.1](#s2-1))
 - ⚠ Speaker output: works after that restart, which needs root ([section 2.1](#s2-1))
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
-- ⚠ HDMI/DP audio to the monitor: works after the same restart ([section 2.1](#s2-1))
+- ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL
+  restart ([section 2.1](#s2-1))
 - ☐ Headset mic on the front jack: record, then a video call
 - ☐ Auto-switching between headphones, speaker and Bluetooth
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
@@ -430,6 +432,24 @@ the audio HAL, which stays suspended and muted. The upstream account and fix are
 [gbos86.com/forum/t/71](https://gbos86.com/forum/t/71) (22nd November 2026); the same defect was first
 found on an OptiPlex 7040 with the same ALC3234 codec.
 
+**The DisplayPort path is exempt, and that is the answer to "no sound" on this box.** The fault is the
+codec's own converters being left asleep; HDMI/DP audio does not pass through them. Measured on the cold
+boot of 2nd December 2026, 26 minutes in, with `audioserver` still the boot instance (`ps` elapsed equal
+to `uptime`, so nothing had been restarted):
+
+- the kernel parsed an ELD for the port in use — `cat /proc/asound/card0/eld#2.3` reads
+  `monitor_present 1`, `eld_valid 1`, `monitor_name BenQ EW3270U`, `connection_type DisplayPort`,
+  `speakers [0x1] FL/FR`, `sad_count 1`, `sad0_coding_type [0x1] LPCM`, `sad0_channels 2`,
+  `sad0_rates 0xe0` (32, 44.1 and 48 kHz), `sad0_bits 0xe` (16, 20 and 24-bit)
+- the framework was already routed there — `dumpsys audio` prints `Connected devices: strategy: 1001
+  role:1 devices:[AudioDeviceAttributes: … type:hdmi …]`, and `dumpsys media.audio_policy` lists
+  `Port ID: 17; "HDMI Out"; {AUDIO_DEVICE_OUT_HDMI}` beside the speaker, while `cat
+  /proc/asound/pcm` shows `HDMI 0/1/2` playback nodes
+- the owner heard it at the box on that same boot, with no `su` and no HAL restart
+
+So a monitor with speakers, or the monitor's headphone jack, gives working audio from power-on; only the
+analog codec path needs the restart below.
+
 ```
 adb shell 'grep -E "Converter: stream" /proc/asound/card0/codec#0 | sort | uniq -c'
 # 3   Converter: stream=0, channel=0        <- every converter parked: silent
@@ -694,6 +714,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.16 — 2nd December 2026.** HDMI/DP audio is ticked on the owner's own test and re-checked over adb:
+  the DisplayPort path works on a cold boot with `audioserver` untouched — an ELD parsed for the port in
+  use and the framework already routed to `type:hdmi` — so the ⚠ that made it depend on the HAL restart
+  was wrong, and the ❌ on boot-time silence is narrowed to the analog speaker. `33 of 69` — ✅ 32 → 33,
+  ⚠ 5 → 4.
 - **6.15 — 2nd December 2026.** The screensaver line is back to ⚠ on the owner's instruction — the host guard is
   a caveat, not a failure, and 6.14 should not have moved it. As re-read for this version
   `gbos-dream-guard.timer` is `disabled; preset: enabled` and `inactive (dead)`, with the box carrying
