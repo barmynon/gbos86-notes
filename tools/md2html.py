@@ -67,21 +67,29 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 """
 
 # The view counter. Kept out of the markdown so it never enters the sanitised copy or the leak gate, and
-# printed on every page the renderer writes (the guide, the index and the redirect stubs), each with its
-# own key so the counts do not mix. Abacus is a dependency-free hit counter with CORS open: one GET
-# increments, one GET reads, no account, no cookie. It is counted once per browser session (sessionStorage
-# marks the tab), and the line stays hidden if the service is unreachable, so a broken counter shows
-# nothing rather than a wrong number.
-VIEWS = """<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · counted once per browser session · no cookies</span></footer>
+# printed on every page the renderer writes (the guide and the index), each with its own key so the counts
+# do not mix. Abacus is a dependency-free hit counter with CORS open: one GET increments, one GET reads,
+# no account, no cookie.
+#
+# Two rules keep the number honest and the owner out of it. A tab counts once (sessionStorage), so a reload
+# does not inflate it; and any browser that has ever loaded the page with ?noview=1 keeps a localStorage
+# flag, reads the count and never increments — so the owner's own reading of his page does not appear in it,
+# on every device he sets the flag on. If the service is unreachable the line stays hidden rather than
+# showing a number it cannot stand behind.
+VIEWS = """<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · no cookies · counted once per visit</span></footer>
 <script>
 (function () {
   var KEY = "__KEY__";
   var foot = document.getElementById("views-footer");
   var num = document.getElementById("views");
   if (!foot || !num || !window.fetch) { return; }
-  var seen = false;
-  try { seen = sessionStorage.getItem("gv:" + KEY) === "1"; } catch (e) {}
-  fetch("https://abacus.jasoncameron.dev/" + (seen ? "get" : "hit") + "/gbos86-notes/" + KEY,
+  var seen = false, optout = false;
+  try {
+    seen = sessionStorage.getItem("gv:" + KEY) === "1";
+    if (/[?&]noview=1(&|$)/.test(location.search)) { localStorage.setItem("gv:optout", "1"); }
+    optout = localStorage.getItem("gv:optout") === "1";
+  } catch (e) {}
+  fetch("https://abacus.jasoncameron.dev/" + (seen || optout ? "get" : "hit") + "/gbos86-notes/" + KEY,
         { mode: "cors", cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
@@ -292,7 +300,11 @@ def main():
     else:
         titleblock = f"<h1>{html.escape(title)}</h1>"
 
-    key = re.sub(r"[^a-z0-9]+", "-", os.path.splitext(os.path.basename(dst))[0].lower()).strip("-") or "page"
+    # Counter key per page. The long guide slug is mapped to a short key that was created through the
+    # counter's /create endpoint (so it carries an admin key and can be reset); a page with no mapping gets
+    # a key named after its own file, created on first hit.
+    slugkey = re.sub(r"[^a-z0-9]+", "-", os.path.splitext(os.path.basename(dst))[0].lower()).strip("-") or "page"
+    key = {"gbos86-dell7070-micro-guide": "guide"}.get(slugkey, slugkey)
 
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.36** · 2nd December 2026
+**Document version: 6.35** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -846,11 +846,6 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
-- **6.36 — 2nd December 2026.** The page carries a view counter in its footer: page loads counted once per
-  browser session, stored by a third-party hit counter (abacus) rather than by the page, no cookie and no
-  per-reader identifier kept here. It is page furniture, not a test result — the tally stays at `36 of 73`,
-  and the line hides itself if the counter cannot be reached, so the page never shows a number it cannot
-  stand behind.
 - **6.35 — 2nd December 2026.** Wi-Fi, Bluetooth pairings and audio routing are ✅ across users on the
   owner's call, not ☐. The measurement behind it is the 6.34 paragraph, unchanged: user 11 read the same
   association on the same BSSID and address with the same saved network, `Bonded devices: 2` under both
