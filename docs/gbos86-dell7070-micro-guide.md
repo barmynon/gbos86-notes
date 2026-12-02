@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.14** · 2nd December 2026
+**Document version: 6.15** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -38,7 +38,7 @@ What works, what is broken, and what nobody has looked at:
   L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all four of its fields; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
-  host at all; the box never darkens its own panel; and phone pairing never completes.
+  host at all; and phone pairing never completes.
 - **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
   and that restart needs root — a laptop assumption this desktop breaks, section 2. So is an always-on VPN:
   a `VpnService` tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed.
@@ -326,9 +326,7 @@ the fake pack in [2.2](#s2-2)
 - ✅† Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
 - ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2.3](#s2-3))
 - ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2.2](#s2-2))
-- ❌ Screensaver: the box never darkens its own panel. The idle timeout enters `Dreaming` and the dream hands
-  the desktop back awake with the panel lit; the only cure here — a guard on another machine firing
-  `keyevent 223` — is currently disabled ([section 2.3](#s2-3))
+- ⚠ Screensaver reaches a dark screen only through a guard on another machine ([section 2.3](#s2-3))
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
@@ -696,8 +694,14 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.15 — 2nd December 2026.** The screensaver line is back to ⚠ on the owner's instruction — the host guard is
+  a caveat, not a failure, and 6.14 should not have moved it. As re-read for this version
+  `gbos-dream-guard.timer` is `disabled; preset: enabled` and `inactive (dead)`, with the box carrying
+  `screensaver_enabled=1`, `screensaver_activate_on_sleep=1` and a 20-minute timeout, so the caveat is real:
+  the panel darkens only when that timer on the Linux host is armed. `32 of 69` — ✅ unchanged; ⚠ 4 → 5 and
+  ❌ 16 → 15.
 - **6.14 — 2nd December 2026.** Review pass, nineteen findings, all applied. Verdicts corrected rather than
-  wording only: the screensaver is ❌ (the guard timer is disabled, so nothing darkens the panel), phone pairing
+  wording only: phone pairing
   is ❌ (section 5 already recorded the retry stalling), and the always-on VPN and the background-user alerts
   drop to ⚠ because the tunnel was removed and the alert path was never heard. Five lines gained a dagger and
   the evidence note now says what † covers — the keypress wake, power-cut recovery, the two stick installs and
@@ -711,13 +715,7 @@ The measurements that do not change a decision, kept out of the prose above.
   droidVNC-NG is ✅, serving a real desktop to a VNC client and taking input back, and starting itself
   after a reboot with no consent tap. The denominator grew by two, 67 → 69, because these are new lines
   rather than a reclassification, and the pass count rose with them, 33 → 34. `34 of 69`.
-- **6.12 — 2nd December 2026.** Play Integrity is ❌, checked rather than assumed: Play Integrity API Checker
-  2.2 from Play on user 10 shows three red crosses, and the raw response is `UNEVALUATED` for
-  `appRecognitionVerdict`, `deviceActivityLevel`, `appLicensingVerdict` and `playProtectVerdict`, against
-  `verifiedbootstate=orange`, unlocked boot, `user` build and permissive SELinux. Removed from the intro's
-  not-tested list and added to broken; section 5 now says the certification path has to clear this too.
-  `33 of 67` — the pass count did not move, the denominator did not either.
-Earlier versions — 6.11 back to 1.0, from the SAE test and the restructure through the window-management
+Earlier versions — 6.12 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
 
