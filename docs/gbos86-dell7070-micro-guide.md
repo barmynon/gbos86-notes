@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.17** · 2nd December 2026
+**Document version: 6.18** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -76,8 +76,14 @@ stick. Afterwards `fsck.fat -n /dev/sdX2` must be clean — "File size is N byte
 - **USB Wake Support on**, **Deep Sleep Control disabled**, so a keypress can bring the box back.
 - **AC recovery = Power On.** Set explicitly, this is what makes the box return by itself after a power
   cut; it is verified on this machine.
-- Nothing to set for audio: the ALC3234 is detected, and the silent-at-boot fault below happens before
-  any codec setting matters.
+- **Audio: leave the integrated controller enabled.** The BIOS page carries `Audio` (`Enable Audio`) plus
+  `Enable Microphone` and `Enable Internal Speaker`, both on by default. Turning `Enable Audio` off removes
+  the whole PCH HDA controller — and DisplayPort audio rides that same controller: `card0` is
+  `HDA Intel PCH`, carrying the ALC3234 codec *and* the three `HDMI 0/1/2` PCMs, with the DP port's ELD at
+  `/proc/asound/card0/eld#2.3` — so that switch takes working DP audio with it. Turning off only
+  `Enable Internal Speaker` does not help either: Android still enumerates `BUILTIN_SPEAKER` and still
+  routes media to it, so the outcome is the same silence with fewer options. The silent-at-boot fault is
+  the HAL's lid-mute inside the image, not a firmware state — route around it instead, [section 2.1](#s2-1).
 
 ### 0.3 Install and update
 
@@ -735,6 +741,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.18 — 2nd December 2026.** The BIOS list answers the audio question it used to wave off: the 7070's
+  `Audio` page offers `Enable Audio`, `Enable Microphone` and `Enable Internal Speaker`, and none of them
+  fixes boot silence — `Enable Audio` off takes DisplayPort audio with it, because DP audio and the
+  ALC3234 share the one `HDA Intel PCH` controller; `Enable Internal Speaker` off leaves Android routing to
+  a `BUILTIN_SPEAKER` that no longer makes sound. Counts unchanged. That page's wording came from Dell's
+  OptiPlex 7070 specification and owner's manuals, not from a read of this machine's firmware.
 - **6.17 — 2nd December 2026.** Audio over DisplayPort is followed through to routing, which is where the
   other half of "no sound" lives: with the monitor on DP and a soundbar connected over A2DP, media can stay
   pinned to the built-in speaker — the output the lid-mute fault silences — and `cmd audio
