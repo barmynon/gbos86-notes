@@ -14,6 +14,7 @@ Serve the result from a directory an existing web service already exposes rather
 port; on mss1-max that is ~/mss1-max-hwinfo/static/, which is already allowed to the tailnet on :8090.
 """
 import html
+import os
 import re
 import sys
 
@@ -57,9 +58,41 @@ figure { margin:1.5em 0; }
 figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
   border:1px solid var(--line); border-radius:10px; padding:8px; }
 figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:600px; }
-@media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
+footer.views { margin-top:3.4em; padding-top:1.1em; border-top:1px solid var(--line);
+  color:var(--dim); font-size:.85em; display:flex; flex-wrap:wrap; gap:.5em; align-items:baseline; }
+footer.views[hidden] { display:none; }
+footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
+@media print { body{background:#fff;color:#000} nav,footer.views{display:none} h2{page-break-after:avoid}
   pre,table,figure{page-break-inside:avoid} main{max-width:none} }
 """
+
+# The view counter. Kept out of the markdown so it never enters the sanitised copy or the leak gate, and
+# printed on every page the renderer writes (the guide, the index and the redirect stubs), each with its
+# own key so the counts do not mix. Abacus is a dependency-free hit counter with CORS open: one GET
+# increments, one GET reads, no account, no cookie. It is counted once per browser session (sessionStorage
+# marks the tab), and the line stays hidden if the service is unreachable, so a broken counter shows
+# nothing rather than a wrong number.
+VIEWS = """<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · counted once per browser session · no cookies</span></footer>
+<script>
+(function () {
+  var KEY = "__KEY__";
+  var foot = document.getElementById("views-footer");
+  var num = document.getElementById("views");
+  if (!foot || !num || !window.fetch) { return; }
+  var seen = false;
+  try { seen = sessionStorage.getItem("gv:" + KEY) === "1"; } catch (e) {}
+  fetch("https://abacus.jasoncameron.dev/" + (seen ? "get" : "hit") + "/gbos86-notes/" + KEY,
+        { mode: "cors", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j || typeof j.value !== "number") { return; }
+      num.textContent = j.value.toLocaleString("en-GB");
+      foot.hidden = false;
+      try { sessionStorage.setItem("gv:" + KEY, "1"); } catch (e) {}
+    })
+    .catch(function () {});
+})();
+</script>"""
 
 
 def inline(text: str) -> str:
@@ -259,6 +292,8 @@ def main():
     else:
         titleblock = f"<h1>{html.escape(title)}</h1>"
 
+    key = re.sub(r"[^a-z0-9]+", "-", os.path.splitext(os.path.basename(dst))[0].lower()).strip("-") or "page"
+
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -267,6 +302,7 @@ def main():
 {titleblock}
 <nav><strong>Contents</strong><ul class="toc">{"".join(toc)}</ul></nav>
 {body}
+{VIEWS.replace("__KEY__", key)}
 </main></body></html>"""
     open(dst, "w", encoding="utf-8").write(page)
     print(f"wrote {dst}: {len(page)} bytes, {len(toc)} contents entries")

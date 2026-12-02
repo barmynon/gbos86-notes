@@ -41,7 +41,11 @@ figure { margin:1.5em 0; }
 figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
   border:1px solid var(--line); border-radius:10px; padding:8px; }
 figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:600px; }
-@media print { body{background:#fff;color:#000} nav{display:none} h2{page-break-after:avoid}
+footer.views { margin-top:3.4em; padding-top:1.1em; border-top:1px solid var(--line);
+  color:var(--dim); font-size:.85em; display:flex; flex-wrap:wrap; gap:.5em; align-items:baseline; }
+footer.views[hidden] { display:none; }
+footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
+@media print { body{background:#fff;color:#000} nav,footer.views{display:none} h2{page-break-after:avoid}
   pre,table,figure{page-break-inside:avoid} main{max-width:none} }
 </style></head>
 <body><main>
@@ -49,7 +53,7 @@ figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em 
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#before-you-read-the-checklist">Before you read the checklist</a></li><li><a href="#s0">0. Install and first boot</a></li><li><a href="#s1">1. The test list</a></li><li><a href="#s2">2. Desktop quirks: no lid, no battery</a></li><li><a href="#s3">3. Window management</a></li><li><a href="#s4">4. gbos.cfg reference</a></li><li><a href="#s5">5. Play certification and phone pairing</a></li><li><a href="#s6">6. Recovery</a></li><li><a href="#appendix-a-device-and-desktop-detail">Appendix A. Device and desktop detail</a></li><li><a href="#changelog">Changelog</a></li></ul></nav>
 
 <p>Install, the fixes that needed code, and the full test record</p>
-<p><strong>Document version: 6.35</strong> · 2nd December 2026</p>
+<p><strong>Document version: 6.36</strong> · 2nd December 2026</p>
 <figure><img src="assets/7070-front-rear.jpg" alt="OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs." loading="lazy"><figcaption>I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.</figcaption></figure>
 <h3>The machine, as the firmware and the OS report it</h3>
 <table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody><tr><td>System</td><td>Dell OptiPlex 7070 Micro (MFF, 1 litre) — <code>sys_vendor=Dell Inc.</code>, <code>product_name=OptiPlex 7070</code>, <code>product_family=OptiPlex</code>, chassis type 3 (desktop)</td></tr><tr><td>Board</td><td>Dell <code>0Y3R3K</code>, the 7070 MFF board</td></tr><tr><td>BIOS</td><td>Dell <strong>1.35.0</strong>, built 4 September 2025 (<code>bios_date</code> reads <code>09/04/2025</code>, month first; Dell published it on 15 October 2025)</td></tr><tr><td>CPU</td><td>Intel Core i7-9700, 8 cores and 8 threads, 3.0 GHz</td></tr><tr><td>Memory</td><td><strong>16 GB</strong> fitted as 2 × 8 GB in two DDR4 SODIMM slots (<code>MemTotal</code> 16,071,076 KiB). Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but <strong>64 GB (2 × 32) works</strong>: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65,536 MB with 32,768 MB per slot, dual channel, at 2666 MHz</td></tr><tr><td>Storage</td><td>SanDisk SD9TB8W 256 GB SATA SSD — <code>sda</code>, 500,118,192 sectors</td></tr><tr><td>M.2 slot</td><td>One full-size <strong>2280</strong> slot — PCIe 3.0 ×4 NVMe or SATA AHCI, up to 2 TB. From Dell's storage table, not a read-out: the kernel sees one SATA disk on <code>ata1</code> at 6.0 Gbps (<code>SanDisk SD9TB8W-256G-1006</code>) and cannot tell whether it sits in this slot or the 2.5-inch bay</td></tr><tr><td>Graphics</td><td>Intel UHD Graphics 630, <code>8086:3e98</code>, driver <code>i915</code></td></tr><tr><td>Ethernet</td><td>Intel I219-LM, <code>8086:15bb</code>, driver <code>e1000e</code></td></tr><tr><td>Audio</td><td>Intel HDA <code>8086:a348</code> with the Realtek ALC3234 codec, driver <code>snd_hda_intel</code></td></tr><tr><td>Display</td><td>BenQ EW3270U, 3840×2160 at 60 Hz on DP-2; there is no built-in panel</td></tr><tr><td>Power</td><td>PL1 65 W / PL2 100 W as RAPL reports them; the brick's own rating is not recorded, and a 65 W Micro typically ships with a 90 W unit — no source is cited for that</td></tr><tr><td>Sleep</td><td><code>s2idle</code>, and only with Block Sleep enabled — <a href="#s2-3">section 2.3</a></td></tr></tbody></table>
@@ -328,6 +332,7 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <h2 id="changelog">Changelog</h2>
 <ul>
+<li><strong>6.36 — 2nd December 2026.</strong> The page carries a view counter in its footer: page loads counted once per browser session, stored by a third-party hit counter (abacus) rather than by the page, no cookie and no per-reader identifier kept here. It is page furniture, not a test result — the tally stays at <code>36 of 73</code>, and the line hides itself if the counter cannot be reached, so the page never shows a number it cannot stand behind.</li>
 <li><strong>6.35 — 2nd December 2026.</strong> Wi-Fi, Bluetooth pairings and audio routing are ✅ across users on the owner's call, not ☐. The measurement behind it is the 6.34 paragraph, unchanged: user 11 read the same association on the same BSSID and address with the same saved network, <code>Bonded devices: 2</code> under both users, and one <code>AudioService</code> whose <code>STREAM_MUSIC</code> block matched index for index and still routed to <code>hdmi(400)</code>. The switching-users line no longer calls user 11 the next subject, because it has now been the subject. <code>36 of 73</code> — ✅ 35 → 36, ☐ 18 → 17.</li>
 <li><strong>6.34 — 2nd December 2026.</strong> The multi-user line on Wi-Fi, Bluetooth and audio routing carries its measurement instead of the bare ☐. The box was switched to user 11 and back, and all three read the same in both users: one association on the same BSSID and address with the saved network visible to each, <code>Bonded devices: 2</code> under both, and one <code>AudioService</code> whose <code>STREAM_MUSIC</code> block is identical index for index and still routed to <code>hdmi(400)</code>. It stays ☐ for the one part that was not measured — an app in user 11 using them — and it records that the K780's ACL dropped at the switch without attributing it. Tally unchanged: <code>35 of 73</code>, ☐ 18.</li>
 <li><strong>6.33 — 2nd December 2026.</strong> The Keyboard Shortcuts Helper, right-click menus and hover states are ✅ on the owner's report, not ☐ — the helper opens, a right-click raises the context menu and hover repaints, and none of that is reachable through <code>input</code>, which injects the touchscreen source. It takes the seventh place in the first dagger group and the count sits at twenty-two; the window table gained a row for the three, and the paragraph under it names them. <code>35 of 73</code> — ✅ 34 → 35, ☐ 19 → 18.</li>
@@ -354,4 +359,25 @@ adb shell settings put system screen_off_timeout 2147483647</code></pre>
 </ul>
 <p>Earlier versions — 6.12 back to 1.0, from the SAE test and the restructure through the window-management corrections to the first silent-audio diagnosis — are in the repository's history: <a href="https://github.com/barmynon/gbos86-notes/commits/main">github.com/barmynon/gbos86-notes</a>.</p>
 <p>Published at <a href="https://barmynon.github.io/gbos86-notes/gbos86-dell7070-micro-guide.html">https://barmynon.github.io/gbos86-notes/gbos86-dell7070-micro-guide.html</a> as part of the gbOS86 notes site (<a href="index.html">index</a>); the sanitised source and build gates live in that repository.</p>
+<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · counted once per browser session · no cookies</span></footer>
+<script>
+(function () {
+  var KEY = "gbos86-dell7070-micro-guide";
+  var foot = document.getElementById("views-footer");
+  var num = document.getElementById("views");
+  if (!foot || !num || !window.fetch) { return; }
+  var seen = false;
+  try { seen = sessionStorage.getItem("gv:" + KEY) === "1"; } catch (e) {}
+  fetch("https://abacus.jasoncameron.dev/" + (seen ? "get" : "hit") + "/gbos86-notes/" + KEY,
+        { mode: "cors", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j || typeof j.value !== "number") { return; }
+      num.textContent = j.value.toLocaleString("en-GB");
+      foot.hidden = false;
+      try { sessionStorage.setItem("gv:" + KEY, "1"); } catch (e) {}
+    })
+    .catch(function () {});
+})();
+</script>
 </main></body></html>
