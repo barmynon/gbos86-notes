@@ -192,7 +192,12 @@ def render(md: str) -> str:
                     break
                 item.append(s)
                 i += 1
-            out.append(f"<li>{inline(' '.join(item))}</li>")
+            # A bullet may name its own anchor: "- {#adb-root} Root from adb: ..." gives the row a
+            # stable id, so prose elsewhere can cite the row instead of the chapter it sits in.
+            lid = ""
+            if am := re.match(r"^\{#([\w-]+)\}\s+(.*)$", item[0]):
+                lid, item = f' id="{am.group(1)}"', [am.group(2)] + item[1:]
+            out.append(f"<li{lid}>{inline(' '.join(item))}</li>")
             continue
         elif in_list:
             out.append(f"</{in_list}>")
@@ -220,9 +225,27 @@ def main():
     md = open(src, encoding="utf-8").read()
     body = render(md)
 
-    toc = [f'<li><a href="#s{m.group(1)}">{m.group(1)}. {html.escape(m.group(2))}</a></li>'
-           for m in re.finditer(r"^## (\d+)\. (.+)$", md, re.M)]
-    body = re.sub(r"<h2>(\d+)\. (.*?)</h2>", lambda m: f'<h2 id="s{m.group(1)}">{m.group(1)}. {m.group(2)}</h2>', body)
+    def slug(text):
+        return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "section"
+
+    def toc_entry(m):
+        num, text = m.group(1), m.group(2)
+        if num:
+            return f'<li><a href="#s{num}">{num}. {html.escape(text)}</a></li>'
+        return f'<li><a href="#{slug(text)}">{html.escape(text)}</a></li>'
+
+    # Every second-level heading gets an entry, numbered or not: the appendix and the changelog are
+    # sections a reader jumps to, and a contents list that stops at the last numbered chapter reads as
+    # if the page ends there.
+    toc = [toc_entry(m) for m in re.finditer(r"^## (?:(\d+)\. )?(.+)$", md, re.M)]
+
+    def h2(m):
+        num, text = m.group(1), m.group(2)
+        if num:
+            return f'<h2 id="s{num}">{num}. {text}</h2>'
+        return f'<h2 id="{slug(text)}">{text}</h2>'
+
+    body = re.sub(r"<h2>(?:(\d+)\. )?(.*?)</h2>", h2, body)
     # A numbered subsection ("### 2.2 No battery") gets its own anchor, so a checklist line can cite 2.2
     # instead of the whole chapter.
     body = re.sub(r"<h3>(\d+)\.(\d+)\s+(.*?)</h3>",

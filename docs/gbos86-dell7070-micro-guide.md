@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.29** · 2nd December 2026
+**Document version: 6.30** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -12,9 +12,9 @@ Install, the fixes that needed code, and the full test record
 |---|---|
 | System | Dell OptiPlex 7070 Micro (MFF, 1 litre) — `sys_vendor=Dell Inc.`, `product_name=OptiPlex 7070`, `product_family=OptiPlex`, chassis type 3 (desktop) |
 | Board | Dell `0Y3R3K`, the 7070 MFF board |
-| BIOS | Dell **1.35.0**, dated 04/09/2025 (`/sys/class/dmi/id/bios_version`, `bios_date`) |
-| CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.00 GHz |
-| Memory | **16 GB** fitted as 2 × 8 GB in two DDR4 SODIMM slots (`MemTotal` 16,071,076 KiB). Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per slot, dual channel, at 2666 |
+| BIOS | Dell **1.35.0**, built 4 September 2025 (`bios_date` reads `09/04/2025`, month first; Dell published it on 15 October 2025) |
+| CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.0 GHz |
+| Memory | **16 GB** fitted as 2 × 8 GB in two DDR4 SODIMM slots (`MemTotal` 16,071,076 KiB). Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per slot, dual channel, at 2666 MHz |
 | Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors |
 | M.2 slot | One full-size **2280** slot — PCIe 3.0 ×4 NVMe or SATA AHCI, up to 2 TB. From Dell's storage table, not a read-out: the kernel sees one SATA disk on `ata1` at 6.0 Gbps (`SanDisk SD9TB8W-256G-1006`) and cannot tell whether it sits in this slot or the 2.5-inch bay |
 | Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
@@ -61,11 +61,12 @@ Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/p
 What works, what is broken, and what nobody has looked at:
 
 - **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
-  on-device AI, the Bluetooth keyboard and mouse, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
+  on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, clean shutdown, reboot and power-on after a power cut, and the Linux terminal's
   Debian VM with network access and file sharing, and remote desktop over VNC from another
   machine on the LAN.
-- **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
+- **Broken**: the analog speaker is silent on every cold boot and this image carries no automatic fix;
+  Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all four of its fields; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
@@ -73,7 +74,7 @@ What works, what is broken, and what nobody has looked at:
   host at all; and phone pairing never completes.
 - **Partial**: analog speaker output works only after the audio HAL has been restarted, and that restart
   needs root — a laptop assumption this desktop breaks, section 2. HDMI/DP audio to the monitor does not
-  need it, and Bluetooth audio never did. So is an always-on VPN:
+  need it, and Bluetooth audio never did. Always-on VPN is partial the same way:
   a `VpnService` tunnel carried traffic, but that rig is gone and boot-time enforcement was never observed.
   Alerts from the background user are measured in the framework's own counters, not heard.
 - **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
@@ -137,7 +138,7 @@ number typed. On this machine:
   `stamp_same super.img` and the whole run only replaced the wrapper and component directories. If you
   expected the system image to move, check for that line before believing it did.
 
-### 0.4 ADB over the network
+### 0.4 adb over the network
 
 Developer options → Wireless debugging → Pair device with pairing code, then:
 
@@ -151,8 +152,8 @@ adb connect <ip>:<connect port>
   yesterday is worthless.
 - A boot can drop the TLS pairing. `adb devices` empty while `adb mdns services` advertises
   `_adb-tls-pairing._tcp` means the box is sitting in the pairing dialog waiting for the code.
-- `adb root` is refused on this production build and there is no `su`; see the `adb root` line in
-  [section 1](#s1).
+- `adb root` is refused on this production build and there is no `su`; see [the `adb root` row](#adb-root)
+  in the checklist.
 - The TLS listener binds every interface, not only Wi-Fi: `adb connect` to the box's **Ethernet** address
   with the port Wireless debugging shows (36805 in this record) answers and gives a normal shell, so the
   transport can be wired. Its lifetime is still tied to Wi-Fi — `svc wifi disable` closed port 36805 on
@@ -164,12 +165,12 @@ adb connect <ip>:<connect port>
 - There is no USB cable route to `adbd`, and a cable is not what is missing. The box has no USB device
   controller: `/sys/class/udc` is empty and no gadget module is loaded, so its ports are host-only and it
   can never enumerate as a USB device to another PC — an A-to-A cable produces no kernel event on either
-  end. `adb tcpip 5555` needs a RootShell grant (KernelSU is installed but `gbos_ksu` is stopped and no
-  `su` is on `PATH`), not a cable.
+  end. `adb tcpip 5555` needs a KernelSU grant (the kernel's own root manager is installed but `gbos_ksu` is
+  stopped and no `su` is on `PATH`), not a cable.
 
 ## 1. The test list
 
-**33 of 73 checks pass — 45%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**33 of 73 checks pass — 45%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -206,7 +207,7 @@ adb connect <ip>:<connect port>
 - ✅† On-device AI: AICore binds and Gemini and the on-device features run
 
 **Multi-user** — the box runs users 0, 10 and 11; user 11 is an empty "New User" created during testing,
-and 10 is the hub
+and 10 is the primary user — the account the desktop hub and the daily-use UI run in
 
 - ✅† Switching users, and which user the hub/dream UI ends up in after a reboot — the switch is
   owner-confirmed; the landing is measured on the 19:57 reboot: `uptime -s` reads 19:57:04, `am_switch_user:
@@ -276,13 +277,14 @@ and 10 is the hub
   `c2.android.vp9` path
 - ❌ AV1 in hardware: there is no AV1 hardware decoder on this image; `c2.android.av1` is software
 
-**Memory** — 16 GB in two slots today; the chassis takes 64 GB
+**Memory** — 16 GB in two slots today; 2 × 32 GB is known to work on this hardware
 
 - ☐ 32 GB (2 × 16 GB): the kernel is x86_64 and takes `MemTotal` straight from the modules, so the count should
   follow the sticks — untested, because this box has 2 × 8 GB fitted. What to watch is not the total but zram:
   `mmd.zram.enabled` is true with `mmd.zram.size` at 150%, though no device is configured today
   (`/sys/block/zram0/disksize` reads 0)
-- ☐ 64 GB (2 × 32 GB): above Dell's 32 GB rating for this chassis, proven on the hardware — 2 × 32 GB ran in
+- ☐ 64 GB (2 × 32 GB): above Dell's 32 GB rating for this chassis, and reported on this hardware by the
+  owner — 2 × 32 GB ran in
   this unit, working under CachyOS and Windows 11, before removal, and a 7070 Micro field report on BIOS
   1.35.0 reads 65536 MB with 32768 MB per slot. Untested on gbOS86, and the image cannot even report the slot
   inventory (`/sys/firmware/dmi/tables/DMI` is root-only and there is no `su`), so the check is a boot with
@@ -318,7 +320,7 @@ and 10 is the hub
   1st December 2026: 5260 MHz, 11ac, 1733 Mbps
 - ✅ Ethernet: e1000e (Intel I219-LM, `8086:15bb`) with DHCP on the installed system. The link negotiates
   1000 Mb/s full duplex against this LAN's switch, and it is not merely nominally gigabit: three consecutive
-  300 MiB fetches from this LAN host measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second —
+  300 MB fetches from this LAN host measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second —
   117.6 MB/s, about 940 Mb/s or 94% of line rate — with `rx_errors`, `tx_errors` and `rx_crc_errors` all 0
   and 4 TCP retransmits across 314 MB. `ethtool` shows the controller advertises up to 10 GbE but the switch
   port advertises only 10/100/1000, so the gigabit ceiling is the far end, not the NIC
@@ -362,9 +364,10 @@ and 10 is the hub
   (`AUTHENTICATION_FAILURE` on the first, `ROAM_TIMEOUT` after 15 s on the second), so expect a retry or two
   right after a mode flip
 - ☐ Quick Share with the Pixel
-- ✅ Private DNS: a DoT hostname is set and validated — `UsePrivateDns: true`,
-  `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026; an earlier check
-  validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi, with name resolution intact
+- ✅ Private DNS: a DoT resolver is set and validated — `UsePrivateDns: true`,
+  `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network, 1st December 2026. The setting carries an
+  IP literal, not a hostname; an earlier check validated 1.1.1.1 and 1.0.0.1 on both Ethernet and Wi-Fi,
+  with name resolution intact
 - ⚠ Always-on VPN: a `VpnService` tunnel carried traffic — proved end to end on 1st December 2026 with a
   WireGuard tunnel (a live handshake, byte counts and a Chrome page fetched through it) — but that rig was
   removed afterwards at the owner's request (server unit disabled, `/etc/wireguard` and its keys deleted, the
@@ -375,9 +378,10 @@ and 10 is the hub
 **Remote access** — from another machine on this LAN; the Chrome Remote Desktop limit is a missing
 Android host, not a setting
 
-- ❌ Chrome Remote Desktop as a host: not possible on this image, and nothing on the box blocks it. The
-  Play listing is a Trusted Web Activity (`versionName=TWA 1.5.2`, no native libraries, only Chromium's
-  TWA delegation services), and CRD ships a host for Windows, macOS, Linux and ChromeOS but never for
+- ❌ Chrome Remote Desktop as a host: not possible on this image — the obstacle is a missing Android host,
+  not a setting or a permission. The
+  Play listing is a Trusted Web Activity (TWA; `versionName=TWA 1.5.2`, no native libraries, only
+  Chromium's delegation services), and CRD ships a host for Windows, macOS, Linux and ChromeOS but never for
   Android. The support page on the box offers only the desktop host download, and the one inbound path
   CRD has needs `getDisplayMedia`: read over DevTools on 2nd December 2026, that call on this build
   (Chrome 159) opens a tab picker, so a page can capture one browser tab and never the desktop.
@@ -395,7 +399,10 @@ the fake pack in [2.2](#s2-2)
 - ✅† Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
 - ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2.3](#s2-3))
 - ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2.2](#s2-2))
-- ⚠ Screensaver reaches a dark screen only through a guard on another machine ([section 2.3](#s2-3))
+- ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the
+  box to `AWAKE` (`WAKE_REASON_DREAM_FINISHED`) and holds the display lit for as long as it runs. The only
+  darkening path measured was a timer outside the box, and it is disabled
+  ([section 2.3](#s2-3))
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
@@ -408,7 +415,7 @@ the fake pack in [2.2](#s2-2)
 - ✅† The Debian VM installs, gets network access and shares files with Android — the toggle and the guest
   live in Settings and the VM's own window, which is why neither half can be read over adb
 
-**gbos86 port**
+**gbOS86 port**
 
 - ✅† `/data` and settings survive a reboot when running from the stick. The stick's own install keeps
   `/data` on the medium, which is why the check is per medium: the internal SSD install is a separate line
@@ -421,7 +428,7 @@ the fake pack in [2.2](#s2-2)
   service run, but no OTA source is configured — no `update_engine` config directory, no Omaha URL
   ([section 0](#s0))
 - ☐ Where the ~30 s boot stall comes from, under different boot conditions
-- ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
+- {#adb-root} ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
   own app
 
 **Before daily use**
@@ -444,23 +451,24 @@ the fake pack in [2.2](#s2-2)
   third-party app riding `VpnService` — the path WireGuard already proved here. `/dev/net/tun` and
   `/dev/tun` exist, Conscrypt ships as an apex for TLS 1.3, and Play offers OpenVPN Connect to this device.
 - Attestation-gated clients — FortiClient, AnyConnect with posture, Zscaler and their kin — will install and
-  then refuse to connect: `verifiedbootstate=orange` with SELinux permissive fails Play Integrity's device
-  verdict by construction.
+  then refuse to connect: on this build Play Integrity answers `UNEVALUATED` in every field rather than
+  returning a verdict, because `verifiedbootstate=orange` with SELinux permissive is a device it cannot
+  attest, and those clients read the absence of a verdict as untrusted.
 - One VPN at a time: a second profile displaces the first, whichever type it is.
 
 ```{details} Evidence — the counters behind these ticks
 Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
-otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks a result that did not come
-from a shell alone, of three kinds: results adb cannot produce at all — three mouse gestures, because `input
-tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads as a dead UI: the caption
-drag that snaps, the edge or corner drag that resizes, and the double-click that maximises — plus the
-development-environment toggle and the Debian guest (Settings, and the VM's own window); seven the owner
-reported from using the box — Bluetooth audio, Play Store installs and sync, on-device AI, `/data` persistence
-on the stick, a boot with the monitor on the other video port, 4K YouTube playback, and switching users; and
-five that needed hands or the installer rather than a shell — the keypress wake, the clean shutdown and
-power-on after a power cut, the internal-SSD install and the update path (their numbers come from
-`install.log` on the stick), and the Ethernet cable pulls, where the box-side sampler recorded the result but
-a person unplugged the cable. The counters: `dumpsys display` for the panel mode and density, `cmd
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the eighteen
+results a shell alone could not produce, of three kinds: five adb cannot produce at all — three mouse
+gestures, because `input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads
+as a dead UI: the caption drag that snaps, the edge or corner drag that resizes, and the double-click that
+maximises — plus the development-environment toggle and the Debian guest (Settings, and the VM's own
+window); eight the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
+Store installs and sync, on-device AI, `/data` persistence on the stick, a boot with the monitor on the
+other video port, 4K YouTube playback, and switching users; and five that needed hands or the installer
+rather than a shell — the keypress wake, the clean shutdown and power-on after a power cut, the internal-SSD
+install and the update path (their numbers come from `install.log` on the stick), and the Ethernet cable
+pulls, where the box-side sampler recorded the result but a person unplugged the cable. The counters: `dumpsys display` for the panel mode and density, `cmd
 wifi status`, `cmd wifi list-scan-results` and `iw dev wlan0 link` for the association and the AP's
 SAE-only capabilities,
 `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -554,7 +562,8 @@ adb root                           # adbd cannot run as root in production build
 
 With a KernelSU grant (the kernel reports KernelSU, and `me.weishu.kernelsu` is installed when
 `KSU_MANAGER=1`) the repair for the session is one command, after which the converters move to `stream=1`
-on the next playback. Without a grant the only repair is a reboot, and the next cold boot is silent again.
+on the next playback. Without a grant the only workaround is a reboot — and the next cold boot is silent
+again, because a reboot clears the symptom for that boot, not the cause.
 
 ```
 adb shell 'su -c killall audioserver'
@@ -622,7 +631,8 @@ management, battery-life reporting or a real charge curve.
 
 **What it does here.** The idle path is ordinary Android: after `screen_off_timeout` the box enters
 `Dreaming` and runs the photo screensaver. Suspend itself is s2idle only with Block Sleep enabled — with it
-switched off the firmware advertises S3 and the kernel picks `deep`, which the next paragraph covers.
+switched off the firmware advertises S3 and the kernel picks `deep`, which the Block Sleep paragraph below
+covers.
 
 **Workaround, and USB wake is what makes sleep usable.** On a stock image the display-off suspend powers
 the xHCI ports down a moment after it settles, so a keypress never reaches the kernel and only the chassis
@@ -644,12 +654,16 @@ beside a state machine still saying `Disconnect ACL on suspend=true` means Bluet
 restarted, not that the setting failed. Until that path is reworked, treat Bluetooth as a wake source
 that does not exist.
 
-**The screensaver is a separate problem, and its fix is not on this machine.** With `screensaver_enabled=1`
-the idle timeout enters `Dreaming`, PowerManagerService holds the display for as long as the dream runs,
-and when the photo dream finishes itself the box returns AWAKE (`WAKE_REASON_DREAM_FINISHED`) — photos,
-desktop, photos, panel lit all night, with no wake lock to find. Nothing in the framework darkens the
-panel after a dream. What was used here is a systemd timer on the Linux host that fires `keyevent 223`
-over adb after a dwell; that timer is currently disabled, so the box does not darken itself today.
+**The screensaver starts; the panel going dark is a separate thing, and nothing here does it.** Two
+mechanisms get called "the screensaver" and only the first is in the image. With `screensaver_enabled=1`
+the idle timeout enters `Dreaming` and runs the photo dream — that works: the dream starts on its own,
+PowerManagerService holds the display for as long as the dream runs, and when the photo dream finishes
+itself the box returns `AWAKE` with `WAKE_REASON_DREAM_FINISHED`, so the sequence is photos, desktop,
+photos, panel lit all night, with no wake lock to find. Darkening is the second mechanism, and no
+framework path does it after a dream: the panel stays lit until `screen_off_timeout` or a key. The only
+darkening that was measured here came from outside the box — a systemd timer on the Linux host firing
+`keyevent 223` over adb after a dwell — and that timer is `disabled; preset: enabled`, `inactive (dead)`,
+so the box does not darken itself today.
 
 **Stopgap for an image without the USB arming service** — keep the box out of sleep while on mains, and
 undo both once the service is installed, or the box never sleeps at all:
@@ -665,7 +679,7 @@ not working.
 ```{details} Evidence — suspend entries, in numbers
 On the 29th November stick the boot log holds seven s2idle entries that each exited within 20–40 ms, plus
 one `freezing user space processes aborted ... 805 tasks refusing to freeze`. Those are normal `EBUSY`
-aborts on a desktop with services holding wake locks, not a broken suspend path — collected here so the
+(device or resource busy) aborts on a desktop with services holding wake locks, not a broken suspend path — collected here so the
 numbers stop being mistaken for faults in this chapter.
 ```
 
@@ -693,8 +707,8 @@ snaps, the edge or corner drag that resizes, and the double-click that maximises
 read over adb — including rows that also respond to injected input, which is why the table and the list agree
 on which ones carry a dagger.
 
-The one trap worth repeating: a drag that lands on the wrong window scrolls that window instead of
-snapping the one you meant. Confirm `mCurrentFocus` names the target package before dragging.
+One trap worth knowing: a drag that lands on the wrong window scrolls that window instead of snapping the
+one you meant. Confirm `mCurrentFocus` names the target package before dragging.
 
 ## 4. gbos.cfg reference
 
@@ -719,7 +733,7 @@ proved it. Everything here is edited on the stick and takes effect at the next b
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
 | `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — [section 2.2](#s2-2) |
-| `FAKE_BATTERY_LEVEL` | `90` | seeded capacity; keep it high or the health HAL shuts down | yes |
+| `FAKE_BATTERY_LEVEL` | `90` | seeded capacity; keep it high, or the health HAL's `CriticalBattery` path moves toward a shutdown | yes |
 | `FAKE_BATTERY_STATUS` | `Charging` | seeded status | yes |
 | `FAKE_BATTERY_AC` | `1` | AC supply online | yes |
 | `KSU_MANAGER` | `1` | install the KernelSU manager app on first boot | yes — `me.weishu.kernelsu` present |
@@ -734,23 +748,26 @@ Protect banner, Play Integrity verdicts, and DRM-dependent apps.
 
 - **The box is uncertified.** Play Store's About screen reads "Device is not certified", and registering
   user 10's 16-hex value at Google's uncertified-device page did not change it within twenty minutes,
-  including after force-stopping the Store, GSF and GMS.
+  including after force-stopping the Store, the Google Services Framework (GSF) and Google Mobile Services
+  (GMS).
 - **`android_id` is per user, and only one of them is the right one.** `settings --user N get secure
   android_id` returns a different value for users 0, 10 and 11. Registering the wrong user's ID does
   nothing, and `settings get secure android_id` without `--user` silently answers the current user.
 - **`content query --user N` is not authoritative here.** On this build the flag is ignored, so the same
   key can print user 0's row whichever user you pass. Use `settings --user N get ...` for values.
 - **`android_id` is not the GSF ID.** The registration page wants the row inside `gservices.db`, which is
-  root-only and unreadable from `shell`; on GApps builds GSF stores the SSAID there too, which is why
-  submitting the SSAID was tried — as a hedge, not because it is proven to be the same number.
+  root-only and unreadable from `shell`; on GApps builds GSF stores the SSAID (the per-app Android ID that
+  `android_id` reports) there too, which is why submitting that value was tried — as a hedge, not because it
+  is proven to be the same number.
 - **Do not use the Store's in-app "Fix device issue".** On Store 54.x it only offers a user factory
   reset and no longer prints the GSF ID.
 - **Phone pairing does not complete.** The QR code opens the phone's own pairing toggles and the 7070
   never answers; pairing was retried after the certification attempt with logcat running and still
   stalled. Treat it as unfinished rather than as a bug with a known cause.
 
-Scope, so certification does not read as more than it is: registration would flip the banner and unblock
-ordinary Play installs. It does not make the build CTS-passing or Google-signed, so Play Integrity
+Scope, so certification does not read as more than it is: registration would flip the banner. It would not
+change what the Store installs today, since installs and updates already work uncertified. It would not make
+the build CTS-passing or Google-signed, so Play Integrity
 verdicts — banking apps, some DRM playback — would still fail. Measured on 2nd December 2026 with the
 box uncertified, the API returns `UNEVALUATED` in every field, `appRecognitionVerdict` included, so the
 certification path would have to clear that as well as the banner.
@@ -769,7 +786,7 @@ certification path would have to clear that as well as the banner.
   previous stick.
 - **Keep the previous stick.** It is the only rollback image this machine has.
 - **Nothing that needs root is recoverable from adb.** If a change needs `su`, it needs a stick boot or
-  a KernelSU grant first; see the `adb root` line in [section 1](#s1).
+  a KernelSU grant first; see [the `adb root` row](#adb-root) in the checklist.
 
 ## Appendix A. Device and desktop detail
 
@@ -800,14 +817,32 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
-- **6.28 — 2nd December 2026.** The caption under the photo is the owner's own account of the memory: 64 GB as
-  2 × 32 GB, working under CachyOS and Windows 11 before it was removed. The spec row, the note under the table
-  and the 64 GB check now cite that testimony instead of a bare "ran in this unit", which is what the caption
-  makes public. Counts unchanged.
+- **6.30 — 2nd December 2026.** Review pass, every finding applied, three of them first. The screensaver is now
+  two facts instead of one conflated line: the dream starts and keeps the panel lit, and nothing in the
+  framework darkens it afterwards — the only darkening measured came from a host timer, and that timer is
+  disabled. The † count is eighteen and the evidence note accounts for all of them; HDMI/DP audio was the one
+  missing, and the legend now reads "hands, eyes or the installer" rather than "the owner at the box", which
+  is what the note actually counts. The intro's "sound is silent" is narrowed to the analog speaker, which is
+  what 2.1 measures. Contradictions: registration no longer claims to unblock Play installs that already work;
+  the reboot is a workaround, not a repair; Private DNS carries an IP literal, not a hostname; the health HAL
+  moves toward a shutdown rather than shutting down; Play Integrity returns `UNEVALUATED` rather than failing a
+  device verdict; the Memory header and its 64 GB check stop using "proved"/"proven", which the legend keeps
+  for ✅; and the Works list drops the mouse from the Bluetooth line. Terms and units: GSF, GMS, SSAID, EBUSY
+  and TWA are defined where they first appear, the 0.4 heading is `adb`, the checklist heading is `gbOS86`,
+  and a KernelSU grant has one name. The BIOS date is resolved — `bios_date` reads `09/04/2025` month first,
+  so 4 September 2025, published 15 October 2025 — and the row now says both, with 2666 MHz, 3.0 GHz and
+  300 MB normalised. Structure: the contents list carries Appendix A and the Changelog, and the `adb root` row
+  has its own anchor, which 0.4 and section 6 link to instead of the chapter. The caption's USB-C note is
+  superseded by the memory caption of 6.28; that hardware point now lives in the USB-C check. `33 of 73` —
+  unchanged.
 - **6.29 — 2nd December 2026.** Units normalised to the page's own convention: the caption reads `64 GB … (as
   2 × 32 GB)` rather than `64GiB … (as 2x32)`, and the memory row states the fitted capacity as **16 GB** with
   the kernel's own figure beside it (`MemTotal` 16,071,076 KiB) instead of a lone GiB conversion. 6.28's entry
   was corrected to match the caption it describes. Counts unchanged.
+- **6.28 — 2nd December 2026.** The caption under the photo is the owner's own account of the memory: 64 GB as
+  2 × 32 GB, working under CachyOS and Windows 11 before it was removed. The spec row, the note under the table
+  and the 64 GB check now cite that testimony instead of a bare "ran in this unit", which is what the caption
+  makes public. Counts unchanged.
 - **6.27 — 2nd December 2026.** Memory now records what the chassis takes, not just what is fitted: two DDR4
   SODIMM slots, Dell's 32 GB rating, and 64 GB working in fact — 2 × 32 GB ran in this unit and has been
   removed, with a field report on BIOS 1.35.0 showing 65536 MB in dual channel at 2666. Two ☐ checks added in
@@ -830,7 +865,8 @@ The measurements that do not change a decision, kept out of the prose above.
   so nothing on the image can predict it; the read-back that settles it is one of the idle DP connectors
   turning `connected` with modes. `33 of 70` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 16 → 17.
 - **6.23 — 2nd December 2026.** The photo at the top is replaced with the front three-quarter and rear render
-  supplied by the owner (937 × 1136 native, no resampling). The caption stands; the alternative text now
+  supplied by the owner (937 × 1136 native, no resampling). The caption at that point was the note about this
+  unit's extra USB-C port, and this entry left it alone; the alternative text now
   describes this image — front power button, audio jacks, one USB-C and one USB-A, and at the rear the
   optional port bay, Ethernet, four USB-A and two DisplayPorts. Counts unchanged.
 - **6.22 — 2nd December 2026.** The photo is the native 908 px render rather than a 1440 px upscale, and the
