@@ -2,19 +2,33 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.19** · 2nd December 2026
+**Document version: 6.20** · 2nd December 2026
 
 ![The machine this page is about: OptiPlex 7070 Micro, front and rear. The two DisplayPort outputs on the rear panel are what the monitor — and with it the monitor's audio — arrives on.](assets/7070-front-rear.jpg)
 
-- Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
-- CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
-  The adapter's own rating has not been recorded here; a 65 W Micro typically ships with a 90 W brick, and no
-  source is cited for that figure
-- Identification: DMI `product_name=OptiPlex 7070`, board part `0Y3R3K` (the 7070 MFF board). The kernel
-  loads `dell_wmi_aio` and registers a `Dell AIO WMI hotkeys` device on this machine even though it has
-  no built-in panel, and SMBIOS type 3 says desktop — none of those identify the chassis; the board part
-  number does
-- Display: 3840×2160 at 60 Hz on DP-2 (BenQ EW3270U); there is no built-in panel
+### The machine, as the firmware and the OS report it
+
+| Item | Value |
+|---|---|
+| System | Dell OptiPlex 7070 Micro (MFF, 1 litre) — `sys_vendor=Dell Inc.`, `product_name=OptiPlex 7070`, `product_family=OptiPlex`, chassis type 3 (desktop) |
+| Board | Dell `0Y3R3K`, the 7070 MFF board |
+| BIOS | Dell **1.35.0**, dated 04/09/2025 (`/sys/class/dmi/id/bios_version`, `bios_date`) |
+| CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.00 GHz |
+| Memory | 15.3 GiB usable (`MemTotal`); sold as 16 GB |
+| Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors |
+| Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
+| Ethernet | Intel I219-LM, `8086:15bb`, driver `e1000e` |
+| Audio | Intel HDA `8086:a348` with the Realtek ALC3234 codec, driver `snd_hda_intel` |
+| Display | BenQ EW3270U, 3840×2160 at 60 Hz on DP-2; there is no built-in panel |
+| Power | PL1 65 W / PL2 100 W as RAPL reports them; the brick's own rating is not recorded, and a 65 W Micro typically ships with a 90 W unit — no source is cited for that |
+| Sleep | `s2idle`, and only with Block Sleep enabled — [section 2.3](#s2-3) |
+
+Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/proc/meminfo`, `/sys/block/*`,
+`/sys/bus/pci/devices/*`) except where the row says otherwise.
+
+- Identification: the kernel loads `dell_wmi_aio` and registers a `Dell AIO WMI hotkeys` device on this
+  machine even though it has no built-in panel, and SMBIOS type 3 says desktop — none of those identify the
+  chassis; the board part number does
 - Image: gbOS86 — a third-party, patched, hardware-detecting build of Google's Googlebook OS — Android 17,
   build CL3B.260622.276.R5
 - Kernel: 6.18.21-gbos-whl #64, Realtek ALC3234 on HDA Intel PCH
@@ -743,6 +757,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.20 — 2nd December 2026.** The machine's specification and its BIOS version now sit together in one
+  table at the top of the page, replacing four prose bullets: system and board identifiers, **BIOS 1.35.0
+  dated 04/09/2025**, i7-9700, 15.3 GiB usable, the 256 GB SanDisk SSD with its sector count, the Intel
+  UHD 630 / I219-LM / HDA-a348 devices with their drivers, the monitor, power limits and the sleep state.
+  Every row was read off this box today; the only carried-over claim is the brick rating, marked as such.
+  Counts unchanged.
 - **6.19 — 2nd December 2026.** The page now opens with a picture of the machine: an OptiPlex 7070 Micro
   from front and rear, with the two DisplayPort outputs the monitor — and its audio — arrives on.
   `tools/md2html.py` gained exactly one block rule for it, so a line that is only `![caption](path)`
