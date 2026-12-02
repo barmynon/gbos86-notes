@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.33** · 2nd December 2026
+**Document version: 6.34** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -214,7 +214,22 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   owner-confirmed; the landing is measured on the 19:57 reboot: `uptime -s` reads 19:57:04, `am_switch_user:
   10` lands at 19:57:30 (26 s into the boot), and `am get-current-user` reads 10. User 11 is still the empty
   "New User" left by testing, so it is the next subject rather than a working account
-- ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in every user
+- ☐ Wi-Fi, Bluetooth pairings and audio routing behave the same in every user: all three are device-level
+  singletons, and a switch to user 11 and back on 2nd December 2026 left every one of them unchanged. Wi-Fi
+  is one client-mode manager for the whole box — under user 11 `cmd wifi status` read the same SSID "UF" on
+  the same BSSID, the same `the LAN address (withheld)` and `Supplicant state: COMPLETED`, and `cmd wifi list-networks`
+  listed the same saved network in both users. The status line differs in one field only: user 10 reported
+  `Security type: 2` (wpa2-psk) and user 11 `Security type: 4` (wpa3-sae), the two entries of this
+  transition-mode AP, so which saved entry a user holds is per-user while the association underneath is
+  shared. Bluetooth pairing is device-wide: `State: ON` and `Bonded devices: 2` under both users, the
+  pairing database sitting outside the per-user store. Audio is one `AudioService` (pid 2516) over one
+  `audioserver`, and its `STREAM_MUSIC` block read identically under both — `Current: 2 (speaker): 8,
+  80 (bt_a2dp): 11, 400 (hdmi): 15, 40000000 (default): 5` with `Devices: hdmi(400)`. What is not measured
+  is an app in user 11 using any of them, so the top of the stack is untested even though there is no
+  per-user variant of the path beneath it. The K780's ACL dropped at the switch and had not returned when
+  the box was left unattended, which is not attributable either way: the keyboard drops its own link when
+  idle, and its log earlier the same day shows a `reason:22` disconnect followed by a reconnection four
+  seconds later
 - ⚠ Alerts from the background user stay in their own user, at the platform level. A notification posted into user 0
   (`cmd notification post -u 0`) is held in user 0's records — `cmd notification list` prints the user id
   as each key's first field, 2 keys for user 0 against 13 for user 10 — and the launcher's listener and
@@ -831,6 +846,13 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.34 — 2nd December 2026.** The multi-user line on Wi-Fi, Bluetooth and audio routing carries its
+  measurement instead of the bare ☐. The box was switched to user 11 and back, and all three read the same
+  in both users: one association on the same BSSID and address with the saved network visible to each,
+  `Bonded devices: 2` under both, and one `AudioService` whose `STREAM_MUSIC` block is identical index for
+  index and still routed to `hdmi(400)`. It stays ☐ for the one part that was not measured — an app in
+  user 11 using them — and it records that the K780's ACL dropped at the switch without attributing it.
+  Tally unchanged: `35 of 73`, ☐ 18.
 - **6.33 — 2nd December 2026.** The Keyboard Shortcuts Helper, right-click menus and hover states are ✅ on the
   owner's report, not ☐ — the helper opens, a right-click raises the context menu and hover repaints, and none
   of that is reachable through `input`, which injects the touchscreen source. It takes the seventh place in the
