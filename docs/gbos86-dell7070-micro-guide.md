@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.25** · 2nd December 2026
+**Document version: 6.26** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
@@ -35,6 +35,14 @@ Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/p
 - Kernel: 6.18.21-gbos-whl #64, Realtek ALC3234 on HDA Intel PCH
 - Disk: virtual A/B (`boot_a`/`boot_b`, `super`, `vbmeta_a`/`vbmeta_b`), currently booted on slot `_a`,
   verified boot state orange
+- Storage, both bays: the M.2 2280 slot and the 2.5-inch bay can be populated together — Dell's
+  storage-combinations table lists `M.2 + 2.5-inch HDD/SSD` — and the 512 GB drive this unit shipped with is
+  not currently fitted, so one disk is present. Nothing in the boot path depends on which disk answers:
+  `gbos-stage0` waits for `LABEL=GBOSSYS`, not for a device name, and the kernel carries `nvme` built in
+  (`/sys/module/nvme` present with no module entry in `/proc/modules`) beside four AHCI ports of which one
+  is in use (`ata1`, `ata2`–`ata4` dummy). Whether Android surfaces a **second** physical disk as storage is
+  the open question — its volumes today are `private`, `emulated;0` and `emulated;10` — and that second disk
+  is where a Linux install would sit, which is the reason to care
 - Evidence: the installed system, boots 1–10 captured, plus three boots of the 29th November stick; the
   audio counters below come from boot 8, the only boot with before/after captures
 - Scope: one machine, one image; not a survey of gbOS86 or of Dell hardware
@@ -154,7 +162,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**33 of 70 checks pass — 47%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
+**33 of 71 checks pass — 46%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † tested by the owner at the box, not over adb
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -273,6 +281,11 @@ and 10 is the hub
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
+- ☐ Second internal disk, and dual boot: both bays work together, so with the M.2 2280 slot and the 2.5-inch
+  bay populated, does gbOS86 enumerate the second drive and expose it as storage? The boot does not care
+  which disk answers — `gbos-stage0` finds `LABEL=GBOSSYS` — and `nvme` is built into this kernel beside four
+  AHCI ports, so the enumeration is plausible but untested: the 512 GB drive shipped with this unit is not
+  fitted. A Linux install on that disk is the intended use (the spec table at the top of this page)
 - ✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse
 - ✅ Media keys: the K780's own input node reports the printed set — `KEY_MUTE`, `KEY_VOLUMEUP`/`DOWN`,
   `KEY_PLAYPAUSE`, `KEY_NEXTSONG`/`PREVIOUSSONG`, `KEY_HOMEPAGE`, `KEY_SEARCH`, `KEY_BACK`, `KEY_MENU` — and
@@ -768,6 +781,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.26 — 2nd December 2026.** The two bays are now recorded: the M.2 2280 slot and the 2.5-inch bay can both
+  be populated (Dell's storage-combinations table), this unit runs one disk, and the 512 GB drive it shipped
+  with is not fitted. A new ☐ check covers what that leaves unknown — whether Android surfaces a second
+  physical disk at all — with the reason it is plausible: root discovery is by label (`GBOSSYS`) and `nvme` is
+  built into the kernel beside four AHCI ports. The intended use is a Linux install on the second disk.
+  `33 of 71` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 17 → 18.
 - **6.25 — 2nd December 2026.** The spec table now records the storage slot: one full-size M.2 2280,
   PCIe 3.0 ×4 NVMe or SATA, to 2 TB, taken from Dell's storage table rather than from a read-out. The kernel
   cannot see the slot — the fitted SanDisk presents as a single SATA disk on `ata1` at 6.0 Gbps, and an M.2
