@@ -2,9 +2,9 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.27** · 2nd December 2026
+**Document version: 6.28** · 2nd December 2026
 
-![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
+![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64GiB DDR4 running in this machine previously (as 2x32) and it worked perfectly with CachyOS and Windows 11.")
 
 ### The machine, as the firmware and the OS report it
 
@@ -14,7 +14,7 @@ Install, the fixes that needed code, and the full test record
 | Board | Dell `0Y3R3K`, the 7070 MFF board |
 | BIOS | Dell **1.35.0**, dated 04/09/2025 (`/sys/class/dmi/id/bios_version`, `bios_date`) |
 | CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.00 GHz |
-| Memory | 15.3 GiB usable (`MemTotal`) from 2 × 8 GB in **two DDR4 SODIMM slots**. Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB and it has since been removed, and a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per slot, dual channel, at 2666 |
+| Memory | 15.3 GiB usable (`MemTotal`) from 2 × 8 GB in **two DDR4 SODIMM slots**. Dell's table rates this chassis at 32 GB (2 × 16, 16 GB per slot), but **64 GB (2 × 32) works**: this unit ran 2 × 32 GB, stable under both CachyOS and Windows 11, and it has since been removed; a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per slot, dual channel, at 2666 |
 | Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors |
 | M.2 slot | One full-size **2280** slot — PCIe 3.0 ×4 NVMe or SATA AHCI, up to 2 TB. From Dell's storage table, not a read-out: the kernel sees one SATA disk on `ata1` at 6.0 Gbps (`SanDisk SD9TB8W-256G-1006`) and cannot tell whether it sits in this slot or the 2.5-inch bay |
 | Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
@@ -37,7 +37,8 @@ Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/p
   verified boot state orange
 - Memory above Dell's rating: the chassis is not capped at the 32 GB its specification table gives — 2 × 32 GB
   DDR4 runs in a 7070 Micro on this BIOS (a field report on 1.35.0 reads `65536 MB`, 32768 MB per slot, dual
-  channel, 2666 MHz), and this unit has run 64 GB, now removed. The OS cannot confirm the slot inventory
+  channel, 2666 MHz), and this unit has run 64 GB — under CachyOS and Windows 11, both stable — since removed.
+  The OS cannot confirm the slot inventory
   here: `/sys/firmware/dmi/tables/DMI` is `0400 root`, the image ships no `su`, and there is no
   `/sys/firmware/dmi/entries`, so the SMBIOS memory array is unreadable from the shell and `MemTotal` is the
   only memory figure it yields
@@ -282,10 +283,10 @@ and 10 is the hub
   `mmd.zram.enabled` is true with `mmd.zram.size` at 150%, though no device is configured today
   (`/sys/block/zram0/disksize` reads 0)
 - ☐ 64 GB (2 × 32 GB): above Dell's 32 GB rating for this chassis, proven on the hardware — 2 × 32 GB ran in
-  this unit before removal, and a 7070 Micro field report on BIOS 1.35.0 reads 65536 MB with 32768 MB per
-  slot. Untested on gbOS86, and the image cannot even report the slot inventory
-  (`/sys/firmware/dmi/tables/DMI` is root-only and there is no `su`), so the check is a boot with the sticks
-  fitted, then `MemTotal` read against `dumpsys meminfo`
+  this unit, working under CachyOS and Windows 11, before removal, and a 7070 Micro field report on BIOS
+  1.35.0 reads 65536 MB with 32768 MB per slot. Untested on gbOS86, and the image cannot even report the slot
+  inventory (`/sys/firmware/dmi/tables/DMI` is root-only and there is no `su`), so the check is a boot with
+  the sticks fitted, then `MemTotal` read against `dumpsys meminfo`
 
 **Peripherals**
 
@@ -799,6 +800,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.28 — 2nd December 2026.** The caption under the photo is the owner's own account of the memory: 64 GiB as
+  2 × 32 GB, working under CachyOS and Windows 11 before it was removed. The spec row, the note under the table
+  and the 64 GB check now cite that testimony instead of a bare "ran in this unit", which is what the caption
+  makes public. Counts unchanged.
 - **6.27 — 2nd December 2026.** Memory now records what the chassis takes, not just what is fitted: two DDR4
   SODIMM slots, Dell's 32 GB rating, and 64 GB working in fact — 2 × 32 GB ran in this unit and has been
   removed, with a field report on BIOS 1.35.0 showing 65536 MB in dual channel at 2666. Two ☐ checks added in
