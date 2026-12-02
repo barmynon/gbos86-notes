@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.31** · 2nd December 2026
+**Document version: 6.32** · 2nd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -60,7 +60,8 @@ Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/p
 
 What works, what is broken, and what nobody has looked at:
 
-- **Works**: the desktop at 4K/60 with snapping windows, Play Store installs and Google account sync,
+- **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
+  and Google account sync,
   on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking from sleep
   with a keypress, clean shutdown, reboot and power-on after a power cut, and the Linux terminal's
   Debian VM with network access and file sharing, and remote desktop over VNC from another
@@ -170,7 +171,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**33 of 73 checks pass — 45%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**34 of 73 checks pass — 47%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -238,7 +239,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
 - ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
   not `am start`: a second `am start` reuses the top-most instance ([section 3](#s3))
-- ☐ Drag and drop of text and files between windows
+- ✅† Drag and drop of text and files between windows — owner-confirmed at the box: a drag from one freeform
+  window lands in another, which is the one affordance `input` cannot reproduce because it injects the
+  touchscreen source ([section 3](#s3))
 - ✅† Desktop Chrome: sync, extensions and downloads work — checked in Chrome's own UI on the box, since
   the profile is outside adb's reach: the account is signed in and syncing, an installed extension runs, and
   a finished download opens
@@ -461,12 +464,12 @@ the fake pack in [2.2](#s2-2)
 
 ```{details} Evidence — the counters behind these ticks
 Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
-otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the twenty
-results a shell alone could not produce, of three kinds: five adb cannot produce at all — three mouse
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the twenty-one
+results a shell alone could not produce, of three kinds: six adb cannot produce at all — four mouse
 gestures, because `input tap` and `input swipe` carry the touchscreen source, so a pointer affordance reads
-as a dead UI: the caption drag that snaps, the edge or corner drag that resizes, and the double-click that
-maximises — plus the development-environment toggle and the Debian guest (Settings, and the VM's own
-window); nine the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
+as a dead UI: the caption drag that snaps, the edge or corner drag that resizes, the double-click that
+maximises, and the drag that carries text from one window into another — plus the development-environment
+toggle and the Debian guest (Settings, and the VM's own window); nine the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
 Store installs and sync, on-device AI, `/data` persistence on the stick, a boot with the monitor on the
 other video port, 4K YouTube playback, switching users, and Chrome's sync, extensions and downloads; and six
 that needed hands or the installer rather than a shell — the keypress wake, the clean shutdown and power-on
@@ -704,10 +707,12 @@ table is the whole of what was measured.
 | Task switcher | yes | `input keyevent 187` gives one desk card with per-window close buttons, not phone recents |
 | Meta+arrow snap | no | an injected `META_LEFT`+`DPAD_LEFT` on the focused maximised window changed nothing |
 | Resize by dragging a corner | yes | with a real mouse; injected touch does nothing, `am task resize` works |
+| Drag text or files between windows | yes | owner-confirmed at the box on 2nd December 2026; no adb path, since the drag carries a pointer source |
 | Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
 
 The rows behind the ✅† marks in the list above are these, and they are the owner's: the caption drag that
-snaps, the edge or corner drag that resizes, and the double-click that maximises. Everything else here was
+snaps, the edge or corner drag that resizes, the double-click that maximises, and the drag that carries text
+or a file from one window into another. Everything else here was
 read over adb — including rows that also respond to injected input, which is why the table and the list agree
 on which ones carry a dagger.
 
@@ -821,6 +826,11 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.32 — 2nd December 2026.** Drag and drop between windows is ✅ on the owner's report, not ☐: text and files
+  move from one freeform window into another. It carries a dagger because `input` injects the touchscreen
+  source and cannot produce a pointer drag, which makes it the fourth such gesture — twenty-one daggers now,
+  with the evidence note reading six in that group. The window table in section 3 gained the row, the
+  paragraph under it names the drag, and the Works summary carries it. `34 of 73` — ✅ 33 → 34, ☐ 20 → 19.
 - **6.31 — 2nd December 2026.** The last three findings of the 6.30 review. Desktop Chrome now says how it was
   checked and carries a dagger — the profile is outside adb's reach, so the sync state, an installed extension
   and a finished download were read in Chrome's own UI — and the VNC line carries one too, because the only
