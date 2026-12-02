@@ -2,9 +2,9 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.22** · 2nd December 2026
+**Document version: 6.23** · 2nd December 2026
 
-![OptiPlex 7070 Micro, front and rear views on a white background, showing the front USB ports, the rear panel with two DisplayPort outputs, and a blank port expansion slot.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
+![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "My 7070 has an extra USB-C port where the port expansion slot is shown above.")
 
 ### The machine, as the firmware and the OS report it
 
@@ -757,6 +757,10 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.23 — 2nd December 2026.** The photo at the top is replaced with the front three-quarter and rear render
+  supplied by the owner (937 × 1136 native, no resampling). The caption stands; the alternative text now
+  describes this image — front power button, audio jacks, one USB-C and one USB-A, and at the rear the
+  optional port bay, Ethernet, four USB-A and two DisplayPorts. Counts unchanged.
 - **6.22 — 2nd December 2026.** The photo is the native 908 px render rather than a 1440 px upscale, and the
   figure is capped at 600 px rather than 720: on a 2× display that is a 1.3× upscale instead of 1.6×, the
   closest to pixel-parity this source allows (exact parity is 454 px). Counts unchanged.
