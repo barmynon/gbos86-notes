@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.11** · 2nd December 2026
+**Document version: 6.12** · 2nd December 2026
 
 - Machine: Dell OptiPlex 7070 Micro (MFF, 1 litre), BIOS 1.35.0, Core i7-9700 (8 cores, 8 threads), 16 GB
 - CPU power: PL1 (long_term) 65 W, PL2 (short_term) 100 W, as the firmware reports them through RAPL.
@@ -33,13 +33,14 @@ What works, what is broken, and what nobody has looked at:
   Debian VM with network access and file sharing.
 - **Broken**: sound is silent on every cold boot and this image carries no automatic fix; Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
-  L3, so HD streaming is capped at SD; NTFS sticks cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
+  L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all three verdicts; NTFS sticks
+  cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`.
 - **Partial**: speaker, HDMI and Bluetooth audio work, but only after the audio HAL has been restarted,
   and that restart needs root. The screensaver only darkens the panel through a guard running on another
   machine. Both are laptop assumptions this desktop breaks — section 2.
 - **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
-  controller, Play Integrity, phone pairing, and wall power.
+  controller, phone pairing, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it
   until SELinux is enforcing and Google's certification check passes.
 
@@ -140,7 +141,12 @@ adb connect <ip>:<connect port>
 - ❌ Play Protect shows certified: still "Device is not certified" after registering user 10's 16-hex
   value ([section 5](#s5))
 - ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
-- ☐ Play Integrity level, checked with an app: basic / device / strong
+- ❌ Play Integrity level, checked with an app: there is no level at all. Play Integrity API Checker 2.2,
+  installed from Play on user 10, draws a red cross against all three and its raw response is `UNEVALUATED`
+  in every field — `appRecognitionVerdict`, `recentDeviceActivity.deviceActivityLevel`,
+  `appLicensingVerdict`, `playProtectVerdict` — with `deviceAttributes` empty. The device side of that,
+  read the same session: `ro.boot.verifiedbootstate=orange`, `ro.boot.flash.locked=0`, `ro.build.type=user`,
+  `ro.debuggable=0`, SELinux `Permissive`. Read 2nd December 2026
 - ❌ Widevine HD: the HAL answers with a software CDM — `dumpsys android.hardware.drm.IDrmFactory/widevine`
   reports `default_security_level: L3`, `soc_model: Software`, `tee_os: none`, `form_factor: L3`,
   `fused: false`. L3 is the whole of it, so Netflix and the other HD-gated services cap at SD; the secure
@@ -597,7 +603,9 @@ Protect banner, Play Integrity verdicts, and DRM-dependent apps.
 
 Scope, so certification does not read as more than it is: registration would flip the banner and unblock
 ordinary Play installs. It does not make the build CTS-passing or Google-signed, so Play Integrity
-verdicts — banking apps, some DRM playback — would still fail.
+verdicts — banking apps, some DRM playback — would still fail. Measured on 2nd December 2026 with the
+box uncertified, the API returns `UNEVALUATED` in every field, `appRecognitionVerdict` included, so the
+certification path would have to clear that as well as the banner.
 
 ## 6. Recovery
 
@@ -643,6 +651,12 @@ The measurements that do not change a decision, kept out of the prose above.
 
 ## Changelog
 
+- **6.12 — 2nd December 2026.** Play Integrity is ❌, checked rather than assumed: Play Integrity API Checker
+  2.2 from Play on user 10 shows three red crosses, and the raw response is `UNEVALUATED` for
+  `appRecognitionVerdict`, `deviceActivityLevel`, `appLicensingVerdict` and `playProtectVerdict`, against
+  `verifiedbootstate=orange`, unlocked boot, `user` build and permissive SELinux. Removed from the intro's
+  not-tested list and added to broken; section 5 now says the certification path has to clear this too.
+  `33 of 67` — the pass count did not move, the denominator did not either.
 - **6.11 — 2nd December 2026.** Media keys are ✅, from two adb reads rather than a keypress: the K780's input
   node carries the printed set (`getevent -pl`), and injected `KEY_VOLUME_DOWN`/`UP` moved `STREAM_MUSIC`
   5 → 4 → 5. The line also names what the capability list advertises without a legend on this keyboard —
@@ -652,10 +666,6 @@ The measurements that do not change a decision, kept out of the prose above.
   trust: the box rebooted at 19:57:04 and `am_switch_user: 10` lands 26 s later, so the hub/dream UI comes up
   in user 10 after every boot (`uptime -s`, the `ssm_user_switching [0,10]` pair, `am get-current-user`).
   Changelog trimmed back to three versions again, 6.7 and older deferred to git. `32 of 67`.
-- **6.9 — 1st December 2026.** 4K YouTube playback is ✅†, which closes the pair the VP9 line opened: hardware
-  decode is registered, and the owner has now watched 4K with the CPU load checked, at the box. The figure he
-  read is not recorded here; the decoder behind the tick is named instead. Evidence note counts ten owner
-  results. `31 of 67`.
 Earlier versions — 6.7 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).
