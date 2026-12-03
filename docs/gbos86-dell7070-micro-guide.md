@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.37** · 3rd December 2026
+**Document version: 6.38** · 3rd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -78,8 +78,7 @@ What works, what is broken, and what nobody has looked at:
   restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2; HDMI/DP
   audio to the monitor does not need it, and Bluetooth audio never did. Background-user alerts are
   measured in the framework's own counters, not heard.
-- **Not tested**: a second monitor, a webcam, printing, USB sticks (FAT32 and exFAT), a game
-  controller, and wall power.
+- **Not tested**: a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
   Store's banner and no more, and banking apps read the verdict, not the banner ([section 5](#s5)).
@@ -173,7 +172,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**37 of 73 checks pass — 51%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -269,21 +268,29 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
-- ☐ Second monitor: hotplug, mixed scaling, moving windows between screens
+- ✅ Second monitor: hotplug, measured on a 3840×2400 USB-C touch panel on 3rd December 2026. The panel
+  takes the desktop over — DisplayManager flips the built-in display to OFF 27 ms after the panel reports
+  ON, and the one logical display is re-homed onto it, touch digitizer included. Its app space comes up as
+  4117×2400, a synthesised anisotropy-corrected mode that stretches the image about 7% wide over the
+  panel's 3840×2400. What it is not is a second screen: the next line
+- ❌ Two displays at once — mirror or extend, and with them mixed scaling and moving windows between
+  screens: the image keeps exactly one logical display whatever the cable does, so a monitor replaces the
+  built-in rather than joining it. The only documented switch,
+  `force_desktop_mode_on_external_displays=1`, hung the box at the next hotplug (no display, no network,
+  caps lock dead, and no reset in `persist.sys.boot.reason.history`), so it is not a workaround either
 - ✅† Booting with the monitor on a different port works: the box comes up on the other connector too,
   owner-confirmed at the box on 1st December 2026. Its DRM inventory is `card0-DP-1/-2/-3` and
   `card0-HDMI-A-1/-2/-3`, and only the port in use reads `connected` — today DP-2 at 3840×2160, 60 Hz,
   density 320
-- ☐ Video over USB-C (DP Alt Mode) on the optional rear port: a screen on the Type-C port of the optional
-  bay. Dell's table lists that bay as `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`, and this unit carries
-  the Type-C version (the front USB-C is listed as USB only, USB 3.1 Gen 2 with PowerShare). The OS side is
-  already wired and idle: i915 exposes `DP-1`, `DP-2` and `DP-3` beside `HDMI-A-1/-2/-3` — `card1-*` on this
-  boot, `card0-*` on the boot quoted above — with `DP-2`
-  connected at 3840×2160 and `DP-1` and `DP-3` both `disconnected` with no modes. Nothing on the image reports
-  the port itself — `/sys/class/typec/` is empty and `dmesg` carries no `tcpm` or typec driver, only the
-  firmware's `TbtTypeC` SSDT (an ACPI table) — so alt-mode negotiation is below Android's view and cannot be predicted from
-  here: the pass criterion is that one of those idle DP connectors flips to `connected` with modes while the
-  cable is in, and a USB-C→DP adapter proves the path if no native USB-C display is to hand
+- ✅ Video over USB-C (DP Alt Mode) on the optional rear port: proved on 3rd December 2026 with a native
+  USB-C panel, against the criterion this line already carried. `card1-DP-3` flipped from `disconnected`
+  to `connected` with modes the moment the cable went in — `3840x2400` and `3840x2160` on offer, EDID
+  `HG560T34` — while `DP-2` stayed `connected` on the built-in. Dell's table lists that bay as
+  `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`, and this unit carries the Type-C version (the front
+  USB-C is USB only, 3.1 Gen 2 with PowerShare). As expected, alt-mode negotiation stays below Android's
+  view: `/sys/class/typec/` is empty and `dmesg` carries no `tcpm` or typec driver, only the firmware's
+  `TbtTypeC` SSDT (an ACPI table), so the verdict rests on the connector and the EDID, not on anything the
+  OS says about the port itself
 - ✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc
   and hevc, with secure variants for all three
 - ✅† 4K playback on YouTube holds up, with the CPU load checked while it ran as this line requires —
@@ -922,6 +929,15 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.38 — 3rd December 2026.** A second display, measured on the USB-C bay. `Video over USB-C (DP Alt
+  Mode)` goes ☐ → ✅ on the criterion that line already set: a native USB-C panel flipped `card1-DP-3`
+  from `disconnected` to `connected` with modes and EDID `HG560T34` on plug-in. `Second monitor` splits in
+  two: hotplug is ✅ — the panel takes the desktop over and DisplayManager turns the built-in display off
+  27 ms later, app space 4117×2400 over a 3840×2400 panel — and the new `Two displays at once` line is ❌,
+  because the image keeps one logical display, so there is no mirror, no extension, no mixed scaling and no
+  moving windows between screens; `force_desktop_mode_on_external_displays=1`, the only documented switch,
+  hung the box at the next hotplug with no reset recorded. Tally `37 of 73` → `39 of 74`, and the
+  Not-tested list drops its second monitor.
 - **6.37 — 3rd December 2026.** WireGuard re-run; the verdict moved, not just the wording. The always-on
   row goes ⚠ → ✅. The rig was rebuilt on this box as a split tunnel and `always_on_vpn_app` is enforced,
   measured twice: `Bringing tunnel dell7070-wg UP` 37 s after one boot and 11 s after the switch to the
