@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.39** · 3rd December 2026
+**Document version: 6.40** · 3rd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -74,10 +74,11 @@ What works, what is broken, and what nobody has looked at:
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
   host at all; and phone pairing never completes.
-- **Partial**, two separate things. Analog speaker output works only after the audio HAL has been
+- **Partial**, three separate things. Analog speaker output works only after the audio HAL has been
   restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2; HDMI/DP
   audio to the monitor does not need it, and Bluetooth audio never did. Background-user alerts are
-  measured in the framework's own counters, not heard.
+  measured in the framework's own counters, not heard. A second display works, but its attach and detach
+  path hung the box twice in one afternoon — section 1, Display and graphics.
 - **Not tested**: a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
@@ -172,7 +173,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**38 of 74 checks pass — 51%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -268,14 +269,18 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
-- ✅ Second monitor: hotplug, measured on a 3840×2400 USB-C touch panel on 3rd December 2026. With the
-  panel attached at cold boot the built-in display is the one that comes up, and the hand-over happens
-  later, once the session is running; plugged in afterwards the panel takes the desktop over —
-  DisplayManager flips the built-in display to OFF 27 ms after the panel reports ON, and the one logical
-  display is re-homed onto it, touch digitizer included. During that boot the owner saw the two panels
-  mirror briefly before the built-in went dark. The panel's app space comes up as 4117×2400, a synthesised
-  anisotropy-corrected mode that stretches the image about 7% wide over its 3840×2400. What it is not is a
-  second screen: the next line
+- ⚠ Second monitor: it works, and its attach/detach path can wedge the box. Measured on a 3840×2400
+  USB-C touch panel on 3rd December 2026: with the panel attached at cold boot the built-in display is the
+  one that comes up and the hand-over happens later, once the session is running; plugged in afterwards the
+  panel takes the desktop over — DisplayManager flips the built-in display to OFF 27 ms after the panel
+  reports ON, and the one logical display is re-homed onto it, touch digitizer included, with the two
+  panels mirroring briefly during that boot before the built-in went dark. The panel's app space comes up as
+  4117×2400, a synthesised anisotropy-corrected mode that stretches the image about 7% wide over its
+  3840×2400. Against that, two of the four display transitions that afternoon ended in a hang — attaching
+  with `force_desktop_mode_on_external_displays=1` set, and detaching with it at 0 — each leaving no
+  display, no network on either address and a dead keyboard, with nothing in
+  `persist.sys.boot.reason.history` until the power button, so a hang and not a reset. Recovery is the
+  panel out, ~10 s on power, then boot. What it is not is a second screen: the next line
 - ❌ Two displays at once — mirror or extend, and with them mixed scaling and moving windows between
   screens: the box drives one output at a time. With both cables in, `card1-DP-2` and `card1-DP-3` both
   read `connected`, but only the active one is `enabled` with `dpms=On`; the other reads
@@ -936,6 +941,14 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.40 — 3rd December 2026.** `Second monitor` goes ✅ → ⚠, on the owner's own standard that ⚠ means works
+  only with a caveat. The caveat is the attach/detach path: two of the four display transitions that
+  afternoon hung the box — attaching with `force_desktop_mode_on_external_displays=1` set and detaching
+  with it at 0 — each with no display, no network on either address and a dead keyboard, and no history
+  entry until the power button, so a hang rather than a reset. The row keeps every measurement it had (one
+  logical display, the 27 ms hand-over, the brief mirror, the 4117×2400 anisotropy mode) and names the
+  recovery. The summary's Partial paragraph goes from two subjects to three to match. Tally `39 of 74` →
+  `38 of 74`, ✅ 39 → 38 and ⚠ 3 → 4.
 - **6.39 — 3rd December 2026.** Second display, mechanism corrected after a cold boot with the panel
   attached. `Second monitor` now records the ordering — the built-in comes up first, the hand-over happens
   once the session runs, and the owner saw the two mirror briefly before the built-in went dark.
