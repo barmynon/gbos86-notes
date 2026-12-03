@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.38** · 3rd December 2026
+**Document version: 6.39** · 3rd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -268,16 +268,23 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
-- ✅ Second monitor: hotplug, measured on a 3840×2400 USB-C touch panel on 3rd December 2026. The panel
-  takes the desktop over — DisplayManager flips the built-in display to OFF 27 ms after the panel reports
-  ON, and the one logical display is re-homed onto it, touch digitizer included. Its app space comes up as
-  4117×2400, a synthesised anisotropy-corrected mode that stretches the image about 7% wide over the
-  panel's 3840×2400. What it is not is a second screen: the next line
+- ✅ Second monitor: hotplug, measured on a 3840×2400 USB-C touch panel on 3rd December 2026. With the
+  panel attached at cold boot the built-in display is the one that comes up, and the hand-over happens
+  later, once the session is running; plugged in afterwards the panel takes the desktop over —
+  DisplayManager flips the built-in display to OFF 27 ms after the panel reports ON, and the one logical
+  display is re-homed onto it, touch digitizer included. During that boot the owner saw the two panels
+  mirror briefly before the built-in went dark. The panel's app space comes up as 4117×2400, a synthesised
+  anisotropy-corrected mode that stretches the image about 7% wide over its 3840×2400. What it is not is a
+  second screen: the next line
 - ❌ Two displays at once — mirror or extend, and with them mixed scaling and moving windows between
-  screens: the image keeps exactly one logical display whatever the cable does, so a monitor replaces the
-  built-in rather than joining it. The only documented switch,
+  screens: the box drives one output at a time. With both cables in, `card1-DP-2` and `card1-DP-3` both
+  read `connected`, but only the active one is `enabled` with `dpms=On`; the other reads
+  `enabled=disabled`, `dpms=Off`. So a dark monitor is an output the box stopped driving, not a monitor
+  saving power, and exactly one logical display exists throughout. Nothing exposes a choice: Settings →
+  Display offers no mirror or extend option with the panel attached (owner-checked), `wm` and `cmd` carry
+  no multi-display switch, and the one documented setting,
   `force_desktop_mode_on_external_displays=1`, hung the box at the next hotplug (no display, no network,
-  caps lock dead, and no reset in `persist.sys.boot.reason.history`), so it is not a workaround either
+  caps lock dead, and no reset in `persist.sys.boot.reason.history`)
 - ✅† Booting with the monitor on a different port works: the box comes up on the other connector too,
   owner-confirmed at the box on 1st December 2026. Its DRM inventory is `card0-DP-1/-2/-3` and
   `card0-HDMI-A-1/-2/-3`, and only the port in use reads `connected` — today DP-2 at 3840×2160, 60 Hz,
@@ -929,6 +936,14 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.39 — 3rd December 2026.** Second display, mechanism corrected after a cold boot with the panel
+  attached. `Second monitor` now records the ordering — the built-in comes up first, the hand-over happens
+  once the session runs, and the owner saw the two mirror briefly before the built-in went dark.
+  `Two displays at once` gains the DRM evidence that settles it: both connectors `connected`, only the
+  active one `enabled` with `dpms=On`, so a dark panel is an undriven output rather than a monitor saving
+  power. It also records the absence of any control: no Settings entry with the panel attached, no `wm` or
+  `cmd` switch, and the force-desktop flag still the only lever, which hangs the box. Verdicts unchanged,
+  `39 of 74`.
 - **6.38 — 3rd December 2026.** A second display, measured on the USB-C bay. `Video over USB-C (DP Alt
   Mode)` goes ☐ → ✅ on the criterion that line already set: a native USB-C panel flipped `card1-DP-3`
   from `disconnected` to `connected` with modes and EDID `HG560T34` on plug-in. `Second monitor` splits in
