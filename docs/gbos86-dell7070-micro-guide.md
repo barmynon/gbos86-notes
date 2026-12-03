@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.41** · 3rd December 2026
+**Document version: 6.42** · 3rd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -389,7 +389,10 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   `Established by com.wireguard.android on tun0`, 37 s after one boot and 11 s after the switch to the user
   on another, with no input to the app, and the tunnel then held. The enforcement point is user unlock, not
   the boot: with the box parked at the user-selection screen there is no tunnel and no network until a user
-  is chosen. What the image carries for IPsec and for SSL/TLS VPNs is in [section 1.1](#s1-1)
+  is chosen. The rig was torn down after those runs: as the box serves on 3rd December 2026,
+  `always_on_vpn_app` reads `null`, no `tun0` is up, and the WireGuard app is only installed — this is
+  enforcement the box has demonstrated, not a setting it currently carries. What the image carries for
+  IPsec and for SSL/TLS VPNs is in [section 1.1](#s1-1)
 
 **Remote access** — from another machine on this LAN; the Chrome Remote Desktop limit is a missing
 Android host, not a setting
@@ -459,8 +462,9 @@ the fake pack in [2.2](#s2-2)
   WireGuard profile type — all three entries in the VPN editor are IKEv2 — so this is the Play app riding
   `VpnService`, and both halves are now on the record: the tunnel carries traffic (a live handshake, byte
   counters moving, and a page fetched from a listener bound to the tunnel address) and
-  `always_on_vpn_app` is enforced at user unlock. The rig was removed after the 1st December test and
-  rebuilt on 3rd December as a split tunnel, which is also why the debug transport is safe: the framework
+  `always_on_vpn_app` is enforced at user unlock. The rig was removed after the 1st December test, rebuilt
+  on 3rd December as a split tunnel, and torn down again after that run — the box carries no
+  `always_on_vpn_app` now. Being a split tunnel is which is also why the debug transport is safe: the framework
   registers `10.9.9.0/24 -> tun0` and nothing else, and `ip rule` sends only `uidrange 1000000-1099999`
   into it, so an app cannot drag `adb` — a native daemon on uid 2000 — into the tunnel.
 - IKEv2/IPSec is native: the IPsec mainline module is mounted (`/system/apex/com.android.ipsec`, carrying
@@ -941,6 +945,11 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.42 — 3rd December 2026.** No verdict changes and no change in the tally: `39 of 74`. One fact added
+  to `Always-on VPN`, in the row and in section 1.1 — the rig was torn down after the 3rd December runs,
+  so `always_on_vpn_app` reads `null` and no `tun0` is up on the box as it serves. The ✅ is left as it
+  stands, because it grades what was measured: the setting was enforced and the tunnel came up by itself
+  twice. What changes is the tense a reader would otherwise take for granted.
 - **6.41 — 3rd December 2026.** `Second monitor` goes ⚠ → ✅, the owner's call: the row grades the feature
   and carries the attach/detach hang as its caveat instead of counting it as a partial. No measurement
   changes — one logical display, the 27 ms hand-over, the brief mirror, the 4117×2400 anisotropy mode and
