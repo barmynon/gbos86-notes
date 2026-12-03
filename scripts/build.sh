@@ -28,6 +28,7 @@ build_report() {
   # 1. sanitise. Private identifiers only: LAN addresses, the adb port that rides with one, and
   #    home paths. Product provenance (chassis, BIOS, codec ids, timings) is deliberately kept.
   sed -E \
+    -e 's/the same 192\.168\.[0-9]+\.[0-9]+/the same LAN address (withheld)/g' \
     -e 's/192\.168\.[0-9]+\.[0-9]+:[0-9]+/the box address (withheld)/g' \
     -e 's/adb the box address \(withheld\)/adb (address withheld)/g' \
     -e 's/192\.168\.[0-9]+\.[0-9]+/the LAN address (withheld)/g' \

@@ -53,6 +53,7 @@ nav { border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin
 nav a { color:var(--acc); text-decoration:none; }
 nav a:hover { text-decoration:underline; }
 nav ol { margin:.4em 0 0; padding-left:1.3em; }
+nav li.sub { margin-left:1.05em; list-style-type:circle; font-size:.95em; }
 a { color:var(--acc); }
 figure { margin:1.5em 0; }
 figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
@@ -163,7 +164,7 @@ def render(md: str) -> str:
             if cur:
                 blocks.append(" ".join(cur))
             inner = "".join(f"<p>{inline(b)}</p>" for b in blocks)
-            out.append(f"<details><summary>{inline(summary)}</summary>{inner}</details>")
+            out.append(f"<details><summary>{inline(summary)}</summary>\n{inner}</details>")
             continue
 
         if line.strip().startswith("```"):
@@ -278,8 +279,15 @@ def main():
 
     # Every second-level heading gets an entry, numbered or not: the appendix and the changelog are
     # sections a reader jumps to, and a contents list that stops at the last numbered chapter reads as
-    # if the page ends there.
-    toc = [toc_entry(m) for m in re.finditer(r"^## (?:(\d+)\. )?(.+)$", md, re.M)]
+    # if the page ends there. A numbered third-level heading gets a nested entry, because a subsection
+    # the prose cites by number is otherwise reachable only by scrolling.
+    toc = []
+    for line in md.splitlines():
+        if m := re.match(r"^## (?:(\d+)\. )?(.+)$", line):
+            toc.append(toc_entry(m))
+        elif m := re.match(r"^### (\d+)\.(\d+)\s+(.+)$", line):
+            a, b, text = m.groups()
+            toc.append(f'<li class="sub"><a href="#s{a}-{b}">{a}.{b} {html.escape(text)}</a></li>')
 
     def h2(m):
         num, text = m.group(1), m.group(2)
