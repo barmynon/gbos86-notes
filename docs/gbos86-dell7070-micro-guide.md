@@ -464,7 +464,7 @@ the fake pack in [2.2](#s2-2)
   counters moving, and a page fetched from a listener bound to the tunnel address) and
   `always_on_vpn_app` is enforced at user unlock. The rig was removed after the 1st December test, rebuilt
   on 3rd December as a split tunnel, and torn down again after that run — the box carries no
-  `always_on_vpn_app` now. Being a split tunnel is which is also why the debug transport is safe: the framework
+  `always_on_vpn_app` now. Being a split tunnel is also why the debug transport is safe: the framework
   registers `10.9.9.0/24 -> tun0` and nothing else, and `ip rule` sends only `uidrange 1000000-1099999`
   into it, so an app cannot drag `adb` — a native daemon on uid 2000 — into the tunnel.
 - IKEv2/IPSec is native: the IPsec mainline module is mounted (`/system/apex/com.android.ipsec`, carrying
