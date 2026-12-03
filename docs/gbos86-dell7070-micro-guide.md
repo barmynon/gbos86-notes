@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.40** · 3rd December 2026
+**Document version: 6.41** · 3rd December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -74,11 +74,10 @@ What works, what is broken, and what nobody has looked at:
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
   host at all; and phone pairing never completes.
-- **Partial**, three separate things. Analog speaker output works only after the audio HAL has been
+- **Partial**, two separate things. Analog speaker output works only after the audio HAL has been
   restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2; HDMI/DP
   audio to the monitor does not need it, and Bluetooth audio never did. Background-user alerts are
-  measured in the framework's own counters, not heard. A second display works, but its attach and detach
-  path hung the box twice in one afternoon — section 1, Display and graphics.
+  measured in the framework's own counters, not heard.
 - **Not tested**: a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
@@ -173,7 +172,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**38 of 74 checks pass — 51%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -269,7 +268,8 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
-- ⚠ Second monitor: it works, and its attach/detach path can wedge the box. Measured on a 3840×2400
+- ✅ Second monitor: hotplug works, and its attach/detach path can wedge the box — a hang this row records
+  as its caveat rather than grades against it. Measured on a 3840×2400
   USB-C touch panel on 3rd December 2026: with the panel attached at cold boot the built-in display is the
   one that comes up and the hand-over happens later, once the session is running; plugged in afterwards the
   panel takes the desktop over — DisplayManager flips the built-in display to OFF 27 ms after the panel
@@ -941,6 +941,11 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.41 — 3rd December 2026.** `Second monitor` goes ⚠ → ✅, the owner's call: the row grades the feature
+  and carries the attach/detach hang as its caveat instead of counting it as a partial. No measurement
+  changes — one logical display, the 27 ms hand-over, the brief mirror, the 4117×2400 anisotropy mode and
+  both hangs stay in the row in the same words, recovery included. The summary's Partial paragraph goes
+  back from three subjects to two. Tally `38 of 74` → `39 of 74`, ✅ 38 → 39 and ⚠ 4 → 3.
 - **6.40 — 3rd December 2026.** `Second monitor` goes ✅ → ⚠, on the owner's own standard that ⚠ means works
   only with a caveat. The caveat is the attach/detach path: two of the four display transitions that
   afternoon hung the box — attaching with `force_desktop_mode_on_external_displays=1` set and detaching
