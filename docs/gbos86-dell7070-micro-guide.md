@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.42** · 3rd December 2026
+**Document version: 6.43** · 4th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -67,17 +67,18 @@ What works, what is broken, and what nobody has looked at:
   from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
   Debian VM with network access and file sharing, and remote desktop over VNC from another machine on the
   LAN.
-- **Broken**: the analog speaker is silent on every cold boot and this image carries no automatic fix;
-  Meta+arrow
+- **Broken**: Meta+arrow
   window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
   L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all four of its fields; NTFS sticks
   cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
   host at all; and phone pairing never completes.
-- **Partial**, two separate things. Analog speaker output works only after the audio HAL has been
-  restarted, and that restart needs root — a laptop assumption this desktop breaks, section 2; HDMI/DP
-  audio to the monitor does not need it, and Bluetooth audio never did. Background-user alerts are
-  measured in the framework's own counters, not heard.
+- **Partial**, two separate things. The analog codec path is the one the image's lid-mute can silence,
+  and the boot that showed it was 2nd December's; a cold boot on 4th December, with a plug in the front
+  jack, came up with the converters awake and played over `WIRED_HEADPHONES` and no manual restart —
+  because `audioserver` had died and init restarted it during start-up, section 2. HDMI/DP audio to the
+  monitor never needed that, and Bluetooth audio never did. Background-user alerts are measured in the
+  framework's own counters, not heard.
 - **Not tested**: a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
@@ -176,9 +177,13 @@ adb connect <ip>:<connect port>
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
-- ❌ Analog speaker at boot: silent on every cold boot until the audio HAL is restarted, and this image
-  has no automatic restart. The DisplayPort path is exempt ([section 2.1](#s2-1))
-- ⚠ Speaker output: works after that restart, which needs root ([section 2.1](#s2-1))
+- ⚠ Wired analog audio at boot: works on a cold boot with a plug in the front jack — 4th December,
+  49 s in, converters awake and `WIRED_HEADPHONES` selected, playing by 2 min, no manual restart. The
+  2nd December boot was silent with every converter parked; what the two boots do not share is a
+  surviving first `audioserver` — on the 4th it died in start-up and init restarted it 43 s in
+  ([section 2.1](#s2-1))
+- ⚠ Speaker output: the same codec path, so the restart that clears it still needs root when it has to
+  be done by hand ([section 2.1](#s2-1))
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
 - ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL
   restart ([section 2.1](#s2-1))
@@ -544,7 +549,7 @@ the lid is closed and stays suspended, the health HAL reads a flat unplugged bat
 to close. The same three will meet anyone running this image on another mini PC, which is why this
 chapter, not the checklist, is the part that carries over to other machines.
 
-### 2.1 No lid, so every cold boot is silent
+### 2.1 No lid, so the audio HAL can stay suspended
 
 **Symptom.** Media reports `PLAYING`, the volume is 15 of 15 and master mute is off, yet nothing is
 audible on speaker, line-out or headphones. The tell is in the codec: while music plays, every
@@ -575,6 +580,18 @@ to `uptime`, so nothing had been restarted):
 
 So a monitor with speakers, or the monitor's headphone jack, gives working audio from power-on; only the
 analog codec path needs the restart below.
+
+**Re-tested 4th December 2026, and the analog path came up by itself.** Cold boot at 14:06:48 with a plug
+in the front jack, no `su` and no manual restart: 49 s in, `codec#0` already read two
+`Converter: stream=1` converters, `cmd audio get-current-output-device` answered `WIRED_HEADPHONES`, and by
+14:09 the mixer thread `AudioOut_1D` was out of standby with `Suspend count: 0` while the owner heard it
+playing. One thing differed from the 2nd December capture: `audioserver` was not the boot instance. It
+started, died inside its own start-up with no tombstone and no log line of its own, and init started the
+next one at 14:07:31, 43 s into the boot, with `AudioService.onAudioServerDied` logged three times at that
+moment. So on this boot the restart this section calls a workaround happened without root. The codec was
+never caught at `stream=0` on this boot, so what is not established is whether the first instance had the
+path silent before init replaced it; what is established is that the box played out of the front jack two
+minutes after a cold boot with nothing done to it.
 
 **Routing is a separate switch, and it can leave media on the muted speaker.** With the monitor on
 DisplayPort *and* a soundbar connected over A2DP, `dumpsys audio` showed media preferred to the built-in
@@ -613,8 +630,8 @@ adb root                           # adbd cannot run as root in production build
 
 With a KernelSU grant (the kernel reports KernelSU, and `me.weishu.kernelsu` is installed when
 `KSU_MANAGER=1`) the repair for the session is one command, after which the converters move to `stream=1`
-on the next playback. Without a grant the only workaround is a reboot — and the next cold boot is silent
-again, because a reboot clears the symptom for that boot, not the cause.
+on the next playback. Without a grant the workaround is a reboot, which clears the symptom for that boot
+and not the cause — or nothing at all, if init restarts `audioserver` by itself as it did on 4th December.
 
 ```
 adb shell 'su -c killall audioserver'
@@ -637,7 +654,11 @@ boot with before/during/after captures — its `codec0.txt` holds five `Converte
 `stream=1`, taken while playback was reported as running; boots 9 and 10 carry the same card and codec
 inventory (`ALC3234 Analog`, three HDMI PCMs) but no counter captures. The mechanism was first seen on
 an OptiPlex 7040, so this Micro is a different data point rather than a replication, and
-`LIDLESS_AUDIO=auto` has never actually run here.
+`LIDLESS_AUDIO=auto` has never actually run here. The 4th December boot is the case that needs no manual
+restart at all, and it is also the case where `audioserver` did not survive its own start-up: three
+`onAudioServerDied` at 14:07:31, no tombstone under `/data/tombstones`, and none of that first instance's
+own log lines in the ring buffer. Why it died is unknown, and whether its death is what left the codec
+awake is an inference of the same kind as the rest of this section, not a measurement.
 
 ### 2.2 No battery, so Android reads 0% and unplugged
 
@@ -945,6 +966,15 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.43 — 4th December 2026.** `Analog speaker at boot` ❌ → ⚠, and the intro's Broken bullet loses the
+  audio clause. The owner reported wired audio working; the re-test agrees. Cold boot at 14:06:48 with a
+  plug in the front jack, no `su`, no manual restart: two converters at `stream=1` and `WIRED_HEADPHONES`
+  selected at 49 s, `AudioOut_1D` playing with `Suspend count: 0` by 14:09, heard at the box. The 2nd
+  December boot was silent with every converter at `stream=0`, so what changed is not the fault but the
+  boot: on the 4th, `audioserver` died in start-up and init restarted it 43 s in
+  (`AudioService.onAudioServerDied` ×3 at 14:07:31, no tombstone). Tally stays `39 of 74` — ✅ 39, ⚠ 4,
+  ❌ 16, ☐ 15 — because a ⚠ is not a pass. Section 2.1 gains the re-test paragraph and the not-proven
+  block says what the two boots no longer share.
 - **6.42 — 3rd December 2026.** No verdict changes and no change in the tally: `39 of 74`. One fact added
   to `Always-on VPN`, in the row and in section 1.1 — the rig was torn down after the 3rd December runs,
   so `always_on_vpn_app` reads `null` and no `tun0` is up on the box as it serves. The ✅ is left as it
