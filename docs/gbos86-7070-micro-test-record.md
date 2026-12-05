@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.4** · 5th December 2026
+**Document version: 7.5** · 5th December 2026
 
 ## 1. How to read this
 
@@ -257,15 +257,22 @@ Two sticks in at once, read from `sm list-volumes all`, `/proc/mounts`, the vold
 
 | Stick | Partition | Filesystem | Result |
 |---|---|---|---|
-| Ventoy 14.3 GB | `sdc1` | exFAT, label `Ventoy`, UUID `4E21-0000` | mounted at `/mnt/media_rw/4E21-0000`, `fsck.exfat` Check OK, appears in the Files sidebar as **Ventoy**, lists `System Volume Information` and `bluemoon-3.2-cinnamon-4bit.iso` (3.09 GB) |
-| Ventoy 14.3 GB | `sdc2` | FAT16 (32 MB, the EFI partition) | not offered as storage, which is correct for an ESP |
-| GalliumOS | `sdb3` | HFS+, label `GALLIUMOS` | `vold: public:8,19 unsupported filesystem hfsplus` — refused, and correctly: Android mounts no HFS+ |
-| GalliumOS | `sdb1` | not recognised | `vold: public:8,17 unsupported filesystem` |
+| SanDisk Cruzer Glide, 14.3 GiB (`sdc`) | `sdc1` | exFAT, label `Ventoy`, UUID `4E21-0000` | mounted at `/mnt/media_rw/4E21-0000`, `fsck.exfat` Check OK, appears in the Files sidebar as **Ventoy** with an eject badge, lists `System Volume Information` and `bluemoon-3.2-cinnamon-4bit.iso` (3.09 GB) |
+| SanDisk Cruzer Glide (`sdc`) | `sdc2` | FAT16, 32 MB (the EFI partition) | not offered as storage, which is correct for an ESP |
+| Generic USB DISK 2.0, 3.8 GiB (`sdb`) | `sdb3` | HFS+, label `GALLIUMOS` | `vold: public:8,19 unsupported filesystem hfsplus` — refused, and correctly: Android mounts no HFS+ |
+| Generic USB DISK 2.0 (`sdb`) | `sdb1` | not recognised | `vold: public:8,17 unsupported filesystem` |
 
-Write and eject: a folder created in Ventoy through Files (`gbos-probe`, 09:24) survived
-`sm unmount public:8,33` and the remount afterwards, and the unmount was clean — vold re-ran `fsck.exfat`
-and read `Check OK` each time. FAT32 itself was not exercised: with no FAT32 stick to hand, the row stays
-partial rather than passing on the strength of its sibling.
+Write and eject, three ways, all on 5th December 2026. A folder created in Ventoy through Files
+(`gbos-probe`, 09:24) survived `sm unmount public:8,33` and the remount that followed, with `fsck.exfat`
+reading `Check OK` on each mount. The stick was then **pulled out while the volume was mounted**, no eject
+first: `dmesg` logged `usb 1-6: USB disconnect, device number 6`, the volume left `sm list-volumes all`, no
+`4E21` line survived in `/proc/mounts`, and `StorageNotification` posted the removal — nothing was left
+stale. On re-insertion `fsck.exfat` ran again and answered `Check OK`, and `gbos-probe` was still in the
+listing beside the ISO. So a surprise pull costs nothing here: exFAT is journalled enough for this filesystem
+check to pass, the framework removes the volume cleanly, and nothing warns you before you pull.
+
+FAT32 itself was not exercised: with no FAT32 stick to hand, the row stays partial rather than passing on the
+strength of its sibling.
 
 One testing note that cost time here: a public volume is not visible from the shell. `/storage` holds only
 `emulated` and `self`, `/mnt/media_rw/4E21-0000` is `Permission denied` to `shell`, and
@@ -456,6 +463,9 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.5 — 5th December 2026.** Adds the pull half to the USB evidence: the SanDisk went out while mounted,
+  the framework removed the volume with nothing stale in `/proc/mounts`, and on re-insertion `fsck.exfat` read
+  `Check OK` with the test folder intact. No tally movement.
 - **7.4 — 5th December 2026.** `USB sticks` ☐ → ⚠, and it gains a dagger: exFAT is proved end to end (mount,
   read, write, clean unmount, folder intact after remount) while FAT32 is untested for want of a FAT32 stick,
   and the second stick here is HFS+, which Android does not mount at all. Tally: ✅ 39 · ⚠ 6 · ❌ 10 · N/A 4 ·
