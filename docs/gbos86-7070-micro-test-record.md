@@ -4,15 +4,15 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.3** · 5th December 2026
+**Document version: 7.4** · 5th December 2026
 
 ## 1. How to read this
 
-**39 of 74 checks pass — 53%** · ✅ 39 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
-N/A 4 out of scope · ☐ 16 not tested
+**39 of 74 checks pass — 53%** · ✅ 39 proved on this box · ⚠ 6 partial · ❌ 10 known failures ·
+N/A 4 out of scope · ☐ 15 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Twenty-six rows carry it; every other tick was read over wireless adb on this machine.
+  Twenty-seven rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -217,8 +217,10 @@ documented setting hung the box at the next hotplug.
   the blocker; no camera has been plugged in
 - N/A SD card reader: the chassis has no reader — `lspci -nn` lists no Realtek device at all and
   `/sys/class/mmc_host` is empty even though `rtsx_pci_sdmmc` is loaded. Dropped from the tally at 7.0
-- ☐ USB sticks formatted FAT32 and exFAT: the kernel carries `vfat`, `msdos` and `exfat`; mount and eject not
-  yet exercised
+- ⚠† USB sticks — exFAT works end to end, FAT32 is untested, HFS+ is not mountable: a 14.3 GB Ventoy stick
+  mounted as `exfat`, read, took a new folder, unmounted clean and kept it across a remount; the other stick
+  here is HFS+ (`GALLIUMOS`), which vold refuses as an unsupported filesystem, and no plain FAT32 stick was
+  available
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and the
   image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
@@ -249,6 +251,27 @@ documented setting hung the box at the next hotplug.
   hostname
 - ✅ Always-on VPN: a `VpnService` tunnel carries traffic and the setting is enforced at user unlock, measured
   twice; the rig was torn down afterwards, so the box carries no `always_on_vpn_app` now (Appendix B.4)
+
+```{details} USB storage — three filesystems and what vold did with each, 5th December 2026
+Two sticks in at once, read from `sm list-volumes all`, `/proc/mounts`, the vold log and the Files window:
+
+| Stick | Partition | Filesystem | Result |
+|---|---|---|---|
+| Ventoy 14.3 GB | `sdc1` | exFAT, label `Ventoy`, UUID `4E21-0000` | mounted at `/mnt/media_rw/4E21-0000`, `fsck.exfat` Check OK, appears in the Files sidebar as **Ventoy**, lists `System Volume Information` and `bluemoon-3.2-cinnamon-4bit.iso` (3.09 GB) |
+| Ventoy 14.3 GB | `sdc2` | FAT16 (32 MB, the EFI partition) | not offered as storage, which is correct for an ESP |
+| GalliumOS | `sdb3` | HFS+, label `GALLIUMOS` | `vold: public:8,19 unsupported filesystem hfsplus` — refused, and correctly: Android mounts no HFS+ |
+| GalliumOS | `sdb1` | not recognised | `vold: public:8,17 unsupported filesystem` |
+
+Write and eject: a folder created in Ventoy through Files (`gbos-probe`, 09:24) survived
+`sm unmount public:8,33` and the remount afterwards, and the unmount was clean — vold re-ran `fsck.exfat`
+and read `Check OK` each time. FAT32 itself was not exercised: with no FAT32 stick to hand, the row stays
+partial rather than passing on the strength of its sibling.
+
+One testing note that cost time here: a public volume is not visible from the shell. `/storage` holds only
+`emulated` and `self`, `/mnt/media_rw/4E21-0000` is `Permission denied` to `shell`, and
+`content query --uri content://com.android.externalstorage.documents/root` prints only `primary` — while the
+Files window lists **Ventoy** and browses it. Judge exposure from the Files UI, not from a shell query.
+```
 
 ```{details} Ethernet — the numbers, and what caps at 1 GbE
 Three consecutive 300 MB fetches from a host on this LAN measured 117,579,374 / 117,556,130 / 117,583,462 bytes
@@ -433,6 +456,10 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.4 — 5th December 2026.** `USB sticks` ☐ → ⚠, and it gains a dagger: exFAT is proved end to end (mount,
+  read, write, clean unmount, folder intact after remount) while FAT32 is untested for want of a FAT32 stick,
+  and the second stick here is HFS+, which Android does not mount at all. Tally: ✅ 39 · ⚠ 6 · ❌ 10 · N/A 4 ·
+  ☐ 15.
 - **7.3 — 5th December 2026.** `Alerts from the background user` ⚠ → ✅, and it gains a dagger: two
   notifications posted into user 0 eight seconds apart produced no sound, while posts from user 10 on the
   same channel, volume and ringer state chirped immediately before and after. The row now rests on ears as
