@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.0** · 5th December 2026
+**Document version: 7.1** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -19,16 +19,17 @@ is one machine's record of it, not the project's own documentation.
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
   from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
   Debian VM, remote desktop over VNC, and video out over USB-C on the rear bay.
-- **Broken** (11): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
+- **Broken** (10): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
   Widevine is a software CDM at L3, so HD streaming caps at SD; Play Integrity answers `UNEVALUATED` in every
-  field; NTFS sticks cannot mount; audio does not switch itself between speaker, headphones and Bluetooth;
-  the box drives one display at a time, so there is no mirror or extend; `LOAD_WIFI=0` in `gbos.cfg` has no
-  effect; `adb root` is refused; SELinux is permissive; phone pairing never completes.
-- **Partial** (5): wired analog audio plays at boot only on some cold boots — it depends on whether init
-  restarts a crashed `audioserver` ([5.1](#s5-1)); the built-in speaker follows the same path; alerts from a
-  background user stay in that user; the screensaver runs but nothing darkens the panel afterwards
-  ([5.3](#s5-3)); and a second monitor works, though attaching or detaching one hung this box twice (the
-  measurements are in the record).
+  field; NTFS sticks cannot mount; the box drives one display at a time, so there is no mirror or extend;
+  `LOAD_WIFI=0` in `gbos.cfg` has no effect; `adb root` is refused; SELinux is permissive; phone pairing never
+  completes.
+- **Partial** (6): wired analog audio plays on some boots and is mute on others, with no predictor yet —
+  the crash-and-restart theory does not survive the 5th December boot ([5.1](#s5-1)); the built-in speaker
+  follows the same path; media switches to headphones when they are plugged in and back when they are pulled,
+  but not to a Bluetooth sink; alerts from a background user stay in that user; the screensaver runs but
+  nothing darkens the panel afterwards ([5.3](#s5-3)); and a second monitor works, though attaching or
+  detaching one hung this box twice (the measurements are in the record).
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
@@ -188,13 +189,23 @@ reachable as `/postinstall/gbos/audio/lidless_audio.sh`. This image has `LIDLESS
 and `hook.sh` builds a `gbos_lidless_audio` service for it, but the script is not in this image's `audio/`
 directory and `init.svc.gbos_lidless_audio` reads `stopped`. The automation is plumbing only.
 
-**What has been measured here.** On 2nd December the analog path was silent with every converter parked. On
-4th December, a cold boot with a plug in the front jack came up audible with no manual restart: 49 s in,
-`codec#0` already read two `Converter: stream=1` converters and `WIRED_HEADPHONES` was selected. The one
-difference between the two boots is that on the 4th `audioserver` died inside its own start-up and init
-restarted it 43 s in (`AudioService.onAudioServerDied` ×3, no tombstone). So a cold boot can be silent or
-not, and which one you get depends on whether the first HAL instance survives. That is the whole of the
-audio story, and it is why the row is ⚠ rather than ❌ or ✅.
+**What has been measured here — three boots, and the theory that did not survive them.** On 2nd December the
+analog path was silent with every converter parked. On 4th December a cold boot came up audible with no manual
+restart: 49 s in, `codec#0` already read two `Converter: stream=1` converters with `WIRED_HEADPHONES`
+selected, and the one visible difference was that `audioserver` died inside its own start-up and init restarted
+it 43 s in (`AudioService.onAudioServerDied` ×3, no tombstone). That made a tidy story — audible when the first
+HAL instance is replaced — until 5th December: a box 9.7 hours into a boot whose `audioserver` (pid 9542) had
+been up since 40 s after boot and never restarted played the analog path from the front jack, two converters at
+`stream=1`, with nothing done to it. So the crash-and-restart correlation was a coincidence in one boot, and
+what is actually known is narrower: **some boots come up with the HAL suspended and some do not, and nothing
+measured here yet predicts which.** The row stays ⚠ for that reason — the mute boot is real, the cause is not
+established.
+
+Two things that do work on a live box, measured the same day: plugging headphones into the front jack moves
+media from `BUILTIN_SPEAKER` to `WIRED_HEADPHONES` (`cmd audio get-current-output-device`, and
+`dumpsys media.audio_policy` re-selects `AUDIO_DEVICE_OUT_WIRED_HEADPHONE` on every output), and pulling them
+out returns it to the speaker — playback uninterrupted in both directions. A Bluetooth sink is the case that
+does not switch by itself ([record, Sound](gbos86-7070-micro-test-record.html)).
 
 **DisplayPort is the way around it.** Measured on the silent 2nd December boot, with `audioserver` still the
 boot instance: the kernel parsed an ELD for the port in use (`monitor_name BenQ EW3270U`,

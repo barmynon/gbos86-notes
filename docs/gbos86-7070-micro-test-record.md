@@ -4,11 +4,11 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.0** · 5th December 2026
+**Document version: 7.1** · 5th December 2026
 
 ## 1. How to read this
 
-**38 of 74 checks pass — 51%** · ✅ 38 proved on this box · ⚠ 5 partial · ❌ 11 known failures ·
+**38 of 74 checks pass — 51%** · ✅ 38 proved on this box · ⚠ 6 partial · ❌ 10 known failures ·
 N/A 4 out of scope · ☐ 16 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
@@ -29,14 +29,16 @@ N/A 4 out of scope · ☐ 16 not tested
 
 ### Sound
 
-- ⚠† Wired analog audio at boot — audible on a cold boot when init restarts a crashed `audioserver`, silent
-  when the first instance survives ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
+- ⚠† Wired analog audio at boot — audible on 4th and 5th December, mute on 2nd December, with no predictor
+  yet: the 5th ran 9.7 h on a first `audioserver` that never restarted and played
+  ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
 - ⚠ Speaker output — the same codec path; clearing it by hand needs root
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
 - ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort on a cold boot, no HAL restart
 - ☐ Headset mic on the front jack: record, then a video call
-- ❌ Auto-switching between headphones, speaker and Bluetooth — media stayed on the built-in speaker with the
-  A2DP sink connected and playing
+- ⚠ Output switching — wired works both ways, Bluetooth does not: media moves to `WIRED_HEADPHONES` on
+  plug-in and back to `BUILTIN_SPEAKER` on pull-out, but stayed on the built-in speaker on 2nd December with
+  an A2DP sink connected and playing
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
 
 ### Google services
@@ -45,6 +47,22 @@ N/A 4 out of scope · ☐ 16 not tested
   nothing either way; the retest procedure is in [guide 7](gbos86-7070-micro-guide.html#s7)
 - ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
 - ❌ Play Integrity: `UNEVALUATED` in all four fields, with `deviceAttributes` empty
+
+```{details} Output switching — the plug test, 5th December 2026
+Media playing (a YouTube stream, `AudioPlaybackConfiguration piid:359`, `usage=USAGE_MEDIA`, 48 kHz stereo),
+then a 3.5 mm plug into the front jack and out again, read over adb at each step:
+
+| Step | `get-current-output-device` | `get-connected-output-devices` | Policy | Codec |
+|---|---|---|---|---|
+| playing, no plug | `BUILTIN_SPEAKER` | `[BUILTIN_SPEAKER, HDMI]` | speaker outputs | 0 converters at `stream=1` |
+| plug in | `WIRED_HEADPHONES` | `[BUILTIN_SPEAKER, WIRED_HEADPHONES, HDMI]` | three outputs re-select `AUDIO_DEVICE_OUT_WIRED_HEADPHONE` | 2 at `stream=1` |
+| pull out | `BUILTIN_SPEAKER` | `[BUILTIN_SPEAKER, HDMI]` | zero outputs left on the headphone device | 2 at `stream=1` |
+
+The stream never left `state:started` and no player was restarted, so the framework re-routed the live stream
+rather than an app re-opening it. Owner-confirmed by ear at the box in both directions. Bluetooth is the case
+that does not switch: with an A2DP sink connected and playing on 2nd December, media stayed on the built-in
+speaker — which on a silent boot is the one output that is muted, so both paths look dead at once.
+```
 
 ```{details} Play Integrity — the verdict and the device state behind it
 Play Integrity API Checker 2.2, installed from Play in user 10, draws a red cross against all four fields it
@@ -396,6 +414,11 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.1 — 5th December 2026.** Two verdicts move, from tests run at the box: `Output switching` ❌ → ⚠ (a
+  3.5 mm plug moves media between `WIRED_HEADPHONES` and `BUILTIN_SPEAKER` both ways with the stream never
+  stopping; only the Bluetooth sink fails to take it), and `Wired analog audio at boot` keeps ⚠ but loses its
+  causal claim — a boot 9.7 h old, whose first `audioserver` never restarted, played analog audio, so the
+  crash-and-restart story from 6.43 was a coincidence in one boot. Tally: ✅ 38 · ⚠ 6 · ❌ 10 · N/A 4 · ☐ 16.
 - **7.0 — 5th December 2026.** Split into two pages: this record and [the guide](gbos86-7070-micro-guide.html).
   The single-page 6.44 edition stays online unchanged. Rows are one line each with the long evidence moved into
   details blocks and Appendix B; the WireGuard history moved to B.4; the `†` accounting shrank to one sentence.
