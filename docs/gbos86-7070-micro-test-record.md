@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.1** · 5th December 2026
+**Document version: 7.2** · 5th December 2026
 
 ## 1. How to read this
 
@@ -29,8 +29,9 @@ N/A 4 out of scope · ☐ 16 not tested
 
 ### Sound
 
-- ⚠† Wired analog audio at boot — audible on 4th and 5th December, mute on 2nd December, with no predictor
-  yet: the 5th ran 9.7 h on a first `audioserver` that never restarted and played
+- ⚠† Wired analog audio at boot — audible on three of the four boots measured (4th December, the 9.7-hour boot
+  on 5th, and a fresh reboot on 5th through the internal speaker), mute on 2nd December. Every one of those
+  boots logged `onAudioServerDied` at start-up and ran a restarted instance, so the restart does not predict it
   ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
 - ⚠ Speaker output — the same codec path; clearing it by hand needs root
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
@@ -414,6 +415,12 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.2 — 5th December 2026.** Withdraws one claim made in 7.1, which is why it carries its own entry. 7.1 said
+  a 9.7-hour boot on 5th December had kept its first `audioserver` and played, and therefore retired the
+  crash-and-restart reading. The log shows that boot logged one `onAudioServerDied` and started its surviving
+  instance 40 s in, and a fresh reboot the same day logged three deaths and played audibly on the internal
+  speaker. So the restart happens on audible and mute boots alike; four boots now, three audible, one mute, no
+  discriminator. The ⚠ stands on the 2nd December silence alone. No tally movement.
 - **7.1 — 5th December 2026.** Two verdicts move, from tests run at the box: `Output switching` ❌ → ⚠ (a
   3.5 mm plug moves media between `WIRED_HEADPHONES` and `BUILTIN_SPEAKER` both ways with the stream never
   stopping; only the Bluetooth sink fails to take it), and `Wired analog audio at boot` keeps ⚠ but loses its

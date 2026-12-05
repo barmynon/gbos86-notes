@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.1** · 5th December 2026
+**Document version: 7.2** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -24,8 +24,8 @@ is one machine's record of it, not the project's own documentation.
   field; NTFS sticks cannot mount; the box drives one display at a time, so there is no mirror or extend;
   `LOAD_WIFI=0` in `gbos.cfg` has no effect; `adb root` is refused; SELinux is permissive; phone pairing never
   completes.
-- **Partial** (6): wired analog audio plays on some boots and is mute on others, with no predictor yet —
-  the crash-and-restart theory does not survive the 5th December boot ([5.1](#s5-1)); the built-in speaker
+- **Partial** (6): wired analog audio came up audible on three of the four boots measured here and was mute
+  on the fourth, with nothing yet distinguishing them ([5.1](#s5-1)); the built-in speaker
   follows the same path; media switches to headphones when they are plugged in and back when they are pulled,
   but not to a Bluetooth sink; alerts from a background user stay in that user; the screensaver runs but
   nothing darkens the panel afterwards ([5.3](#s5-3)); and a second monitor works, though attaching or
@@ -189,17 +189,21 @@ reachable as `/postinstall/gbos/audio/lidless_audio.sh`. This image has `LIDLESS
 and `hook.sh` builds a `gbos_lidless_audio` service for it, but the script is not in this image's `audio/`
 directory and `init.svc.gbos_lidless_audio` reads `stopped`. The automation is plumbing only.
 
-**What has been measured here — three boots, and the theory that did not survive them.** On 2nd December the
-analog path was silent with every converter parked. On 4th December a cold boot came up audible with no manual
-restart: 49 s in, `codec#0` already read two `Converter: stream=1` converters with `WIRED_HEADPHONES`
-selected, and the one visible difference was that `audioserver` died inside its own start-up and init restarted
-it 43 s in (`AudioService.onAudioServerDied` ×3, no tombstone). That made a tidy story — audible when the first
-HAL instance is replaced — until 5th December: a box 9.7 hours into a boot whose `audioserver` (pid 9542) had
-been up since 40 s after boot and never restarted played the analog path from the front jack, two converters at
-`stream=1`, with nothing done to it. So the crash-and-restart correlation was a coincidence in one boot, and
-what is actually known is narrower: **some boots come up with the HAL suspended and some do not, and nothing
-measured here yet predicts which.** The row stays ⚠ for that reason — the mute boot is real, the cause is not
-established.
+**What has been measured here — four boots and no discriminator.** On 2nd December the analog path was silent
+with every converter parked. On 4th December a cold boot came up audible with no manual restart: 49 s in,
+`codec#0` already read two `Converter: stream=1` converters with `WIRED_HEADPHONES` selected, and `audioserver`
+had died inside its own start-up and been restarted at 43 s (`AudioService.onAudioServerDied` ×3, no tombstone).
+On 5th December a box 9.7 hours into a boot was audible from the jack; its log holds one `onAudioServerDied`
+and its surviving `audioserver` started 40 s in — so that boot restarted too. And a fresh reboot the same day
+played through the internal speaker with three `onAudioServerDied` at 09:10:58–59 and the surviving instance up
+40 s in.
+
+**What that leaves.** Three of the four boots came up audible, and every one of them, mute or not, logged
+start-up HAL deaths that init recovered from — so the restart is the normal boot sequence here, not the cure,
+and it does not predict which boot is silent. Version 7.1 of this page claimed the 5th December boot had
+survived its first `audioserver` and therefore retired the crash theory; the log says otherwise, and 7.2
+withdraws that. The row stays ⚠ on the one thing that is not in doubt: the 2nd December boot was mute with
+media reporting `PLAYING`, and how a given boot lands is still not predictable from anything measured.
 
 Two things that do work on a live box, measured the same day: plugging headphones into the front jack moves
 media from `BUILTIN_SPEAKER` to `WIRED_HEADPHONES` (`cmd audio get-current-output-device`, and
