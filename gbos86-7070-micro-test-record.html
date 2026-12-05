@@ -56,7 +56,7 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s1">1. How to read this</a></li><li><a href="#s2">2. The checklist</a></li><li><a href="#appendix-a-device-and-desktop-detail">Appendix A. Device and desktop detail</a></li><li><a href="#appendix-b-measurements-behind-the-checklist">Appendix B. Measurements behind the checklist</a></li><li class="sub"><a href="#b-1-ethernet-to-wi-fi-failover-1st-december-2026">B.1 Ethernet to Wi-Fi failover, 1st December 2026</a></li><li class="sub"><a href="#b-2-multi-user-wi-fi-bluetooth-and-audio-2nd-december-2026">B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026</a></li><li class="sub"><a href="#b-3-wpa3-1st-december-2026">B.3 WPA3, 1st December 2026</a></li><li class="sub"><a href="#b-4-wireguard-what-the-re-test-showed-and-what-it-did-not">B.4 WireGuard: what the re-test showed, and what it did not</a></li><li><a href="#changelog">Changelog</a></li></ul></nav>
 
 <p>74 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the desktop quirks and their fixes, <code>gbos.cfg</code>, certification, security, recovery — is <a href="gbos86-7070-micro-guide.html">the guide</a>.</p>
-<p><strong>Document version: 7.5</strong> · 5th December 2026</p>
+<p><strong>Document version: 7.6</strong> · 5th December 2026</p>
 <h2 id="s1">1. How to read this</h2>
 <p><strong>39 of 74 checks pass — 53%</strong> · ✅ 39 proved on this box · ⚠ 6 partial · ❌ 10 known failures · N/A 4 out of scope · ☐ 15 not tested</p>
 <ul>
@@ -152,7 +152,7 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 </ul>
 <h3 id="networking">Networking</h3>
 <ul>
-<li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. Measured at 5260 MHz, 11ac, 1733 Mb/s</li>
+<li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. 5 GHz throughout at 1733 Mb/s — VHT-MCS 9, 160 MHz, two streams, −23 dBm — with the channel a snapshot rather than a fact: 5260 MHz at the 1st December measurement, 5520 MHz on 5th December. The rate is what repeats; the channel is the AP's choice</li>
 <li>✅ Ethernet: e1000e (Intel I219-LM) at 1000 Mb/s full duplex, 117.6 MB/s measured — about 94% of line rate</li>
 <li>✅† Ethernet to Wi-Fi failover, measured in both directions: one lost request and about 5 s without a working path when the cable came out, DHCP and the default route back 4–6 s after the re-seat, 64 of 64 requests served over <code>eth0</code> with Wi-Fi off (Appendix B.1)</li>
 <li>N/A ADB over a USB cable: the board has no USB device controller — <code>/sys/class/udc</code> is empty, no <code>dwc3</code> device is instantiated, and the image carries no <code>android.hardware.usb.gadget.IUsbGadget</code>. Every port hangs off the one host-only xHCI, so an A-to-A cable produces a config-error loop at both ends and no UDC. Dropped from the tally at 7.0</li>
@@ -232,6 +232,7 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 <p>Why the split tunnel also leaves the debug transport alone: the framework registers <code>10.9.9.0/24 → tun0</code> and nothing else, and <code>ip rule</code> sends only <code>uidrange 1000000-1099999</code> into it, so an app cannot drag <code>adb</code> — a native daemon on uid 2000 — into the tunnel.</p>
 <h2 id="changelog">Changelog</h2>
 <ul>
+<li><strong>7.6 — 5th December 2026.</strong> The Wi-Fi row stops presenting one channel as the state: 5260 MHz on 1st December, 5520 MHz on 5th, 1733 Mb/s both times. No tally movement.</li>
 <li><strong>7.5 — 5th December 2026.</strong> Adds the pull half to the USB evidence: the SanDisk went out while mounted, the framework removed the volume with nothing stale in <code>/proc/mounts</code>, and on re-insertion <code>fsck.exfat</code> read <code>Check OK</code> with the test folder intact. No tally movement.</li>
 <li><strong>7.4 — 5th December 2026.</strong> <code>USB sticks</code> ☐ → ⚠, and it gains a dagger: exFAT is proved end to end (mount, read, write, clean unmount, folder intact after remount) while FAT32 is untested for want of a FAT32 stick, and the second stick here is HFS+, which Android does not mount at all. Tally: ✅ 39 · ⚠ 6 · ❌ 10 · N/A 4 · ☐ 15.</li>
 <li><strong>7.3 — 5th December 2026.</strong> <code>Alerts from the background user</code> ⚠ → ✅, and it gains a dagger: two notifications posted into user 0 eight seconds apart produced no sound, while posts from user 10 on the same channel, volume and ringer state chirped immediately before and after. The row now rests on ears as well as counters. Tally: ✅ 39 · ⚠ 5 · ❌ 10 · N/A 4 · ☐ 16 — 39 of 74 pass.</li>

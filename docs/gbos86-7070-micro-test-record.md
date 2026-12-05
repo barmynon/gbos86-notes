@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.5** · 5th December 2026
+**Document version: 7.6** · 5th December 2026
 
 ## 1. How to read this
 
@@ -235,7 +235,9 @@ documented setting hung the box at the next hotplug.
 
 ### Networking
 
-- ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. Measured at 5260 MHz, 11ac, 1733 Mb/s
+- ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. 5 GHz throughout at 1733 Mb/s — VHT-MCS 9,
+  160 MHz, two streams, −23 dBm — with the channel a snapshot rather than a fact: 5260 MHz at the
+  1st December measurement, 5520 MHz on 5th December. The rate is what repeats; the channel is the AP's choice
 - ✅ Ethernet: e1000e (Intel I219-LM) at 1000 Mb/s full duplex, 117.6 MB/s measured — about 94% of line rate
 - ✅† Ethernet to Wi-Fi failover, measured in both directions: one lost request and about 5 s without a working
   path when the cable came out, DHCP and the default route back 4–6 s after the re-seat, 64 of 64 requests
@@ -463,6 +465,8 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.6 — 5th December 2026.** The Wi-Fi row stops presenting one channel as the state: 5260 MHz on 1st
+  December, 5520 MHz on 5th, 1733 Mb/s both times. No tally movement.
 - **7.5 — 5th December 2026.** Adds the pull half to the USB evidence: the SanDisk went out while mounted,
   the framework removed the volume with nothing stale in `/proc/mounts`, and on re-insertion `fsck.exfat` read
   `Check OK` with the test folder intact. No tally movement.
