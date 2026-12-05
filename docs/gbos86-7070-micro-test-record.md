@@ -4,15 +4,15 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.2** · 5th December 2026
+**Document version: 7.3** · 5th December 2026
 
 ## 1. How to read this
 
-**38 of 74 checks pass — 51%** · ✅ 38 proved on this box · ⚠ 6 partial · ❌ 10 known failures ·
+**39 of 74 checks pass — 53%** · ✅ 39 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
 N/A 4 out of scope · ☐ 16 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Twenty-five rows carry it; every other tick was read over wireless adb on this machine.
+  Twenty-six rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -88,16 +88,34 @@ boot chain returns no verdict rather than a bad one, which is why the answer is 
   boot, `am get-current-user` reads 10
 - ✅ Wi-Fi, Bluetooth pairings and audio routing are device-wide: one association, `Bonded devices: 2`, one
   `AudioService`; the only per-user difference is which saved Wi-Fi entry a user holds
-- ⚠ Alerts from a background user stay in their own user, at the platform level
+- ✅† Alerts from the background user stay in their own user, and make no sound: two posts from user 0 eight
+  seconds apart produced nothing audible, while a post from user 10 on the same channel and volume chirped
+  immediately before and after
 
-```{details} Background-user alerts — counters, not ears
+```{details} Background-user alerts — counters, then ears
 A notification posted into user 0 (`cmd notification post -u 0`) is held in user 0's records:
 `cmd notification list` prints the user id as each key's first field, 2 keys for user 0 against 13 for user
 10, and the launcher's listener and the AI assistant are bound as user 10 only, so none of it reaches the
 foreground shade. Its alarms still run while it is in the background — `dumpsys alarm` read
 `u0a208:com.google.android.gms +611ms running, 21 wakeups` at 19:19 on 1st December 2026, one delivery more
 than the 20 at 19:18 with user 10 current, and the same sample drops user 0's pending count 8 → 7 as the
-delivered alarm leaves the queue. The ringing itself was not heard: no clock app is installed in user 0
+delivered alarm leaves the queue.
+
+The sound half was measured at the box on 5th December 2026, with the sequence that makes it a control rather
+than an anecdote. All four posts use the same `com.android.shell` channel (`shell_cmd`, importance 3,
+`mSound=content://settings/system/notification_sound`), notification volume at index 15, ringer not silenced,
+Do Not Disturb off:
+
+| Post | User | Heard |
+|---|---|---|
+| 1 | 10 | chirped |
+| 2, six seconds later | 0 | nothing |
+| 3 and 4, eight seconds apart | 0, 0 | nothing, nothing |
+| 5 | 10 | chirped |
+
+So the background user's notification is held in its own records and its sound is not played to the console —
+the person at the box neither sees it nor hears it. A clock app in user 0 would be the sharper test (an alarm
+has its own audio stream), and none is installed
 (`cmd package query-activities -a android.intent.action.SET_ALARM --user 0` finds none).
 ```
 
@@ -415,6 +433,10 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.3 — 5th December 2026.** `Alerts from the background user` ⚠ → ✅, and it gains a dagger: two
+  notifications posted into user 0 eight seconds apart produced no sound, while posts from user 10 on the
+  same channel, volume and ringer state chirped immediately before and after. The row now rests on ears as
+  well as counters. Tally: ✅ 39 · ⚠ 5 · ❌ 10 · N/A 4 · ☐ 16 — 39 of 74 pass.
 - **7.2 — 5th December 2026.** Withdraws one claim made in 7.1, which is why it carries its own entry. 7.1 said
   a 9.7-hour boot on 5th December had kept its first `audioserver` and played, and therefore retired the
   crash-and-restart reading. The log shows that boot logged one `onAudioServerDied` and started its surviving
