@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.3** · 5th December 2026
+**Document version: 7.4** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -24,18 +24,20 @@ is one machine's record of it, not the project's own documentation.
   field; NTFS sticks cannot mount; the box drives one display at a time, so there is no mirror or extend;
   `LOAD_WIFI=0` in `gbos.cfg` has no effect; `adb root` is refused; SELinux is permissive; phone pairing never
   completes.
-- **Partial** (5): wired analog audio came up audible on three of the four boots measured here and was mute
+- **Partial** (6): wired analog audio came up audible on three of the four boots measured here and was mute
   on the fourth, with nothing yet distinguishing them ([5.1](#s5-1)); the built-in speaker follows the same
   path; media switches to headphones when they are plugged in and back when they are pulled, but not to a
-  Bluetooth sink; the screensaver runs but nothing darkens the panel afterwards ([5.3](#s5-3)); and a second
-  monitor works, though attaching or detaching one hung this box twice (the measurements are in the record).
+  Bluetooth sink; the screensaver runs but nothing darkens the panel afterwards ([5.3](#s5-3)); a USB stick
+  mounts, reads and writes as exFAT — surviving an unannounced pull — while FAT32 is untested here and HFS+
+  never mounts; and a second monitor works, though attaching or detaching one hung this box twice (the
+  measurements are in the record).
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
-- **Not tested** (16): a webcam, printing, FAT32 and exFAT sticks, a game controller, wall power, the
-  headset mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal
-  disk and dual boot, Quick Share, the rest of the wake path, whether module additions survive an update,
-  where the ~30 s boot stall comes from, and a valid certification test.
+- **Not tested** (15): a webcam, printing, a game controller, wall power, the headset mic, Bluetooth audio on
+  2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal disk and dual boot, Quick Share,
+  the rest of the wake path, whether module additions survive an update, where the ~30 s boot stall comes
+  from, and a valid certification test.
 - **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
   [section 8](#s8). Keep banking and work accounts off it until SELinux is enforcing **and** Play Integrity
   returns a verdict — certification alone flips the Store's banner and no more.
