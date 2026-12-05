@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.43** · 4th December 2026
+**Document version: 6.44** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -21,7 +21,7 @@ Install, the fixes that needed code, and the full test record
 | Ethernet | Intel I219-LM, `8086:15bb`, driver `e1000e` |
 | Audio | Intel HDA `8086:a348` with the Realtek ALC3234 codec, driver `snd_hda_intel` |
 | Display | BenQ EW3270U, 3840×2160 at 60 Hz on DP-2; there is no built-in panel |
-| Power | PL1 65 W / PL2 100 W as RAPL (Running Average Power Limit) reports them; the brick's own rating is not recorded, and a 65 W Micro typically ships with a 90 W unit — no source is cited for that |
+| Power | PL1 65 W / PL2 100 W, read from RAPL (Running Average Power Limit) — `constraint_0_power_limit_uw` and `constraint_1_power_limit_uw`. The power brick's own rating is not read from anything and is not stated here |
 | Sleep | `s2idle`, and only with Block Sleep enabled — [section 2.3](#s2-3) |
 
 Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/proc/meminfo`, `/sys/block/*`,
@@ -65,24 +65,35 @@ What works, what is broken, and what nobody has looked at:
 - **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
   from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
-  Debian VM with network access and file sharing, and remote desktop over VNC from another machine on the
-  LAN.
-- **Broken**: Meta+arrow
-  window shortcuts are not bound; there is no CPU die temperature to read; Widevine is a software CDM at
-  L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED` on all four of its fields; NTFS sticks
-  cannot mount and the SD reader has no host controller; SELinux is permissive; `adb root` is refused
-  and there is no `su`; Chrome Remote Desktop cannot host from this box, because Android has no CRD
-  host at all; and phone pairing never completes.
-- **Partial**, two separate things. The analog codec path is the one the image's lid-mute can silence,
-  and the boot that showed it was 2nd December's; a cold boot on 4th December, with a plug in the front
-  jack, came up with the converters awake and played over `WIRED_HEADPHONES` and no manual restart —
-  because `audioserver` had died and init restarted it during start-up, section 2. HDMI/DP audio to the
-  monitor never needed that, and Bluetooth audio never did. Background-user alerts are measured in the
-  framework's own counters, not heard.
-- **Not tested**: a webcam, printing, USB sticks (FAT32 and exFAT), a game controller, and wall power.
+  Debian VM with network access and file sharing, remote desktop over VNC from another machine on the LAN,
+  and video out over USB-C on the rear bay (DP Alt Mode).
+- **Broken** (16): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
+  Widevine is a software CDM at L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED`
+  on all four of its fields; the Store still reads "Device is not certified" after registration; NTFS
+  sticks cannot mount; the SD reader has no host controller; SELinux is permissive; `adb root` is refused
+  and there is no `su`; ADB over a USB cable is impossible on this hardware; Chrome Remote Desktop cannot
+  host from this box, because Android has no CRD host at all; phone pairing never completes; media does not
+  switch itself between speaker, headphones and Bluetooth; the box drives one display at a time, so there is
+  no mirror or extend; there is no AV1 hardware decoder; and `LOAD_WIFI=0` in `gbos.cfg` has no effect.
+- **Partial** (5), four subjects. The analog codec path — the one the image's lid-mute can silence — carries
+  two rows: the 2nd December boot was silent, and a cold boot on 4th December, with a plug in the front
+  jack, came up with the converters awake and played over `WIRED_HEADPHONES` with no manual restart, because
+  `audioserver` had died and init restarted it during start-up (section 2). HDMI/DP audio to the monitor
+  never needed that, and Bluetooth audio never did. Background-user alerts are measured in the framework's
+  own counters, not heard. The screensaver starts and keeps the panel lit, but nothing darkens it after a
+  dream — the only darkening measured came from a timer on the Linux host, and that timer is disabled. And a
+  second monitor, which the box takes over within 27 ms of plug-in — except that two of the four
+  attach/detach attempts on 3rd December hung the machine with no reset entry, and the way back was the power
+  button.
+- **Not tested** (15): a webcam, printing, FAT32 and exFAT sticks, a game controller, wall power, the headset
+  mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (both need a physical swap),
+  a second internal disk and dual boot, Quick Share, the rest of the wake path, whether the module additions
+  survive an update, and where the ~30 s boot stall comes from. Section 1 is the list.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
-  Store's banner and no more, and banking apps read the verdict, not the banner ([section 5](#s5)).
+  Store's banner and no more, and banking apps read the verdict, not the banner ([section 5](#s5)). Plan for
+  one display: a second monitor can be driven, but attaching or detaching one hung this box, and the way back
+  is a power cycle.
 
 ## 0. Install and first boot
 
@@ -132,9 +143,10 @@ number typed. On this machine:
   at 477 s. An update that has to re-verify everything is the slow path: the copy takes 70→267 s for the
   component directories, then the verify takes about 790 s for 5224 files at roughly 0.15 s each, because it runs
   one `cmp` process per file — budget about 18 minutes for that, not half an hour.
-- The console prints nothing during the verify. It has not hung; `install.log` on the stick is where
-  `ok <file>` lines appear. A blank tty during install means power loss, not sleep — `consoleblank=0`
-  is on the kernel command line.
+- The console prints nothing for the whole of the verify, so a blank screen is the normal state there and
+  not evidence of a hang: `install.log` on the stick is where the `ok <file>` lines appear. Nor is a blank
+  screen sleep — `consoleblank=0` is on the kernel command line, and the verify runs one `cmp` per file in
+  the foreground. For those ~13 minutes the stick's log is the only witness to progress.
 - The success path ends in `poweroff`, so a blank screen at the end is the finished install.
 - Update is not a download. The update path re-copies only what differs, and skips `super.img` entirely
   when both sides report the same Google build and the stamps are trusted — the log then says
@@ -173,11 +185,11 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**38 of 74 checks pass — 51%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
-- ⚠ Wired analog audio at boot: works on a cold boot with a plug in the front jack — 4th December,
+- ⚠† Wired analog audio at boot: works on a cold boot with a plug in the front jack — 4th December,
   49 s in, converters awake and `WIRED_HEADPHONES` selected, playing by 2 min, no manual restart. The
   2nd December boot was silent with every converter parked; what the two boots do not share is a
   surviving first `audioserver` — on the 4th it died in start-up and init restarted it 43 s in
@@ -244,37 +256,31 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 
 **Window management** — all of it is in the table in section 3
 
-- ✅† Free-form windows: snap, maximise/restore, minimise, task switcher ([section 3](#s3))
-- ✅† Pointer and edge resize with a real mouse: dragging a window edge or corner resizes it. The earlier ☐
-  was a tooling limit, not an unknown: `input tap` and `input swipe` inject touchscreen-source events,
-  which the freeform resize path ignores, and the box enumerates three relative pointers in
-  `/proc/bus/input/devices` — Logitech `M510`, `M185/M225` and `M185` — against one K780 keyboard
-- ✅ Multiple instances of one app, launched from the desk. This is the desk's multi-instance control,
-  not `am start`: a second `am start` reuses the top-most instance ([section 3](#s3))
-- ✅† Drag and drop of text and files between windows — owner-confirmed at the box: a drag from one freeform
-  window lands in another, which is the one affordance `input` cannot reproduce because it injects the
-  touchscreen source ([section 3](#s3))
-- ✅† Desktop Chrome: sync, extensions and downloads work — checked in Chrome's own UI on the box, since
-  the profile is outside adb's reach: the account is signed in and syncing, an installed extension runs, and
-  a finished download opens
-- ✅† Keyboard Shortcuts Helper, right-click menus, hover states — owner-confirmed at the box: the helper opens,
-  a right-click raises the context menu, and hover states repaint on the pointer, none of which `input` can
-  produce because it injects the touchscreen source ([section 3](#s3))
-- ✅† Double-click to maximise: double-clicking a caption maximises the window; two injected taps on the
-  same caption do nothing
+- ✅† Free-form windows: snap, maximise and restore, minimise, task switcher — the table in section 3 is the
+  whole of what was measured ([section 3](#s3))
+- ✅† Pointer and edge resize with a real mouse; the earlier ☐ was a tooling limit, since `input tap` and
+  `input swipe` inject the touchscreen source, which the resize path ignores ([section 3](#s3))
+- ✅ Multiple instances of one app, from the desk: a second `am start` reuses the top-most instance
+  ([section 3](#s3))
+- ✅† Drag and drop of text and files between windows — owner-confirmed, and the one affordance `input`
+  cannot reproduce ([section 3](#s3))
+- ✅† Desktop Chrome: sync, extensions and downloads, read in Chrome's own UI because the profile is outside
+  adb's reach
+- ✅† Keyboard Shortcuts Helper, right-click menus, hover states — owner-confirmed; `input` cannot produce
+  any of the three ([section 3](#s3))
+- ✅† Double-click to maximise; two injected taps on the same caption do nothing
 - ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
   window left its frame unchanged at `[0,72][3840,2159]`
-- ☐ Printing to a network printer: both services are bound in `dumpsys print` for user 10
-  (`com.android.desktop.printservice.IppPrintService` and `com.android.bips.BuiltInPrintService`), and
-  discovery works — but this LAN advertises no printer. An mDNS browse from the Linux host returns 40-plus
-  services (`_googlecast`, Sonos, Spotify Connect, the router itself) and not one `_ipp._tcp` or
-  `_printer._tcp` entry, so the item is waiting on a printer, not on the box
+- ☐ Printing to a network printer: both services are bound in `dumpsys print` and discovery works, but this
+  LAN advertises no printer — an mDNS browse returns 40-plus services (`_googlecast`, Sonos, Spotify Connect,
+  the router itself) and not one `_ipp._tcp` or `_printer._tcp` entry — so the item waits on hardware, not on
+  the box
 
 **Display and graphics**
 
 - ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
-- ✅ Second monitor: hotplug works, and its attach/detach path can wedge the box — a hang this row records
-  as its caveat rather than grades against it. Measured on a 3840×2400
+- ⚠† Second monitor: hotplug works — the panel takes the desktop over — but two of the four attach or detach
+  attempts hung the box, which is what keeps this line partial. Measured on a 3840×2400
   USB-C touch panel on 3rd December 2026: with the panel attached at cold boot the built-in display is the
   one that comes up and the hand-over happens later, once the session is running; plugged in afterwards the
   panel takes the desktop over — DisplayManager flips the built-in display to OFF 27 ms after the panel
@@ -286,7 +292,7 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   display, no network on either address and a dead keyboard, with nothing in
   `persist.sys.boot.reason.history` until the power button, so a hang and not a reset. Recovery is the
   panel out, ~10 s on power, then boot. What it is not is a second screen: the next line
-- ❌ Two displays at once — mirror or extend, and with them mixed scaling and moving windows between
+- ❌† Two displays at once — mirror or extend, and with them mixed scaling and moving windows between
   screens: the box drives one output at a time. With both cables in, `card1-DP-2` and `card1-DP-3` both
   read `connected`, but only the active one is `enabled` with `dpms=On`; the other reads
   `enabled=disabled`, `dpms=Off`. So a dark monitor is an output the box stopped driving, not a monitor
@@ -296,9 +302,11 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   `force_desktop_mode_on_external_displays=1`, hung the box at the next hotplug (no display, no network,
   caps lock dead, and no reset in `persist.sys.boot.reason.history`)
 - ✅† Booting with the monitor on a different port works: the box comes up on the other connector too,
-  owner-confirmed at the box on 1st December 2026. Its DRM inventory is `card0-DP-1/-2/-3` and
-  `card0-HDMI-A-1/-2/-3`, and only the port in use reads `connected` — today DP-2 at 3840×2160, 60 Hz,
-  density 320
+  owner-confirmed at the box on 1st December 2026. One DRM device — `ls /sys/class/drm` lists `card1` and
+  `renderD128` only — with six connectors, `card1-DP-1/-2/-3` and `card1-HDMI-A-1/-2/-3`, of which only the
+  port in use reads `connected`: DP-2 at 3840×2160, 60 Hz, density 320, `enabled=enabled`, `dpms=On`. The
+  `card0-DP-*` paths in earlier versions of this page were a stale prefix — the `card0` that some boot
+  captures carry holds only `card0-Unknown-1`, the firmware framebuffer before `i915` binds
 - ✅ Video over USB-C (DP Alt Mode) on the optional rear port: proved on 3rd December 2026 with a native
   USB-C panel, against the criterion this line already carried. `card1-DP-3` flipped from `disconnected`
   to `connected` with modes the moment the cable went in — `3840x2400` and `3840x2160` on offer, EDID
@@ -361,8 +369,11 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   1000 Mb/s full duplex against this LAN's switch, and it is not merely nominally gigabit: three consecutive
   300 MB fetches from this LAN host measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second —
   117.6 MB/s, about 940 Mb/s or 94% of line rate — with `rx_errors`, `tx_errors` and `rx_crc_errors` all 0
-  and 4 TCP retransmits across 314 MB. `ethtool` shows the controller advertises up to 10 GbE but the switch
-  port advertises only 10/100/1000, so the gigabit ceiling is the far end, not the NIC
+  and 4 TCP retransmits across 314 MB. Both ends cap at 1 GbE: `ethtool eth0` on the box lists `Supported
+  link modes` and `Advertised link modes` ending at `1000baseT/Full` with nothing above it — the I219-LM PHY
+  has no 10 GbE mode — and the far end advertises `1000baseT/Full` too, so 1000 is the ceiling on both sides
+  and the 94% above is 94% of the NIC's own line rate. Re-read on 5th December 2026: `Speed: 1000Mb/s`,
+  `Duplex: Full`, `Link partner advertised link modes: … 1000baseT/Full`
 - ✅† Ethernet to Wi-Fi failover, measured in both directions on 1st December 2026: one lost request and
   about 5 s without a working path when the cable came out, DHCP and the default route back 4–6 s after
   the re-seat, and 64 of 64 requests still served over `eth0` with Wi-Fi off — the wired path is
@@ -449,11 +460,11 @@ the fake pack in [2.2](#s2-2)
 - ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
   ([section 4](#s4))
 - ☐ The module additions (coretemp, kvm_intel) and the `hook.sh` changes survive an update
-- ✅† Updates are a re-install from a stick, not a download: virtual A/B on disk and an `update_engine`
-  service run, but no OTA source is configured — no `update_engine` config directory, no Omaha URL
-  ([section 0](#s0))
+- ✅† Updating works, and only by stick: it is a re-install, not a download. Virtual A/B is on disk and an
+  `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
+  Omaha URL — so an installed system is updated by booting the stick ([section 0](#s0))
 - ☐ Where the ~30 s boot stall comes from, under different boot conditions
-- ❌ {#adb-root} Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
+- ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
   own app
 
 **Before daily use**
@@ -512,15 +523,17 @@ the fake pack in [2.2](#s2-2)
 
 ```{details} Evidence — the counters behind these ticks
 Everything on this list was measured on this machine on 1st and 2nd December 2026 unless its own line says
-otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the 22
+otherwise. Ticks without † came over wireless adb, not from earlier notes. † marks one of the 25
 results a shell alone could not produce, of three kinds: seven that need a pointer or a Settings screen —
 five window rows, because `input tap` and `input swipe` carry the touchscreen source, so a pointer
 affordance reads as a dead UI (the caption drag that snaps, the edge or corner drag that resizes, the
 double-click that maximises, the drag that carries text between windows, and the row covering the
 Shortcuts Helper, right-click menus and hover states), plus the development-environment toggle and the
-Debian guest, both of which live in Settings or the VM's own window; nine the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
+Debian guest, both of which live in Settings or the VM's own window; twelve the owner reported from using the box — Bluetooth audio, HDMI/DP audio to the monitor, Play
 Store installs and sync, on-device AI, `/data` persistence on the stick, a boot with the monitor on the
-other video port, 4K YouTube playback, switching users, and Chrome's sync, extensions and downloads; and six
+other video port, 4K YouTube playback, switching users, Chrome's sync, extensions and downloads, wired
+analog audio at boot, the second monitor, and two displays at once, where the Settings screen was read by
+eye; and six
 that needed hands or the installer rather than a shell — the keypress wake, the clean shutdown and power-on
 after a power cut, the internal-SSD install and the update path (their numbers come from `install.log` on
 the stick), the Ethernet cable pulls, where the box-side sampler recorded the result but a person unplugged
@@ -561,7 +574,11 @@ Dell hotkeys and the HDA jacks, but no `SW_LID`, and `/sys/class/switch/` is emp
 reports `LID_ABSENT`, `DesktopPowerService` treats that as a closed lid and sends `notifySuspend(true)` to
 the audio HAL, which stays suspended and muted. The upstream account and fix are at
 [gbos86.com/forum/t/71](https://gbos86.com/forum/t/71) (22nd November 2026); the same defect was first
-found on an OptiPlex 7040 with the same ALC3234 codec.
+found on an OptiPlex 7040 with the same ALC3234 codec. **The link from cause to symptom is inferred, not
+proven**, and the test that would settle it is a cold boot whose first `audioserver` survives intact — silent
+means the lid-mute account holds, audible means something else is at work. What this page has is silences
+that followed a HAL restart and one audible boot that followed a crash (Not proven, at the end of this
+section).
 
 **The DisplayPort path is exempt, and that is the answer to "no sound" on this box.** The fault is the
 codec's own converters being left asleep; HDMI/DP audio does not pass through them. Measured on the cold
@@ -776,12 +793,11 @@ table is the whole of what was measured.
 | Right-click menus, hover states, Shortcuts Helper | yes | owner-confirmed at the box on 2nd December 2026: the context menu opens, hover repaints, and the helper lists the bindings — all pointer affordances, so nothing here is an adb read-out |
 | Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
 
-The rows behind the ✅† marks in the list above are these, and they are the owner's: the caption drag that
-snaps, the edge or corner drag that resizes, the double-click that maximises, and the drag that carries text
-or a file from one window into another — plus the right-click menus, hover states and shortcuts helper, which
-no injected input reproduces faithfully. Everything else here was
-read over adb — including rows that also respond to injected input, which is why the table and the list agree
-on which ones carry a dagger.
+Five of these rows are the owner's rather than adb's — the caption drag that snaps, the edge or corner drag
+that resizes, the double-click that maximises, the drag that carries text between windows, and the
+right-click menus, hover states and shortcuts helper — because `input` injects the touchscreen source and
+cannot produce a pointer. Everything else here was read over adb, and section 1's rows carry the same
+daggers as these rows.
 
 One trap worth knowing: a drag that lands on the wrong window scrolls that window instead of snapping the
 one you meant. Confirm `mCurrentFocus` names the target package before dragging.
@@ -797,7 +813,7 @@ here is edited on the stick and takes effect at the next boot from it.
 | `MODE` | `ask` | `ask` shows the boot menu (live, install or update, boot the installed system) and waits; `live`, `install` or `boot` picks that entry without asking | yes — menu appears, install and boot both used |
 | `SHELL_AT` | `none` | `early` or `pre_android` drops to a root shell during boot; `none` is normal | no |
 | `LOAD_I915` | `auto` | `auto` coldplugs the graphics driver by hardware match, `1` forces it, `0` disables it | no |
-| `LOAD_WIFI` | `0` | `1` loads the Intel Wi-Fi driver from the stick, `0` leaves it alone | **no — Wi-Fi loads anyway, so `0` has no effect** |
+| `LOAD_WIFI` | `0` | `1` loads the Intel Wi-Fi driver from the stick; `0` is written to do nothing, and on this image it does nothing — `HWDETECT` loads the driver either way | **no — Wi-Fi loads with `0` set** |
 | `EXTRA_SLEEP` | `0` | seconds to pause before handing over to Android init; `0` is no pause | no |
 | `DENSITY` | `auto` | dpi; `auto` scales from the resolution, unset is Google's stock 260 | yes — 320 here |
 | `RESOLUTION` | empty | render smaller than the panel and scale up; empty is native | no |
@@ -870,10 +886,11 @@ certification path would have to clear that as well as the banner.
 The measurements that do not change a decision, kept out of the prose above.
 
 - **CPU**: i7-9700, 8 cores / 8 threads, 3.0 GHz base. PL1 65 W, PL2 100 W (RAPL `long_term` /
-  `short_term`), with a 7.99 s PL1 time window. Dell's Micro chassis is typically sold with a 35 W T-series
-  part, so a 65 W chip in a 1-litre box is worth knowing before copying any of this to another Micro —
-  the board evidence (part `0Y3R3K`) says 7070 MFF, and the CPU is what the firmware and `/proc/cpuinfo`
-  report.
+  `short_term`), with a 7.99 s PL1 time window. Dell's own Micro spec lists both the 35 W T-series parts and
+  the 65 W ones, so the i7-9700 at 65 W is an official option rather than a swapped chip, and the PL1/PL2
+  read-out is what confirms this unit is the 65 W build. Retail units most often ship with the T-series, so
+  copy these numbers to another Micro only after reading its own RAPL limits; the board evidence (part
+  `0Y3R3K`) says 7070 MFF, and the CPU is what the firmware and `/proc/cpuinfo` report.
 - **Thermal**: two zones only, `pch_cannonlake` (42 °C at idle) and `iwlwifi_1` (33 °C). No coretemp,
   no acpitz (`CONFIG_ACPI_THERMAL` is not set), no DPTF tables in the firmware, no IPMI device.
 - **Caption geometry**: the three caption buttons sit about 88 px apart, which is close enough that
@@ -932,7 +949,8 @@ path is independent of Wi-Fi. The reverse is not symmetric for `adb`: switching 
 ### B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026
 
 Wi-Fi is one client-mode manager for the whole box. Under user 11 `cmd wifi status` read the same SSID
-"UF" on the same BSSID, the same LAN address (withheld) and `Supplicant state: COMPLETED`, and `cmd wifi
+(withheld, as the addresses are) on the same BSSID, the same LAN address (withheld) and `Supplicant state:
+COMPLETED`, and `cmd wifi
 list-networks` listed the same saved network in both users. The status line differs in one field only: user
 10 reported `Security type: 2` (wpa2-psk) and user 11 `Security type: 4` (wpa3-sae), the two entries of
 this transition-mode AP, so which saved entry a user holds is per-user while the association underneath is
@@ -966,6 +984,31 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.44 — 5th December 2026.** Review pass. The tally moves, for the first time since 6.37:
+  `Second monitor` goes ✅ → ⚠, because the row grades a feature whose attach and detach path hung this box
+  twice on 3rd December, which is what ⚠ means by this page's own legend; 6.41's ✅ was the owner's call
+  against it. `38 of 74` — ✅ 39 → 38, ⚠ 4 → 5, ❌ 16, ☐ 15, and the summary's Partial paragraph now names
+  four subjects instead of three, the screensaver having been missing from it since 6.30. Three rows gain a
+  dagger they always needed — wired analog audio at boot (heard), the second monitor (seen, and its Settings
+  screen owner-checked) and two displays at once (owner-checked) — so the count is 25 and the evidence note
+  reads 7 + 12 + 6. Two corrections, both re-read on the box on 5th December 2026: `ethtool eth0` lists
+  `Supported link modes` and `Advertised link modes` ending at `1000baseT/Full`, and the far end advertises
+  it too, so the earlier "controller advertises up to 10 GbE, the switch is the ceiling" was wrong at both
+  ends — the I219-LM has no 10 GbE mode, and 117.6 MB/s is 94% of the NIC's own line rate. And
+  `ls /sys/class/drm` lists one device, `card1`, with six connectors, so the `card0-DP-*` prefix in the
+  display rows was stale: the `card0` some boot captures carry holds only `card0-Unknown-1`, the firmware
+  framebuffer before `i915` binds. Contradictions: a blank tty during the installer's verify is the normal
+  state there, not evidence of power loss; the `LOAD_WIFI` row's Effect column stops claiming a behaviour its
+  Verified column denies; the update row grades the stick path that works instead of an absence as a pass;
+  the Power row loses an uncited brick rating; and Appendix A stops implying a 65 W part is off-spec for this
+  chassis, which Dell's own Micro table contradicts. Clarity: section 2.1 puts the falsification test beside
+  the cause rather than 300 words after it. Structure: the nine window rows are one line each with the table
+  as the record, and this changelog keeps the last four versions in prose and folds 6.40 back to 6.13 into a
+  table. Mechanical: B.1–B.3 gain anchors and contents entries, inline code wraps on a phone, every page
+  carries a description and a canonical URL, a bullet's anchor marker no longer reaches the committed
+  copy, the SSID is
+  withheld as the addresses are, the leak gate drops a port pattern the page no longer contains, and a new
+  gate fails the build when the headline count and the graded rows disagree.
 - **6.43 — 4th December 2026.** `Analog speaker at boot` ❌ → ⚠, and the intro's Broken bullet loses the
   audio clause. The owner reported wired audio working; the re-test agrees. Cold boot at 14:06:48 with a
   plug in the front jack, no `su`, no manual restart: two converters at `stream=1` and `WIRED_HEADPHONES`
@@ -985,207 +1028,37 @@ right after a mode flip.
   changes — one logical display, the 27 ms hand-over, the brief mirror, the 4117×2400 anisotropy mode and
   both hangs stay in the row in the same words, recovery included. The summary's Partial paragraph goes
   back from three subjects to two. Tally `38 of 74` → `39 of 74`, ✅ 38 → 39 and ⚠ 4 → 3.
-- **6.40 — 3rd December 2026.** `Second monitor` goes ✅ → ⚠, on the owner's own standard that ⚠ means works
-  only with a caveat. The caveat is the attach/detach path: two of the four display transitions that
-  afternoon hung the box — attaching with `force_desktop_mode_on_external_displays=1` set and detaching
-  with it at 0 — each with no display, no network on either address and a dead keyboard, and no history
-  entry until the power button, so a hang rather than a reset. The row keeps every measurement it had (one
-  logical display, the 27 ms hand-over, the brief mirror, the 4117×2400 anisotropy mode) and names the
-  recovery. The summary's Partial paragraph goes from two subjects to three to match. Tally `39 of 74` →
-  `38 of 74`, ✅ 39 → 38 and ⚠ 3 → 4.
-- **6.39 — 3rd December 2026.** Second display, mechanism corrected after a cold boot with the panel
-  attached. `Second monitor` now records the ordering — the built-in comes up first, the hand-over happens
-  once the session runs, and the owner saw the two mirror briefly before the built-in went dark.
-  `Two displays at once` gains the DRM evidence that settles it: both connectors `connected`, only the
-  active one `enabled` with `dpms=On`, so a dark panel is an undriven output rather than a monitor saving
-  power. It also records the absence of any control: no Settings entry with the panel attached, no `wm` or
-  `cmd` switch, and the force-desktop flag still the only lever, which hangs the box. Verdicts unchanged,
-  `39 of 74`.
-- **6.38 — 3rd December 2026.** A second display, measured on the USB-C bay. `Video over USB-C (DP Alt
-  Mode)` goes ☐ → ✅ on the criterion that line already set: a native USB-C panel flipped `card1-DP-3`
-  from `disconnected` to `connected` with modes and EDID `HG560T34` on plug-in. `Second monitor` splits in
-  two: hotplug is ✅ — the panel takes the desktop over and DisplayManager turns the built-in display off
-  27 ms later, app space 4117×2400 over a 3840×2400 panel — and the new `Two displays at once` line is ❌,
-  because the image keeps one logical display, so there is no mirror, no extension, no mixed scaling and no
-  moving windows between screens; `force_desktop_mode_on_external_displays=1`, the only documented switch,
-  hung the box at the next hotplug with no reset recorded. Tally `37 of 73` → `39 of 74`, and the
-  Not-tested list drops its second monitor.
-- **6.37 — 3rd December 2026.** WireGuard re-run; the verdict moved, not just the wording. The always-on
-  row goes ⚠ → ✅. The rig was rebuilt on this box as a split tunnel and `always_on_vpn_app` is enforced,
-  measured twice: `Bringing tunnel dell7070-wg UP` 37 s after one boot and 11 s after the switch to the
-  user on another, `Established by com.wireguard.android on tun0` both times, no input to the app, the
-  tunnel then holding. The row names the caveat that goes with it — enforcement is at user unlock, so a
-  box parked at the user-selection screen has no tunnel. Evidence corrected: a `ping`/`curl` from `adb
-  shell` was never a tunnel measurement, because the shell uid is outside the VPN's `uidrange` rule and
-  the server answers its tunnel address over the LAN as well, so the earlier shell-side 200 was a false
-  positive; the proof is app traffic, and the section 1.1 bullet now carries the route table and the rule
-  that also explain why a split tunnel leaves adb alone. Attribution corrected: every reset in
-  `persist.sys.boot.reason.history` is `reboot,shell` — the host's own `adb reboot` — so "the VPN comes up
-  and then the box reboots" was the harness, not the box. Tally `36 of 73` → `37 of 73`; the Partial
-  paragraph drops from three subjects to two.
-- **6.36 — 3rd December 2026.** Review pass, every finding applied. Structure: the three measurement
-  reports that ran 170–350 words inside checklist rows — Ethernet failover, multi-user
-  Wi-Fi/Bluetooth/audio, and the WPA3 test — move to a new Appendix B, with the failover timeline as a
-  table; each row keeps a one-line verdict that links there, and every figure is carried over. The spec
-  table becomes a listed section instead of an unlisted one, so the contents panel opens with it.
-  Clarity: `PCH`, `ELD`, `xHCI`, `GPE`, `SSDT` and `RAPL` are expanded where they first carry weight, and
-  a line names the three look-alike tokens (`gbOS86`, `GBOSSYS`, `gbos.*`). The † accounting now names
-  the seven rows it counts: it declared seven, enumerated nine and never named the free-form-windows
-  row, while 7 + 9 + 6 already added to the 22 marks in the list. Duplication: the 64 GB claim is stated
-  once in the spec row, once in the check that would prove it and once in the owner's caption, instead of
-  five times, and 6.35 no longer re-narrates the measurement 6.34 carries. Ambiguity: the verdict says
-  Play Integrity rather than certification, because section 5 records that registration flips the banner
-  and not the verdicts; the `gbos.cfg` Effect column says what each value does — `LOAD_WIFI` and
-  `EXTRA_SLEEP` had described their keys, not their values — and `commented` reads `commented out`; the
-  window table's restore row says frame, since box is the machine everywhere else. Prose: the 190-word
-  BIOS audio sentence is three; the Works list carries one `and` at the end, so remote desktop no longer
-  reads as part of the Debian VM line; the Partial paragraph names its three subjects. Section 1.1 now
-  opens with WireGuard — the one VPN this box has actually carried — instead of burying it as an aside in
-  the SSL/TLS bullet. Correction: Google does not build laptops — it builds the OS experience — so the
-  chapter-2 premise now says Googlebook OS targets the laptop class the OEMs build, rather than
-  "Google's own laptop". Typos: `the same
-  the LAN address` — a sanitiser artefact from `the same` plus `the LAN address`, which also put a
-  placeholder in a code span; `then the verify about 790 s`; `-1 and -3`; and the four-dot `dumpsys
-  battery set`. The WireGuard rig was rebuilt on 3rd December 2026 and re-run on this box, where the Play app
-  failed while a kernel client on the same key succeeded; 1.1 carries that result and the ⚠ above stays the
-  1st December measurement. Number style from here: measured quantities and counts of
-  results are digits. Counts unchanged — 36 of 73, 22 daggers, ✅ 36 · ⚠ 4 · ❌ 16 · ☐ 17.
-- **6.35 — 2nd December 2026.** Wi-Fi, Bluetooth pairings and audio routing are ✅ across users on the
-  owner's call, not ☐; the measurement is the 6.34 paragraph, unchanged and not repeated here. The
-  switching-users line no longer calls user 11 the next subject, because it has now been the subject.
-  `36 of 73` — ✅ 35 → 36, ☐ 18 → 17.
-- **6.34 — 2nd December 2026.** The multi-user line on Wi-Fi, Bluetooth and audio routing carries its
-  measurement instead of the bare ☐. The box was switched to user 11 and back, and all three read the same
-  in both users: one association on the same BSSID and address with the saved network visible to each,
-  `Bonded devices: 2` under both, and one `AudioService` whose `STREAM_MUSIC` block is identical index for
-  index and still routed to `hdmi(400)`. It stays ☐ for the one part that was not measured — an app in
-  user 11 using them — and it records that the K780's ACL dropped at the switch without attributing it.
-  Tally unchanged: `35 of 73`, ☐ 18.
-- **6.33 — 2nd December 2026.** The Keyboard Shortcuts Helper, right-click menus and hover states are ✅ on the
-  owner's report, not ☐ — the helper opens, a right-click raises the context menu and hover repaints, and none
-  of that is reachable through `input`, which injects the touchscreen source. It takes the seventh place in the
-  first dagger group and the count sits at twenty-two; the window table gained a row for the three, and the
-  paragraph under it names them. `35 of 73` — ✅ 34 → 35, ☐ 19 → 18.
-- **6.32 — 2nd December 2026.** Drag and drop between windows is ✅ on the owner's report, not ☐: text and files
-  move from one freeform window into another. It carries a dagger because `input` injects the touchscreen
-  source and cannot produce a pointer drag, which makes it the fourth such gesture — twenty-one daggers now,
-  with the evidence note reading six in that group. The window table in section 3 gained the row, the
-  paragraph under it names the drag, and the Works summary carries it. `34 of 73` — ✅ 33 → 34, ☐ 20 → 19.
-- **6.31 — 2nd December 2026.** The last three findings of the 6.30 review. Desktop Chrome now says how it was
-  checked and carries a dagger — the profile is outside adb's reach, so the sync state, an installed extension
-  and a finished download were read in Chrome's own UI — and the VNC line carries one too, because the only
-  hand work in that chain is the fast-mode consent tap. That puts the dagger count at twenty, and the evidence
-  note now accounts for twenty: five adb cannot produce, nine the owner reported, six that needed hands or the
-  installer. Thousands separators follow one rule (from five digits up, never on resolutions or identifiers),
-  so `65,536 MB`, `32,768 MB` and `5224 files`.
-- **6.30 — 2nd December 2026.** Review pass, every finding applied, three of them first. The screensaver is now
-  two facts instead of one conflated line: the dream starts and keeps the panel lit, and nothing in the
-  framework darkens it afterwards — the only darkening measured came from a host timer, and that timer is
-  disabled. The † count is eighteen and the evidence note accounts for all of them; HDMI/DP audio was the one
-  missing, and the legend now reads "hands, eyes or the installer" rather than "the owner at the box", which
-  is what the note actually counts. The intro's "sound is silent" is narrowed to the analog speaker, which is
-  what 2.1 measures. Contradictions: registration no longer claims to unblock Play installs that already work;
-  the reboot is a workaround, not a repair; Private DNS carries an IP literal, not a hostname; the health HAL
-  moves toward a shutdown rather than shutting down; Play Integrity returns `UNEVALUATED` rather than failing a
-  device verdict; the Memory header and its 64 GB check stop using "proved"/"proven", which the legend keeps
-  for ✅; and the Works list drops the mouse from the Bluetooth line. Terms and units: GSF, GMS, SSAID, EBUSY
-  and TWA are defined where they first appear, the 0.4 heading is `adb`, the checklist heading is `gbOS86`,
-  and a KernelSU grant has one name. The BIOS date is resolved — `bios_date` reads `09/04/2025` month first,
-  so 4 September 2025, published 15 October 2025 — and the row now says both, with 2666 MHz, 3.0 GHz and
-  300 MB normalised. Structure: the contents list carries Appendix A and the Changelog, and the `adb root` row
-  has its own anchor, which 0.4 and section 6 link to instead of the chapter. The caption's USB-C note is
-  superseded by the memory caption of 6.28; that hardware point now lives in the USB-C check. `33 of 73` —
-  unchanged.
-- **6.29 — 2nd December 2026.** Units normalised to the page's own convention: the caption reads `64 GB … (as
-  2 × 32 GB)` rather than `64GiB … (as 2x32)`, and the memory row states the fitted capacity as **16 GB** with
-  the kernel's own figure beside it (`MemTotal` 16,071,076 KiB) instead of a lone GiB conversion. 6.28's entry
-  was corrected to match the caption it describes. Counts unchanged.
-- **6.28 — 2nd December 2026.** The caption under the photo is the owner's own account of the memory: 64 GB as
-  2 × 32 GB, working under CachyOS and Windows 11 before it was removed. The spec row, the note under the table
-  and the 64 GB check now cite that testimony instead of a bare "ran in this unit", which is what the caption
-  makes public. Counts unchanged.
-- **6.27 — 2nd December 2026.** Memory now records what the chassis takes, not just what is fitted: two DDR4
-  SODIMM slots, Dell's 32 GB rating, and 64 GB working in fact — 2 × 32 GB ran in this unit and has been
-  removed, with a field report on BIOS 1.35.0 showing 65,536 MB in dual channel at 2666. Two ☐ checks added in
-  a new **Memory** group: 32 GB and 64 GB on gbOS86, the second above Dell's rating. Neither can be read from
-  the OS — the SMBIOS table is `0400 root` and the image has no `su` — so both wait on a physical swap.
-  `33 of 73` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 18 → 20.
-- **6.26 — 2nd December 2026.** The two bays are now recorded: the M.2 2280 slot and the 2.5-inch bay can both
-  be populated (Dell's storage-combinations table), this unit runs one disk, and the 512 GB drive it shipped
-  with is not fitted. A new ☐ check covers what that leaves unknown — whether Android surfaces a second
-  physical disk at all — with the reason it is plausible: root discovery is by label (`GBOSSYS`) and `nvme` is
-  built into the kernel beside four AHCI ports. The intended use is a Linux install on the second disk.
-  `33 of 71` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 17 → 18.
-- **6.25 — 2nd December 2026.** The spec table now records the storage slot: one full-size M.2 2280,
-  PCIe 3.0 ×4 NVMe or SATA, to 2 TB, taken from Dell's storage table rather than from a read-out. The kernel
-  cannot see the slot — the fitted SanDisk presents as a single SATA disk on `ata1` at 6.0 Gbps, and an M.2
-  SATA drive and a 2.5-inch one look identical to it — so the row is cited and says so. Counts unchanged.
-- **6.24 — 2nd December 2026.** One check added for video over USB-C: a screen on the Type-C port of the
-  optional rear bay, which Dell lists as `VGA/DP1.2/HDMI2.0/Type-C Alt Mode/DP-Alt mode`. It is ☐, because
-  alt-mode negotiation sits below the kernel's view — `/sys/class/typec/` is empty and no `tcpm` driver loads —
-  so nothing on the image can predict it; the read-back that settles it is one of the idle DP connectors
-  turning `connected` with modes. `33 of 70` — ✅ unchanged; ⚠ 4, ❌ 16, ☐ 16 → 17.
-- **6.23 — 2nd December 2026.** The photo at the top is replaced with the front three-quarter and rear render
-  supplied by the owner (937 × 1136 native, no resampling). The caption at that point was the note about this
-  unit's extra USB-C port, and this entry left it alone; the alternative text now
-  describes this image — front power button, audio jacks, one USB-C and one USB-A, and at the rear the
-  optional port bay, Ethernet, four USB-A and two DisplayPorts. Counts unchanged.
-- **6.22 — 2nd December 2026.** The photo is the native 908 px render rather than a 1440 px upscale, and the
-  figure is capped at 600 px rather than 720: on a 2× display that is a 1.3× upscale instead of 1.6×, the
-  closest to pixel-parity this source allows (exact parity is 454 px). Counts unchanged.
-- **6.21 — 2nd December 2026.** The caption under the photo now says what the picture does not show: this
-  unit carries an extra USB-C port where the render has a blank expansion slot. The renderer's image rule
-  gained an optional title so the alternative text can describe the image while the caption carries that
-  note — `![alt](path "caption")`. Counts unchanged.
-- **6.20 — 2nd December 2026.** The machine's specification and its BIOS version now sit together in one
-  table at the top of the page, replacing four prose bullets: system and board identifiers, **BIOS 1.35.0
-  dated 04/09/2025**, i7-9700, 15.3 GiB usable, the 256 GB SanDisk SSD with its sector count, the Intel
-  UHD 630 / I219-LM / HDA-a348 devices with their drivers, the monitor, power limits and the sleep state.
-  Every row was read off this box today; the only carried-over claim is the brick rating, marked as such.
-  Counts unchanged.
-- **6.19 — 2nd December 2026.** The page now opens with a picture of the machine: an OptiPlex 7070 Micro
-  from front and rear, with the two DisplayPort outputs the monitor — and its audio — arrives on.
-  `tools/md2html.py` gained exactly one block rule for it, so a line that is only `![caption](path)`
-  renders as a captioned `<figure>` pointing at a repo-relative asset, with a width cap and no page break
-  inside. Image metadata is stripped before it is committed. Counts unchanged.
-- **6.18 — 2nd December 2026.** The BIOS list answers the audio question it used to wave off: the 7070's
-  `Audio` page offers `Enable Audio`, `Enable Microphone` and `Enable Internal Speaker`, and none of them
-  fixes boot silence — `Enable Audio` off takes DisplayPort audio with it, because DP audio and the
-  ALC3234 share the one `HDA Intel PCH` controller; `Enable Internal Speaker` off leaves Android routing to
-  a `BUILTIN_SPEAKER` that no longer makes sound. Counts unchanged. That page's wording came from Dell's
-  OptiPlex 7070 specification and owner's manuals, not from a read of this machine's firmware.
-- **6.17 — 2nd December 2026.** Audio over DisplayPort is followed through to routing, which is where the
-  other half of "no sound" lives: with the monitor on DP and a soundbar connected over A2DP, media can stay
-  pinned to the built-in speaker — the output the lid-mute fault silences — and `cmd audio
-  set-preferred-output-device` moves it without root. Section 2.1 carries the measured 17:29–17:31
-  timeline, and the auto-switching line drops from ☐ to ❌ on the same measurement, since the policy chose
-  the speaker while both sinks were connected. `33 of 69` — ✅ unchanged; ⚠ 4, ❌ 15 → 16, ☐ 17 → 16.
-- **6.16 — 2nd December 2026.** HDMI/DP audio is ticked on the owner's own test and re-checked over adb:
-  the DisplayPort path works on a cold boot with `audioserver` untouched — an ELD parsed for the port in
-  use and the framework already routed to `type:hdmi` — so the ⚠ that made it depend on the HAL restart
-  was wrong, and the ❌ on boot-time silence is narrowed to the analog speaker. `33 of 69` — ✅ 32 → 33,
-  ⚠ 5 → 4.
-- **6.15 — 2nd December 2026.** The screensaver line is back to ⚠ on the owner's instruction — the host guard is
-  a caveat, not a failure, and 6.14 should not have moved it. As re-read for this version
-  `gbos-dream-guard.timer` is `disabled; preset: enabled` and `inactive (dead)`, with the box carrying
-  `screensaver_enabled=1`, `screensaver_activate_on_sleep=1` and a 20-minute timeout, so the caveat is real:
-  the panel darkens only when that timer on the Linux host is armed. `32 of 69` — ✅ unchanged; ⚠ 4 → 5 and
-  ❌ 16 → 15.
-- **6.14 — 2nd December 2026.** Review pass, nineteen findings, all applied. Verdicts corrected rather than
-  wording only: phone pairing
-  is ❌ (section 5 already recorded the retry stalling), and the always-on VPN and the background-user alerts
-  drop to ⚠ because the tunnel was removed and the alert path was never heard. Five lines gained a dagger and
-  the evidence note now says what † covers — the keypress wake, power-cut recovery, the two stick installs and
-  the cable pulls were never adb results. The failover timeline explains the sampler's `curl -m 3` + `sleep 2`
-  cadence that makes a 14:54:24 → 14:54:29 gap, and its counter pair is corrected to 3 up / 2 down. The install
-  time is 8 minutes measured, 18 for a re-verifying update. `32 of 69` — pass count 34 → 32, denominator
-  unchanged.
-- **6.13 — 2nd December 2026.** Two remote-access lines, one per product, both measured rather than
-  assumed: Chrome Remote Desktop is ❌ because Android has no CRD host — the Play app is a TWA and the
-  one inbound path needs `getDisplayMedia`, which on this build only reaches a browser tab — while
-  droidVNC-NG is ✅, serving a real desktop to a VNC client and taking input back, and starting itself
-  after a reboot with no consent tap. The denominator grew by two, 67 → 69, because these are new lines
-  rather than a reclassification, and the pass count rose with them, 33 → 34. `34 of 69`.
+| Version | Date | What changed |
+|---|---|---|
+| 6.40 | 3rd December 2026 | `Second monitor` ✅ → ⚠ on the attach/detach hang; `38 of 74` |
+| 6.39 | 3rd December 2026 | Second display: built-in comes up first, the hand-over follows the session, one output driven at a time |
+| 6.38 | 3rd December 2026 | USB-C DP Alt Mode ✅ on a real panel; `Two displays at once` ❌ added; `39 of 74` |
+| 6.37 | 3rd December 2026 | Always-on VPN ⚠ → ✅, enforced at user unlock and measured twice; the shell-side tunnel proof corrected as a LAN false positive; resets attributed to `adb reboot` |
+| 6.36 | 3rd December 2026 | Review pass: three long measurement reports moved to Appendix B, the spec table listed, terms expanded, daggers reconciled at 22 |
+| 6.35 | 2nd December 2026 | Multi-user Wi-Fi, Bluetooth and audio ✅ on the owner's call; `36 of 73` |
+| 6.34 | 2nd December 2026 | The multi-user row carries its measurement and stays ☐ for the app-level half |
+| 6.33 | 2nd December 2026 | Shortcuts Helper, right-click and hover ✅; the window table gains the row; 22 daggers |
+| 6.32 | 2nd December 2026 | Drag and drop between windows ✅; 21 daggers |
+| 6.31 | 2nd December 2026 | Desktop Chrome and VNC carry daggers; the dagger rule and the thousands-separator rule stated |
+| 6.30 | 2nd December 2026 | Review pass: the screensaver split into two facts, the dagger count reconciled at 18, terms and units normalised, the `adb root` row anchored |
+| 6.29 | 2nd December 2026 | Units: `64 GB (2 × 32 GB)` in the caption, fitted capacity as **16 GB** with `MemTotal` beside it |
+| 6.28 | 2nd December 2026 | The photo caption is the owner's account of the 64 GB, and the spec row and the check cite it |
+| 6.27 | 2nd December 2026 | Memory group added: two slots, Dell's 32 GB rating, 64 GB working in fact; two ☐ checks |
+| 6.26 | 2nd December 2026 | Both storage bays recorded, and a ☐ check for whether Android surfaces a second disk |
+| 6.25 | 2nd December 2026 | The M.2 2280 slot recorded from Dell's table, with what the kernel cannot see about it |
+| 6.24 | 2nd December 2026 | Video over USB-C added as ☐; alt-mode sits below the kernel's view |
+| 6.23 | 2nd December 2026 | The photo replaced with the owner's render, and the alternative text made to describe it |
+| 6.22 | 2nd December 2026 | The figure capped at 600 px, the closest to pixel parity the source allows |
+| 6.21 | 2nd December 2026 | Image captions: `![alt](path "caption")`, so the alt text describes the picture |
+| 6.20 | 2nd December 2026 | One spec table at the top replaces four prose bullets |
+| 6.19 | 2nd December 2026 | The page opens with a picture of the machine; one figure rule in the renderer |
+| 6.18 | 2nd December 2026 | The BIOS audio page answered: neither switch fixes boot silence, and `Enable Audio` off takes DisplayPort audio with it |
+| 6.17 | 2nd December 2026 | DisplayPort audio followed through to routing; `set-preferred-output-device`; auto-switch drops to ❌ |
+| 6.16 | 2nd December 2026 | HDMI/DP audio ✅ on the owner's own test; boot-time silence narrowed to the analog speaker |
+| 6.15 | 2nd December 2026 | The screensaver back to ⚠ on the owner's instruction: the host guard is a caveat |
+| 6.14 | 2nd December 2026 | Review pass, nineteen findings: phone pairing ❌, the VPN and background alerts ⚠, five rows daggered |
+| 6.13 | 2nd December 2026 | Remote access: Chrome Remote Desktop ❌ for want of an Android host, droidVNC-NG ✅; `34 of 69` |
+
 Earlier versions — 6.12 back to 1.0, from the SAE test and the restructure through the window-management
 corrections to the first silent-audio diagnosis — are in the repository's history:
 [github.com/barmynon/gbos86-notes](https://github.com/barmynon/gbos86-notes/commits/main).

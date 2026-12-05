@@ -8,7 +8,7 @@ rather than wrap. Produces one file — inline styles only, with repo-relative i
 `![caption](path)` becomes a captioned figure), a contents panel built
 from the ## headings, and a print stylesheet that drops the panel so Ctrl-P yields a clean PDF.
 
-  usage: md2html.py input.md output.html "Document title"
+  usage: md2html.py input.md output.html "Document title" ["description"] ["canonical url"]
 
 Serve the result from a directory an existing web service already exposes rather than opening a new
 port; on mss1-max that is ~/mss1-max-hwinfo/static/, which is already allowed to the tailnet on :8090.
@@ -32,7 +32,7 @@ h2 { font-size:1.32em; margin:2.1em 0 .6em; padding-top:.55em; border-top:1px so
 h3 { font-size:1.08em; margin:1.7em 0 .45em; color:var(--acc); }
 p { margin:.72em 0; }
 code { font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.88em;
-  background:var(--code); padding:.12em .35em; border-radius:4px; }
+  background:var(--code); padding:.12em .35em; border-radius:4px; overflow-wrap:anywhere; }
 pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px;
   overflow-x:auto; margin:1.1em 0; }
 pre code { background:none; padding:0; font-size:.8em; line-height:1.5; white-space:pre; }
@@ -265,6 +265,8 @@ def render(md: str) -> str:
 
 def main():
     src, dst, title = sys.argv[1], sys.argv[2], sys.argv[3]
+    desc = sys.argv[4] if len(sys.argv) > 4 else ""
+    canon = sys.argv[5] if len(sys.argv) > 5 else ""
     md = open(src, encoding="utf-8").read()
     body = render(md)
 
@@ -288,6 +290,11 @@ def main():
         elif m := re.match(r"^### (\d+)\.(\d+)\s+(.+)$", line):
             a, b, text = m.groups()
             toc.append(f'<li class="sub"><a href="#s{a}-{b}">{a}.{b} {html.escape(text)}</a></li>')
+        elif m := re.match(r"^### ([A-Z])\.(\d+)\s+(.+)$", line):
+            # An appendix subsection ("### B.1 Ethernet to Wi-Fi failover") is cited by number in prose
+            # and the checklist, so it belongs in the contents list beside the chapter subsections.
+            whole = f"{m.group(1)}.{m.group(2)} {m.group(3)}"
+            toc.append(f'<li class="sub"><a href="#{slug(whole)}">{html.escape(whole)}</a></li>')
 
     def h2(m):
         num, text = m.group(1), m.group(2)
@@ -300,6 +307,11 @@ def main():
     # instead of the whole chapter.
     body = re.sub(r"<h3>(\d+)\.(\d+)\s+(.*?)</h3>",
                   lambda m: f'<h3 id="s{m.group(1)}-{m.group(2)}">{m.group(1)}.{m.group(2)} {m.group(3)}</h3>', body)
+    # Any remaining third-level heading — the appendix subsections, "### B.1 …" — gets an anchor derived
+    # from its own text, so the contents list and the prose can both link to it. Tags are stripped before
+    # slugging so a heading containing a code span still yields a stable id.
+    body = re.sub(r"<h3>(.*?)</h3>",
+                  lambda m: f'<h3 id="{slug(re.sub(r"<[^>]+>", "", m.group(1)))}">{m.group(1)}</h3>', body)
 
     # title first, then the contents panel
     if h1 := re.search(r"<h1>(.*?)</h1>", body, re.S):
@@ -317,6 +329,8 @@ def main():
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+{f'<meta name="description" content="{html.escape(desc, quote=True)}">' if desc else ''}
+{f'<link rel="canonical" href="{html.escape(canon, quote=True)}">' if canon else ''}
 <title>{html.escape(title)}</title><style>{CSS}</style></head>
 <body><main>
 {titleblock}

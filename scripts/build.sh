@@ -23,6 +23,8 @@ GUIDE_SLUG=gbos86-dell7070-micro-guide
 build_report() {
   SRC=$1
   SLUG=$2
+  DESC=$3
+  CANON=$4
   [ -f "$SRC" ] || { echo "missing source: $SRC" >&2; exit 1; }
 
   # 1. sanitise. Private identifiers only: LAN addresses, the adb port that rides with one, and
@@ -39,11 +41,17 @@ build_report() {
   HDR=$(sed -n 's/^\*\*Document version: \([0-9][0-9.]*\)\*\*.*/\1/p' "docs/$SLUG.md" | head -1)
   [ -n "$HDR" ] || { echo "missing 'Document version:' header in docs/$SLUG.md" >&2; exit 1; }
 
-  # 3. render with the same renderer the site uses.
-  python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITLE"
+  # 3. render with the same renderer the site uses, carrying the page's description and canonical URL.
+  python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITLE" "$DESC" "$CANON"
 
-  # 4. leak gate. grep -q alone decides; never a pipeline's exit status.
-  for pat in '192\.168\.' '/home/' 'mss1-max' '35839' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
+  # 3b. a bullet's "{#anchor}" marker is renderer syntax: it becomes id="…" on the <li> and has no business
+  #     in the committed markdown, where GitHub would print it. Strip it after the render, not before.
+  sed -i -E 's/ \{#[A-Za-z0-9_-]+\}//g' "docs/$SLUG.md"
+
+  # 4. leak gate. grep -q alone decides; never a pipeline's exit status. The wireless-debugging port the
+  #    page quotes is deliberately published — it is random per dialog and useless without the address,
+  #    which is withheld — so it is not a pattern here.
+  for pat in '192\.168\.' '/home/' 'mss1-max' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
     for f in "docs/$SLUG.md" "$SLUG.html"; do
       if grep -qE "$pat" "$f"; then
         echo "LEAK in $f: $pat" >&2
@@ -60,15 +68,30 @@ build_report() {
     exit 1
   }
 
-  echo "ok: $SLUG.html ($(wc -c < "$SLUG.html") bytes), $SECTIONS numbered sections, version $HDR"
+  # 6. tally gate: the headline "N of M checks pass" is a claim about the list, so count the graded rows and
+  #    the ✅ rows in the sanitised source and fail when they disagree. A verdict change that leaves the
+  #    headline behind is the one error a reader cannot see, and it has happened before.
+  ROWS=$(grep -cE '^- (✅|⚠|❌|☐)' "docs/$SLUG.md")
+  PASS=$(grep -cE '^- ✅' "docs/$SLUG.md")
+  HEAD=$(sed -n 's/^\*\*\([0-9]\{1,\}\) of \([0-9]\{1,\}\) checks pass.*/\1 \2/p' "docs/$SLUG.md" | head -1)
+  [ "$HEAD" = "$PASS $ROWS" ] || {
+    echo "tally gate in $SLUG: headline reads '$HEAD', rows count $PASS pass of $ROWS" >&2
+    exit 1
+  }
+
+  echo "ok: $SLUG.html ($(wc -c < "$SLUG.html") bytes), $SECTIONS numbered sections, $PASS of $ROWS checks, version $HDR"
 }
 
 # The previous edition is retired as of 5.3: everything it held now lives in the guide, which is the
 # only report. Its URL stays in the build as a stub so bookmarks and inbound links still resolve.
-build_report "${GBOS_GUIDE_SRC:-$HOME/docs/gbos86-dell7070-guide.md}" "$GUIDE_SLUG"
+build_report "${GBOS_GUIDE_SRC:-$HOME/docs/gbos86-dell7070-guide.md}" "$GUIDE_SLUG" \
+  "One OptiPlex 7070 Micro running gbOS86, a third-party Googlebook OS build: 74 measured checks, the audio and battery workarounds, and what stays broken." \
+  "https://barmynon.github.io/gbos86-notes/$GUIDE_SLUG.html"
 
 # 6. index, then a stub for every retired slug, each pointing at the guide.
-python3 tools/md2html.py docs/index.md index.html "gbOS86 notes"
+python3 tools/md2html.py docs/index.md index.html "gbOS86 notes" \
+  "Notes on running gbOS86, a patched build of Google's Googlebook OS, on a Dell OptiPlex 7070 Micro." \
+  "https://barmynon.github.io/gbos86-notes/index.html"
 
 for slug in "$OLD_SLUG" "$PREV_SLUG"; do
 cat > "$slug.html" <<EOF
@@ -92,7 +115,7 @@ for slug in "$OLD_SLUG" "$PREV_SLUG"; do
 done
 
 for f in "$OLD_SLUG.html" "$PREV_SLUG.html" index.html; do
-  for pat in '192\.168\.' '/home/' 'mss1-max' '35839' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
+  for pat in '192\.168\.' '/home/' 'mss1-max' '100\.[0-9]+\.[0-9]+\.[0-9]+' '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}'; do
     if grep -qE "$pat" "$f"; then
       echo "LEAK in $f: $pat" >&2
       exit 1
