@@ -74,8 +74,9 @@ build_report() {
   ROWS=$(grep -cE '^- (✅|⚠|❌|☐)' "docs/$SLUG.md")
   PASS=$(grep -cE '^- ✅' "docs/$SLUG.md")
   HEAD=$(sed -n 's/^\*\*\([0-9]\{1,\}\) of \([0-9]\{1,\}\) checks pass.*/\1 \2/p' "docs/$SLUG.md" | head -1)
-  [ "$HEAD" = "$PASS $ROWS" ] || {
-    echo "tally gate in $SLUG: headline reads '$HEAD', rows count $PASS pass of $ROWS" >&2
+  HP=${HEAD% *}; HR=${HEAD#* }
+  [ "$HP" = "$PASS" ] && [ "$HR" = "$ROWS" ] || {
+    echo "tally gate in $SLUG: headline reads '$HP of $HR', rows count $PASS pass of $ROWS" >&2
     exit 1
   }
 
