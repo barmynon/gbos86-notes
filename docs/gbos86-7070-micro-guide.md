@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.4** · 5th December 2026
+**Document version: 7.5** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -199,12 +199,17 @@ and its surviving `audioserver` started 40 s in — so that boot restarted too. 
 played through the internal speaker with three `onAudioServerDied` at 09:10:58–59 and the surviving instance up
 40 s in.
 
-**What that leaves.** Three of the four boots came up audible, and every one of them, mute or not, logged
-start-up HAL deaths that init recovered from — so the restart is the normal boot sequence here, not the cure,
-and it does not predict which boot is silent. Version 7.1 of this page claimed the 5th December boot had
-survived its first `audioserver` and therefore retired the crash theory; the log says otherwise, and 7.2
-withdraws that. The row stays ⚠ on the one thing that is not in doubt: the 2nd December boot was mute with
-media reporting `PLAYING`, and how a given boot lands is still not predictable from anything measured.
+**What that leaves.** Three of the four boots came up audible, and all three are the boots where init had
+restarted `audioserver` 40 to 43 s in. The mute boot is the other case: on 2nd December the first
+`audioserver` was still the running instance 26 minutes in (`ps` elapsed equal to `uptime`), so it was never
+replaced. In this sample, then, the restart and audibility did not vary independently — four boots, no
+exception — which is a correlation and not a cause: the start-up death may be what wakes the HAL, or both may
+follow from how start-up was timed that day. An earlier version of this page said the restart happened on
+mute boots too; that generalised from two boots and contradicted the 2nd December capture, and it is
+corrected here. What version 7.1 got wrong is a different matter: it claimed the 5th December boot had
+survived its first `audioserver`, and that boot's log shows one death and an instance up at 40 s. The row
+stays ⚠ on what is not in doubt: one boot in four was mute with media reporting `PLAYING`, and nothing
+readable before boot says which it will be.
 
 Two things that do work on a live box, measured the same day: plugging headphones into the front jack moves
 media from `BUILTIN_SPEAKER` to `WIRED_HEADPHONES` (`cmd audio get-current-output-device`, and

@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.44** · 5th December 2026
+**Document version: 6.45** · 5th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -185,24 +185,27 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**38 of 74 checks pass — 51%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
-- ⚠† Wired analog audio at boot: works on a cold boot with a plug in the front jack — 4th December,
-  49 s in, converters awake and `WIRED_HEADPHONES` selected, playing by 2 min, no manual restart. The
-  2nd December boot was silent with every converter parked; what the two boots do not share is a
-  surviving first `audioserver` — on the 4th it died in start-up and init restarted it 43 s in
-  ([section 2.1](#s2-1))
+- ⚠† Wired analog audio at boot: audible on three of the four boots measured — 4th December (converters
+  awake 49 s in, `WIRED_HEADPHONES` selected, playing by 2 min, no manual restart), the 9.7-hour boot on
+  5th December and a fresh reboot the same day — and mute on 2nd December with every converter parked.
+  The three that played are the three where init restarted `audioserver` 40–43 s in; the mute boot is the
+  one that was still running its first instance at 26 minutes, so the restart tracks audibility here
+  without proving the cause ([section 2.1](#s2-1))
 - ⚠ Speaker output: the same codec path, so the restart that clears it still needs root when it has to
   be done by hand ([section 2.1](#s2-1))
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
 - ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort works on a cold boot, with no HAL
   restart ([section 2.1](#s2-1))
 - ☐ Headset mic on the front jack: record, then a video call
-- ❌ Auto-switching between headphones, speaker and Bluetooth: media stayed on the built-in speaker with
-  the soundbar connected and playing, both sinks sitting in the policy's connected list, so the choice has
-  to be made by hand ([section 2.1](#s2-1))
+- ⚠ Auto-switching between headphones and the built-in speaker works, in both directions, without
+  interrupting playback: a plug in the front jack moved media to `WIRED_HEADPHONES` and pulling it moved
+  media back, with the codec's two converters at `stream=1` throughout ([section 2.1](#s2-1)). Bluetooth
+  is the half that still fails: media stayed on the built-in speaker with the soundbar connected and
+  playing, both sinks sitting in the policy's connected list, so that choice has to be made by hand
 - ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
 
 **Google services** — the Store and sync work uncertified; certification is section 5
@@ -239,17 +242,18 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   which saved Wi-Fi entry a user holds, not the association underneath. The K780's ACL dropped at the
   switch and had not returned; that is not attributable either way, since the keyboard drops its own link
   when idle ([Appendix B](#appendix-b-measurements-behind-the-checklist))
-- ⚠ Alerts from the background user stay in their own user, at the platform level. A notification posted into user 0
+- ✅† Alerts from the background user stay in their own user and make no sound. A notification posted into user 0
   (`cmd notification post -u 0`) is held in user 0's records — `cmd notification list` prints the user id
   as each key's first field, 2 keys for user 0 against 13 for user 10 — and the launcher's listener and
   the AI assistant are bound as user 10 only, so none of it reaches the foreground shade. Its alarms
   still run while it is in the background: `dumpsys alarm` reads `u0a208:com.google.android.gms +611ms
   running, 21 wakeups` at 19:19 on 1st December 2026, one delivery more than the 20 at 19:18 with user 10
   current, and that same sample drops user 0's pending count 8 → 7 as the delivered alarm leaves the queue,
-  so its own schedule sits in the per-uid list beside the others'. The ringing itself was not
-  heard: no clock app is installed in user 0 (`cmd package query-activities -a
-  android.intent.action.SET_ALARM --user 0` finds none), so the alert path is measured at the platform,
-  not by ear
+  so its own schedule sits in the per-uid list beside the others'. The sound was measured at the box on
+  5th December 2026: two posts into user 0 eight seconds apart produced nothing audible, while posts from
+  user 10 on the same `shell_cmd` channel, at volume index 15 with Do Not Disturb off, chirped immediately
+  before and after. A clock app in user 0 would be the sharper test — an alarm has its own stream — and
+  none is installed (`cmd package query-activities -a android.intent.action.SET_ALARM --user 0` finds none)
 - ✅ Time zone and display scaling are device-wide, not per user: one `persist.sys.timezone` and one
   `wm density` (320) for the whole box. The input method is stored per user and is the same LatinIME in
   users 0, 10 and 11 — read on 1st December 2026
@@ -344,8 +348,11 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   the image is not the blocker; no camera has been plugged in
 - ❌ SD card reader: no MMC host controller ever registers — `/sys/class/mmc_host` is empty although
   `rtsx_pci_sdmmc` is loaded — so there is no reader on this box to test
-- ☐ USB sticks formatted FAT32 and exFAT: the kernel carries the drivers (`vfat`, `msdos`, `exfat` in
-  `/proc/filesystems`); mount and eject not yet exercised
+- ⚠† USB sticks: exFAT works end to end — a 14.3 GiB Ventoy stick mounted (`fsck.exfat` Check OK), appeared
+  in Files, took a folder, unmounted cleanly, kept it across a remount, and survived an unannounced pull
+  (`usb 1-6: USB disconnect`, nothing left in `/proc/mounts`, `Check OK` again on re-insertion). FAT32 is
+  untested for want of a FAT32 stick, and the second stick's HFS+ partition was refused (`unsupported
+  filesystem hfsplus`), which is correct: Android mounts no HFS+
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
@@ -363,8 +370,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 
 **Networking**
 
-- ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. A 5 GHz association was measured on
-  1st December 2026: 5260 MHz, 11ac, 1733 Mbps
+- ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. 5 GHz throughout at 1733 Mb/s (VHT-MCS 9,
+  160 MHz, two streams, −23 dBm); the channel is the AP's choice rather than a fact about the box — 5260 MHz
+  on 1st December 2026, 5520 MHz on 5th
 - ✅ Ethernet: e1000e (Intel I219-LM, `8086:15bb`) with DHCP on the installed system. The link negotiates
   1000 Mb/s full duplex against this LAN's switch, and it is not merely nominally gigabit: three consecutive
   300 MB fetches from this LAN host measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second —
@@ -576,9 +584,11 @@ the audio HAL, which stays suspended and muted. The upstream account and fix are
 [gbos86.com/forum/t/71](https://gbos86.com/forum/t/71) (22nd November 2026); the same defect was first
 found on an OptiPlex 7040 with the same ALC3234 codec. **The link from cause to symptom is inferred, not
 proven**, and the test that would settle it is a cold boot whose first `audioserver` survives intact — silent
-means the lid-mute account holds, audible means something else is at work. What this page has is silences
-that followed a HAL restart and one audible boot that followed a crash (Not proven, at the end of this
-section).
+means the lid-mute account holds, audible means something else is at work. What this page now has is four
+boots measured: three played, and those three are the ones where init restarted `audioserver` 40 to 43 s in,
+while the one mute boot (2nd December) was still running its first instance 26 minutes in. Restart and
+audibility have not varied independently here, which is a correlation across four boots and not a cause
+(Not proven, at the end of this section).
 
 **The DisplayPort path is exempt, and that is the answer to "no sound" on this box.** The fault is the
 codec's own converters being left asleep; HDMI/DP audio does not pass through them. Measured on the cold
@@ -984,6 +994,13 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.45 — 5th December 2026.** Brings this edition level with the guide and record pair rather than leaving it
+  frozen at 6.44. Four verdicts move: `Alerts from the background user` ⚠ → ✅ (two posts into user 0 eight
+  seconds apart silent, while posts from user 10 on the same channel chirped either side), `Auto-switching
+  between headphones, speaker and Bluetooth` ❌ → ⚠ (the jack works both ways mid-stream; Bluetooth still does
+  not), `USB sticks FAT32 and exFAT` ☐ → ⚠ (exFAT mounts, reads, writes, ejects and survives a pull; FAT32
+  untested), and the Wi-Fi row stops presenting one channel as the state. Tally: ✅ 39 proved · ⚠ 6 partial ·
+  ❌ 15 known failures · ☐ 14 not tested — 39 of 74 pass, 53%.
 - **6.44 — 5th December 2026.** Review pass. The tally moves, for the first time since 6.37:
   `Second monitor` goes ✅ → ⚠, because the row grades a feature whose attach and detach path hung this box
   twice on 3rd December, which is what ⚠ means by this page's own legend; 6.41's ✅ was the owner's call

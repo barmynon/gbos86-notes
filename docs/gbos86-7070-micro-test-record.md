@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.6** · 5th December 2026
+**Document version: 7.7** · 5th December 2026
 
 ## 1. How to read this
 
@@ -30,9 +30,10 @@ N/A 4 out of scope · ☐ 15 not tested
 ### Sound
 
 - ⚠† Wired analog audio at boot — audible on three of the four boots measured (4th December, the 9.7-hour boot
-  on 5th, and a fresh reboot on 5th through the internal speaker), mute on 2nd December. Every one of those
-  boots logged `onAudioServerDied` at start-up and ran a restarted instance, so the restart does not predict it
-  ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
+  on 5th, and a fresh reboot on 5th through the internal speaker), mute on 2nd December. The three that played
+  are the three where init restarted `audioserver` 40–43 s in; the mute boot is the one that was still running
+  its first instance at 26 minutes, so in this sample the restart tracks audibility — a correlation across four
+  boots, not a proven cause ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
 - ⚠ Speaker output — the same codec path; clearing it by hand needs root
 - ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
 - ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort on a cold boot, no HAL restart
@@ -465,6 +466,12 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.7 — 5th December 2026.** Corrects the inference in 7.2. 7.2 generalised from the two 5th December boots
+  that "the restart happens on audible and mute boots alike"; the 2nd December capture says otherwise — 26
+  minutes in, that boot still ran its first `audioserver`, and it is also the one mute boot. So restart and
+  audibility did not vary independently across the four boots measured, and "no discriminator" overstated the
+  evidence. The ⚠ row stands, now stating the correlation and refusing the cause; guide 5.1 carries the same
+  correction. No tally movement.
 - **7.6 — 5th December 2026.** The Wi-Fi row stops presenting one channel as the state: 5260 MHz on 1st
   December, 5520 MHz on 5th, 1733 Mb/s both times. No tally movement.
 - **7.5 — 5th December 2026.** Adds the pull half to the USB evidence: the SanDisk went out while mounted,
