@@ -19,12 +19,15 @@ TITLE="Getting gbOS86 working on a Dell OptiPlex 7070 Micro (1L)"
 OLD_SLUG=dell7070-silent-audio
 PREV_SLUG=dell7070-micro
 GUIDE_SLUG=gbos86-dell7070-micro-guide
+GUIDE2_SLUG=gbos86-7070-micro-guide
+RECORD_SLUG=gbos86-7070-micro-test-record
 
 build_report() {
   SRC=$1
   SLUG=$2
   DESC=$3
   CANON=$4
+  TITL=${5:-$TITLE}
   [ -f "$SRC" ] || { echo "missing source: $SRC" >&2; exit 1; }
 
   # 1. sanitise. Private identifiers only: LAN addresses, the adb port that rides with one, and
@@ -42,7 +45,7 @@ build_report() {
   [ -n "$HDR" ] || { echo "missing 'Document version:' header in docs/$SLUG.md" >&2; exit 1; }
 
   # 3. render with the same renderer the site uses, carrying the page's description and canonical URL.
-  python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITLE" "$DESC" "$CANON"
+  python3 tools/md2html.py "docs/$SLUG.md" "$SLUG.html" "$TITL" "$DESC" "$CANON"
 
   # 3b. a bullet's "{#anchor}" marker is renderer syntax: it becomes id="…" on the <li> and has no business
   #     in the committed markdown, where GitHub would print it. Strip it after the render, not before.
@@ -71,14 +74,18 @@ build_report() {
   # 6. tally gate: the headline "N of M checks pass" is a claim about the list, so count the graded rows and
   #    the ✅ rows in the sanitised source and fail when they disagree. A verdict change that leaves the
   #    headline behind is the one error a reader cannot see, and it has happened before.
-  ROWS=$(grep -cE '^- (✅|⚠|❌|☐)' "docs/$SLUG.md")
-  PASS=$(grep -cE '^- ✅' "docs/$SLUG.md")
-  HEAD=$(sed -n 's/^\*\*\([0-9]\{1,\}\) of \([0-9]\{1,\}\) checks pass.*/\1 \2/p' "docs/$SLUG.md" | head -1)
-  HP=${HEAD% *}; HR=${HEAD#* }
-  [ "$HP" = "$PASS" ] && [ "$HR" = "$ROWS" ] || {
-    echo "tally gate in $SLUG: headline reads '$HP of $HR', rows count $PASS pass of $ROWS" >&2
-    exit 1
-  }
+  ROWS=$(grep -cE '^- (✅|⚠|❌|☐|N/A)' "docs/$SLUG.md" || true)
+  if [ "$ROWS" -gt 0 ]; then
+    PASS=$(grep -cE '^- ✅' "docs/$SLUG.md" || true)
+    HEAD=$(sed -n 's/^\*\*\([0-9]\{1,\}\) of \([0-9]\{1,\}\) checks pass.*/\1 \2/p' "docs/$SLUG.md" | head -1)
+    HP=${HEAD% *}; HR=${HEAD#* }
+    [ "$HP" = "$PASS" ] && [ "$HR" = "$ROWS" ] || {
+      echo "tally gate in $SLUG: headline reads '$HP of $HR', rows count $PASS pass of $ROWS" >&2
+      exit 1
+    }
+  else
+    PASS=0
+  fi
 
   echo "ok: $SLUG.html ($(wc -c < "$SLUG.html") bytes), $SECTIONS numbered sections, $PASS of $ROWS checks, version $HDR"
 }
@@ -88,6 +95,16 @@ build_report() {
 build_report "${GBOS_GUIDE_SRC:-$HOME/docs/gbos86-dell7070-guide.md}" "$GUIDE_SLUG" \
   "One OptiPlex 7070 Micro running gbOS86, a third-party Googlebook OS build: 74 measured checks, the audio and battery workarounds, and what stays broken." \
   "https://barmynon.github.io/gbos86-notes/$GUIDE_SLUG.html"
+
+# 7.0 split: the guide and the test record, built from their own masters, beside the unchanged 6.44 page.
+build_report "${GBOS_GUIDE2_SRC:-$HOME/docs/gbos86-7070-guide.md}" "$GUIDE2_SLUG" \
+  "Install gbOS86 on a Dell OptiPlex 7070 Micro: BIOS, the installer, the lidless-audio and battery workarounds, gbos.cfg, certification, security and recovery." \
+  "https://barmynon.github.io/gbos86-notes/$GUIDE2_SLUG.html" \
+  "gbOS86 on a Dell OptiPlex 7070 Micro: the install guide"
+build_report "${GBOS_RECORD_SRC:-$HOME/docs/gbos86-7070-record.md}" "$RECORD_SLUG" \
+  "The 74-check test record behind the 7070 Micro install guide: what passed, what failed, what the hardware cannot do, and the measurements." \
+  "https://barmynon.github.io/gbos86-notes/$RECORD_SLUG.html" \
+  "gbOS86 on a Dell OptiPlex 7070 Micro: the test record"
 
 # 6. index, then a stub for every retired slug, each pointing at the guide.
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes" \
@@ -105,9 +122,14 @@ cat > "$slug.html" <<EOF
 EOF
 done
 
-# 7. navigation gate: the index links the one report, the report links back, every stub resolves.
-grep -q "href=\"$GUIDE_SLUG.html\"" index.html || { echo "index does not link $GUIDE_SLUG.html" >&2; exit 1; }
-grep -q 'href="index.html"' "$GUIDE_SLUG.html" || { echo "$GUIDE_SLUG.html does not link back to index.html" >&2; exit 1; }
+# 8. navigation gate: the index links every report, every report links back, and the 7.0 pair link each
+#    other, so no page is reachable only by URL. Every stub resolves.
+for slug in "$GUIDE_SLUG" "$GUIDE2_SLUG" "$RECORD_SLUG"; do
+  grep -q "href=\"$slug.html\"" index.html || { echo "index does not link $slug.html" >&2; exit 1; }
+  grep -q 'href="index.html"' "$slug.html" || { echo "$slug.html does not link back to index.html" >&2; exit 1; }
+done
+grep -q "href=\"$RECORD_SLUG.html\"" "$GUIDE2_SLUG.html" || { echo "the guide does not link the test record" >&2; exit 1; }
+grep -q "href=\"$GUIDE2_SLUG.html\"" "$RECORD_SLUG.html" || { echo "the test record does not link the guide" >&2; exit 1; }
 if grep -q "href=\"$PREV_SLUG.html\"" index.html; then
   echo "index still lists the retired edition $PREV_SLUG.html" >&2; exit 1
 fi

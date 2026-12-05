@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The 74-check test record behind the 7070 Micro install guide: what passed, what failed, what the hardware cannot do, and the measurements.">
+<link rel="canonical" href="https://barmynon.github.io/gbos86-notes/gbos86-7070-micro-test-record.html">
+<title>gbOS86 on a Dell OptiPlex 7070 Micro: the test record</title><style>
+:root { --fg:#e8e6e3; --bg:#14161a; --dim:#9aa4b2; --acc:#7fb0ff; --line:#2a2f38; --code:#0f1115; }
+@media (prefers-color-scheme: light) {
+  :root { --fg:#1c1f24; --bg:#fbfbfa; --dim:#5b6472; --acc:#1a56b8; --line:#d8dce3; --code:#f3f4f6; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 28px 22px 96px; }
+h1 { font-size:1.85em; line-height:1.2; margin:.2em 0 .5em; letter-spacing:-.01em; }
+h2 { font-size:1.32em; margin:2.1em 0 .6em; padding-top:.55em; border-top:1px solid var(--line); }
+h3 { font-size:1.08em; margin:1.7em 0 .45em; color:var(--acc); }
+p { margin:.72em 0; }
+code { font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.88em;
+  background:var(--code); padding:.12em .35em; border-radius:4px; overflow-wrap:anywhere; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+  overflow-x:auto; margin:1.1em 0; }
+pre code { background:none; padding:0; font-size:.8em; line-height:1.5; white-space:pre; }
+table { border-collapse:collapse; width:100%; margin:1.2em 0; font-size:.9em; display:block; overflow-x:auto; }
+th,td { border:1px solid var(--line); padding:.5em .7em; text-align:left; vertical-align:top; }
+th { background:var(--code); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:2.2em 0; }
+details { border:1px solid var(--line); border-radius:8px; padding:.55em .95em; margin:.9em 0;
+  background:var(--code); }
+details summary { cursor:pointer; color:var(--dim); font-size:.92em; }
+details[open] summary { margin-bottom:.5em; }
+details p { margin:.5em 0; }
+ul,ol { margin:.6em 0 .9em; padding-left:1.45em; }
+li { margin:.28em 0; }
+em { color:var(--dim); font-style:italic; }
+nav { border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:1.4em 0 2.2em;
+  background:var(--code); font-size:.9em; }
+nav a { color:var(--acc); text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+nav ol { margin:.4em 0 0; padding-left:1.3em; }
+nav li.sub { margin-left:1.05em; list-style-type:circle; font-size:.95em; }
+a { color:var(--acc); }
+figure { margin:1.5em 0; }
+figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
+  border:1px solid var(--line); border-radius:10px; padding:8px; }
+figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:600px; }
+footer.views { margin-top:3.4em; padding-top:1.1em; border-top:1px solid var(--line);
+  color:var(--dim); font-size:.85em; display:flex; flex-wrap:wrap; gap:.5em; align-items:baseline; }
+footer.views[hidden] { display:none; }
+footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
+@media print { body{background:#fff;color:#000} nav,footer.views{display:none} h2{page-break-after:avoid}
+  pre,table,figure{page-break-inside:avoid} main{max-width:none} }
+</style></head>
+<body><main>
+<h1>gbOS86 on a Dell OptiPlex 7070 Micro: the test record</h1>
+<nav><strong>Contents</strong><ul class="toc"><li><a href="#s1">1. How to read this</a></li><li><a href="#s2">2. The checklist</a></li><li><a href="#appendix-a-device-and-desktop-detail">Appendix A. Device and desktop detail</a></li><li><a href="#appendix-b-measurements-behind-the-checklist">Appendix B. Measurements behind the checklist</a></li><li class="sub"><a href="#b-1-ethernet-to-wi-fi-failover-1st-december-2026">B.1 Ethernet to Wi-Fi failover, 1st December 2026</a></li><li class="sub"><a href="#b-2-multi-user-wi-fi-bluetooth-and-audio-2nd-december-2026">B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026</a></li><li class="sub"><a href="#b-3-wpa3-1st-december-2026">B.3 WPA3, 1st December 2026</a></li><li class="sub"><a href="#b-4-wireguard-what-the-re-test-showed-and-what-it-did-not">B.4 WireGuard: what the re-test showed, and what it did not</a></li><li><a href="#changelog">Changelog</a></li></ul></nav>
+
+<p>74 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the desktop quirks and their fixes, <code>gbos.cfg</code>, certification, security, recovery — is <a href="gbos86-7070-micro-guide.html">the guide</a>.</p>
+<p><strong>Document version: 7.0</strong> · 5th December 2026</p>
+<h2 id="s1">1. How to read this</h2>
+<p><strong>38 of 74 checks pass — 51%</strong> · ✅ 38 proved on this box · ⚠ 5 partial · ❌ 11 known failures · N/A 4 out of scope · ☐ 16 not tested</p>
+<ul>
+<li><strong>†</strong> marks a result that came from hands, eyes or the installer rather than from an adb read-out. Twenty-five rows carry it; every other tick was read over wireless adb on this machine.</li>
+<li><strong>N/A</strong> rows are listed but not held against gbOS86: they describe something this chassis or the Android platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.</li>
+<li>Long evidence sits in a <code>&lt;details&gt;</code> block under its group or in Appendix B, so a row stays a row.</li>
+<li>Counters behind the ticks: <code>dumpsys display</code> (mode, density), <code>dumpsys audio</code> and <code>dumpsys media.audio_policy</code>, <code>cmd wifi status</code> / <code>list-scan-results</code>, <code>iw dev wlan0 link</code>, <code>dumpsys connectivity</code> for <code>ValidatedPrivateDnsAddresses</code>, <code>dumpsys android.hardware.media.c2.IComponentStore/default</code> for the decoder list, <code>settings --user N get secure android_id</code>, and <code>wm size</code> / <code>wm density</code>. Two came from the kernel: RAPL <code>constraint_0_power_limit_uw</code> = 65 W and <code>constraint_1_power_limit_uw</code> = 100 W, and thermal zones <code>pch_cannonlake</code> (42 °C idle) and <code>iwlwifi_1</code>, with no coretemp platform device because <code>CONFIG_SENSORS_CORETEMP</code> and <code>CONFIG_X86_MSR</code> are both unset.</li>
+</ul>
+<h2 id="s2">2. The checklist</h2>
+<h3 id="sound">Sound</h3>
+<ul>
+<li>⚠† Wired analog audio at boot — audible on a cold boot when init restarts a crashed <code>audioserver</code>, silent when the first instance survives (<a href="gbos86-7070-micro-guide.html#s5-1">guide 5.1</a>)</li>
+<li>⚠ Speaker output — the same codec path; clearing it by hand needs root</li>
+<li>✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled</li>
+<li>✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort on a cold boot, no HAL restart</li>
+<li>☐ Headset mic on the front jack: record, then a video call</li>
+<li>❌ Auto-switching between headphones, speaker and Bluetooth — media stayed on the built-in speaker with the A2DP sink connected and playing</li>
+<li>☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)</li>
+</ul>
+<h3 id="google-services">Google services</h3>
+<ul>
+<li>☐ Play Protect shows certified — the one attempt registered user 10's SSAID, not its GSF ID, so it proves nothing either way; the retest procedure is in <a href="gbos86-7070-micro-guide.html#s7">guide 7</a></li>
+<li>✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)</li>
+<li>❌ Play Integrity: <code>UNEVALUATED</code> in all four fields, with <code>deviceAttributes</code> empty</li>
+</ul>
+<details><summary>Play Integrity — the verdict and the device state behind it</summary>
+<p>Play Integrity API Checker 2.2, installed from Play in user 10, draws a red cross against all four fields it reports, and the raw response is <code>UNEVALUATED</code> in every one: <code>appRecognitionVerdict</code>, <code>recentDeviceActivity.deviceActivityLevel</code>, <code>appLicensingVerdict</code>, <code>playProtectVerdict</code>. The device side, read the same session on 2nd December 2026: <code>ro.boot.verifiedbootstate=orange</code>, <code>ro.boot.flash.locked=0</code>, <code>ro.build.type=user</code>, <code>ro.debuggable=0</code>, SELinux <code>Permissive</code>. An attestation service that cannot verify the boot chain returns no verdict rather than a bad one, which is why the answer is "no level" and not "failed".</p></details>
+<ul>
+<li>❌ Widevine HD — a software CDM at L3 (<code>soc_model: Software</code>, <code>tee_os: none</code>, <code>fused: false</code>), so Netflix and the other HD-gated services cap at SD; the secure VP9 decoder beside it does not lift that, because L1 needs keys held in a TEE</li>
+<li>☐ Banking or work apps that refuse to run on uncertified devices</li>
+<li>❌ Phone pairing — the QR code opens the phone's own pairing toggles and the 7070 never answers; retried with logcat running, still stalled</li>
+<li>✅† On-device AI: AICore binds and Gemini and the on-device features run</li>
+</ul>
+<h3 id="multi-user">Multi-user</h3>
+<ul>
+<li>✅† Switching users, and which user the hub lands in after a reboot — <code>am switch-user 10</code> 26 s into the boot, <code>am get-current-user</code> reads 10</li>
+<li>✅ Wi-Fi, Bluetooth pairings and audio routing are device-wide: one association, <code>Bonded devices: 2</code>, one <code>AudioService</code>; the only per-user difference is which saved Wi-Fi entry a user holds</li>
+<li>⚠ Alerts from a background user stay in their own user, at the platform level</li>
+</ul>
+<details><summary>Background-user alerts — counters, not ears</summary>
+<p>A notification posted into user 0 (<code>cmd notification post -u 0</code>) is held in user 0's records: <code>cmd notification list</code> prints the user id as each key's first field, 2 keys for user 0 against 13 for user 10, and the launcher's listener and the AI assistant are bound as user 10 only, so none of it reaches the foreground shade. Its alarms still run while it is in the background — <code>dumpsys alarm</code> read <code>u0a208:com.google.android.gms +611ms running, 21 wakeups</code> at 19:19 on 1st December 2026, one delivery more than the 20 at 19:18 with user 10 current, and the same sample drops user 0's pending count 8 → 7 as the delivered alarm leaves the queue. The ringing itself was not heard: no clock app is installed in user 0 (<code>cmd package query-activities -a android.intent.action.SET_ALARM --user 0</code> finds none).</p></details>
+<ul>
+<li>✅ Time zone and display scaling are device-wide, not per user: one <code>persist.sys.timezone</code> and one <code>wm density</code> (320). The input method is stored per user and is the same LatinIME in users 0, 10 and 11</li>
+</ul>
+<h3 id="window-management">Window management</h3>
+<p>The table is the whole of what was measured; each row above it carries the verdict.</p>
+<table><thead><tr><th>Action</th><th>Works</th><th>How it behaves</th></tr></thead><tbody><tr><td>Snap left or right half</td><td>yes</td><td>drag the caption to a screen edge; exact halves with a 16 px gutter</td></tr><tr><td>Maximise / restore</td><td>yes</td><td>the caption button; full width, taskbar auto-hides</td></tr><tr><td>Maximise by double-click</td><td>yes</td><td>with a real mouse; two injected taps on the same caption do nothing</td></tr><tr><td>Restore a snapped window</td><td>yes</td><td>returns the window to the frame it held before it was maximised — after a snap, the full-width snapped frame</td></tr><tr><td>Minimise</td><td>yes</td><td>the task moves to the minimised desk and focus drops to the window underneath</td></tr><tr><td>Task switcher</td><td>yes</td><td><code>input keyevent 187</code> gives one desk card with per-window close buttons, not phone recents</td></tr><tr><td>Meta+arrow snap</td><td>no</td><td>an injected <code>META_LEFT</code>+<code>DPAD_LEFT</code> on the focused maximised window changed nothing</td></tr><tr><td>Resize by dragging a corner</td><td>yes</td><td>with a real mouse; injected touch does nothing, <code>am task resize</code> works</td></tr><tr><td>Drag text or files between windows</td><td>yes</td><td>owner-confirmed at the box; no adb path, since the drag carries a pointer source</td></tr><tr><td>Right-click menus, hover states, Shortcuts Helper</td><td>yes</td><td>owner-confirmed at the box — all pointer affordances, so nothing here is an adb read-out</td></tr><tr><td>Second instance via <code>am start</code></td><td>no</td><td>a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one</td></tr></tbody></table>
+<ul>
+<li>✅† Free-form windows: snap, maximise and restore, minimise, task switcher</li>
+<li>✅† Pointer and edge resize with a real mouse; injected touch cannot produce it, which is why this was ☐ until a mouse was used</li>
+<li>✅ Multiple instances of one app, from the desk; <code>am start</code> deliberately reuses the top-most instance</li>
+<li>✅† Drag and drop of text and files between windows</li>
+<li>✅† Desktop Chrome: sync, extensions and downloads, read in Chrome's own UI because the profile is outside adb's reach</li>
+<li>✅† Keyboard Shortcuts Helper, right-click menus, hover states</li>
+<li>✅† Double-click a caption to maximise it</li>
+<li>❌ Meta+arrow snap: not bound, and an injected <code>META_LEFT</code>+<code>DPAD_LEFT</code> left the focused maximised window's frame unchanged at <code>[0,72][3840,2159]</code></li>
+<li>☐ Printing to a network printer: both services are bound in <code>dumpsys print</code> and discovery works, but this LAN advertises no printer — 40-plus mDNS services and not one <code>_ipp._tcp</code> or <code>_printer._tcp</code> entry</li>
+</ul>
+<p>One trap worth knowing: a drag that lands on the wrong window scrolls that window instead of snapping the one you meant. Confirm <code>mCurrentFocus</code> names the target package before dragging.</p>
+<h3 id="display-and-graphics">Display and graphics</h3>
+<ul>
+<li>✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320</li>
+<li>⚠† Second monitor — hotplug works and the desktop moves to the panel; two of four attach/detach attempts hung the box, which is what keeps this partial</li>
+<li>❌† Two displays at once — mirror or extend, with mixed scaling and windows moving between screens; the box drives one output at a time</li>
+</ul>
+<details><summary>The second display — what was measured, and both hangs</summary>
+<p>Measured on 3rd December 2026 with a 3840×2400 USB-C touch panel. With the panel attached at cold boot the BenQ on DP-2 is the output that comes up and the hand-over happens later, once the session is running; plugged in afterwards the panel takes the desktop over — DisplayManager flips the BenQ's DP-2 output to OFF 27 ms after the panel reports ON, and the one logical display is re-homed onto it, touch digitizer included, with the two panels mirroring briefly during that boot before the BenQ went dark. The panel's app space comes up as 4117×2400, a synthesised anisotropy-corrected mode that stretches the image about 7% wide over its 3840×2400.</p><p>Against that, two of the four display transitions that afternoon ended in a hang — attaching with <code>force_desktop_mode_on_external_displays=1</code> set, and detaching with it at 0 — each leaving no display, no network on either address and a dead keyboard, with nothing in <code>persist.sys.boot.reason.history</code> until the power button, so a hang and not a reset. Recovery is the panel out, ~10 s on power, then boot.</p><p>Two displays at once is settled by the same session: with both cables in, <code>card1-DP-2</code> and <code>card1-DP-3</code> both read <code>connected</code>, but only the active one is <code>enabled</code> with <code>dpms=On</code>; the other reads <code>enabled=disabled</code>, <code>dpms=Off</code>. So a dark monitor is an output the box stopped driving, not a monitor saving power, and exactly one logical display exists throughout. Nothing exposes a choice: Settings → Display offers no mirror or extend option with the panel attached (owner-checked), <code>wm</code> and <code>cmd</code> carry no multi-display switch, and the one documented setting hung the box at the next hotplug.</p></details>
+<ul>
+<li>✅† Booting with the monitor on a different port works, owner-confirmed at the box. One DRM device — <code>ls /sys/class/drm</code> lists <code>card1</code> and <code>renderD128</code> only — with six connectors, <code>card1-DP-1/-2/-3</code> and <code>card1-HDMI-A-1/-2/-3</code>, of which only the port in use reads <code>connected</code></li>
+<li>✅ Video over USB-C (DP Alt Mode) on the optional rear bay: <code>card1-DP-3</code> flipped from <code>disconnected</code> to <code>connected</code> with modes the moment the cable went in, EDID <code>HG560T34</code>. Alt-mode negotiation stays below Android's view — <code>/sys/class/typec/</code> is empty and <code>dmesg</code> carries no <code>tcpm</code> driver — so the verdict rests on the connector and the EDID</li>
+<li>✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc and hevc, with secure variants for all three</li>
+<li>✅† 4K playback on YouTube holds up, carried by the cros-codecs VA-API VP9 decoder rather than the software <code>c2.android.vp9</code> path</li>
+<li>N/A AV1 hardware decode: Coffee Lake's UHD 630 has no AV1 decoder in silicon, so no image could offer one; <code>c2.android.av1</code> here is software. Dropped from the tally at 7.0</li>
+</ul>
+<h3 id="memory">Memory</h3>
+<ul>
+<li>☐ 32 GB (2 × 16 GB): the kernel is x86_64 and takes <code>MemTotal</code> straight from the modules, so the count should follow the sticks. What to watch is zram — <code>mmd.zram.enabled</code> is true with <code>mmd.zram.size</code> at 150%, though no device is configured today (<code>/sys/block/zram0/disksize</code> reads 0)</li>
+<li>☐ 64 GB (2 × 32 GB): Dell's table rates the chassis at 32 GB, third-party upgrade pages and this unit's own history say 64 GB works, and the image cannot even report the slot inventory (<code>/sys/firmware/dmi/tables/DMI</code> is root-only and there is no <code>su</code>), so the test is a boot with the sticks fitted, then <code>MemTotal</code> against <code>dumpsys meminfo</code></li>
+</ul>
+<h3 id="peripherals">Peripherals</h3>
+<ul>
+<li>✅ USB keyboard and the Logitech receiver's keyboard and mouse</li>
+<li>☐ USB webcam in Meet and Camera: <code>uvcvideo</code> and <code>snd-usb-audio</code> are both registered, so the image is not the blocker; no camera has been plugged in</li>
+<li>N/A SD card reader: the chassis has no reader — <code>lspci -nn</code> lists no Realtek device at all and <code>/sys/class/mmc_host</code> is empty even though <code>rtsx_pci_sdmmc</code> is loaded. Dropped from the tally at 7.0</li>
+<li>☐ USB sticks formatted FAT32 and exFAT: the kernel carries <code>vfat</code>, <code>msdos</code> and <code>exfat</code>; mount and eject not yet exercised</li>
+<li>❌ USB sticks formatted NTFS: no driver at all — <code>/proc/filesystems</code> lists no <code>ntfs</code> or <code>ntfs3</code>, and the image carries no <code>ntfs-3g</code>, so the stick cannot mount</li>
+<li>☐ Game controller: <code>xpad</code> is registered for USB pads; USB and Bluetooth both untested</li>
+<li>☐ Second internal disk, and dual boot: both bays can be populated, and the boot does not care which disk answers (<code>gbos-stage0</code> finds <code>LABEL=GBOSSYS</code>), but whether Android surfaces a second disk as storage is untested — the 512 GB drive this unit shipped with is not fitted. A Linux install on that disk is the intended use</li>
+<li>✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse</li>
+<li>✅ Media keys: the K780's own input node reports the printed set and the framework acts on it — an injected <code>KEY_VOLUME_DOWN</code> moved <code>STREAM_MUSIC</code> 5 → 4 and <code>KEY_VOLUME_UP</code> put it back. Physical presses and the keyboard's fn+Esc smart-key mode were not exercised</li>
+</ul>
+<h3 id="networking">Networking</h3>
+<ul>
+<li>✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. Measured at 5260 MHz, 11ac, 1733 Mb/s</li>
+<li>✅ Ethernet: e1000e (Intel I219-LM) at 1000 Mb/s full duplex, 117.6 MB/s measured — about 94% of line rate</li>
+<li>✅† Ethernet to Wi-Fi failover, measured in both directions: one lost request and about 5 s without a working path when the cable came out, DHCP and the default route back 4–6 s after the re-seat, 64 of 64 requests served over <code>eth0</code> with Wi-Fi off (Appendix B.1)</li>
+<li>N/A ADB over a USB cable: the board has no USB device controller — <code>/sys/class/udc</code> is empty, no <code>dwc3</code> device is instantiated, and the image carries no <code>android.hardware.usb.gadget.IUsbGadget</code>. Every port hangs off the one host-only xHCI, so an A-to-A cable produces a config-error loop at both ends and no UDC. Dropped from the tally at 7.0</li>
+<li>✅ WPA3: associates with SAE, proved while the AP was in SAE-only mode (Appendix B.3)</li>
+<li>☐ Quick Share with the Pixel</li>
+<li>✅ Private DNS: a DoT resolver is set and validated — <code>UsePrivateDns: true</code>, <code>ValidatedPrivateDnsAddresses: 8.8.4.4</code> on the Ethernet network. The setting carries an IP literal, not a hostname</li>
+<li>✅ Always-on VPN: a <code>VpnService</code> tunnel carries traffic and the setting is enforced at user unlock, measured twice; the rig was torn down afterwards, so the box carries no <code>always_on_vpn_app</code> now (Appendix B.4)</li>
+</ul>
+<details><summary>Ethernet — the numbers, and what caps at 1 GbE</summary>
+<p>Three consecutive 300 MB fetches from a host on this LAN measured 117,579,374 / 117,556,130 / 117,583,462 bytes per second — 117.6 MB/s, about 940 Mb/s or 94% of line rate — with <code>rx_errors</code>, <code>tx_errors</code> and <code>rx_crc_errors</code> all 0 and 4 TCP retransmits across 314 MB. Both ends cap at 1 GbE: <code>ethtool eth0</code> on the box lists <code>Supported link modes</code> and <code>Advertised link modes</code> ending at <code>1000baseT/Full</code> with nothing above it, and the far end advertises <code>1000baseT/Full</code> too, so the I219-LM's own PHY is the ceiling and 94% is measured against it. Re-read on 5th December 2026: <code>Speed: 1000Mb/s</code>, <code>Duplex: Full</code>, <code>Link partner advertised link modes: … 1000baseT/Full</code>.</p></details>
+<h3 id="remote-access">Remote access</h3>
+<ul>
+<li>N/A Chrome Remote Desktop as a host: CRD ships a host for Windows, macOS, Linux and ChromeOS and never for Android. The Play listing is a Trusted Web Activity (<code>versionName=TWA 1.5.2</code>, no native libraries), and the one inbound path needs <code>getDisplayMedia</code>, which on this build opens a tab picker and can never reach the desktop. Dropped from the tally at 7.0</li>
+<li>✅† Remote desktop over VNC, no root: droidVNC-NG 2.22.3 serves RFB on 5900 behind a password plus its own noVNC page on 5800, and starts itself after a reboot with no consent tap. Sessions that start at boot run software fallback capture until the "upgrade to fast mode" prompt is accepted on the box, which is the only hand work in the chain. See <a href="gbos86-7070-micro-guide.html#s8">guide 8</a> on what that exposes</li>
+</ul>
+<h3 id="power-and-system">Power and system</h3>
+<ul>
+<li>✅† Wake from sleep with a keypress on the wired keyboard (<a href="gbos86-7070-micro-guide.html#s5-3">guide 5.3</a>)</li>
+<li>☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back</li>
+<li>✅ The phantom battery never triggers battery saver or a low-battery warning</li>
+<li>⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the box to <code>AWAKE</code> (<code>WAKE_REASON_DREAM_FINISHED</code>) and holds the display lit for as long as it runs. The only darkening path measured was a timer outside the box, and it is disabled</li>
+<li>✅† Clean shutdown and reboot, and power-on after a power loss</li>
+<li>❌ CPU die temperature: nothing in this kernel can read it — <code>CONFIG_SENSORS_CORETEMP</code> and <code>CONFIG_X86_MSR</code> are unset — so only the PCH and the Wi-Fi chip report</li>
+<li>☐ Wall power at idle, during sleep and under load, using the smart plug</li>
+</ul>
+<h3 id="linux-terminal-vm">Linux Terminal VM</h3>
+<ul>
+<li>✅ <code>kvm_intel</code> is loaded, and <code>com.android.virtualization.terminal</code> is installed and enabled for user 10</li>
+<li>✅† The Linux development environment toggle appears in Settings</li>
+<li>✅† The Debian VM installs, gets network access and shares files with Android — the toggle and the guest live in Settings and the VM's own window, which is why neither half can be read over adb</li>
+</ul>
+<h3 id="gbos86-port">gbOS86 port</h3>
+<ul>
+<li>✅† <code>/data</code> and settings survive a reboot when running from the stick; the stick's own install keeps <code>/data</code> on the medium, which is why the check is per medium</li>
+<li>✅† Install to the internal SSD and boot from it in UEFI</li>
+<li>❌ Every <code>gbos.cfg</code> key takes effect: <code>LOAD_WIFI=0</code> does not — Wi-Fi still loads (<a href="gbos86-7070-micro-guide.html#s6">guide 6</a>)</li>
+<li>☐ The <code>kvm_intel</code> module addition and the <code>hook.sh</code> changes survive an update. <code>coretemp</code> is not in this list: the kernel has no coretemp at all (<code>CONFIG_SENSORS_CORETEMP</code> unset), so there is no addition to survive</li>
+<li>✅† Updating works, and only by stick: a re-install, not a download. Virtual A/B is on disk and an <code>update_engine</code> service runs, but no OTA source is configured — no <code>update_engine</code> config directory, no Omaha URL</li>
+<li>☐ Where the ~30 s boot stall comes from, under different boot conditions</li>
+<li>❌ Root from adb: <code>adb root</code> is refused, there is no <code>su</code>, and the KernelSU grant has not been made here (<a href="gbos86-7070-micro-guide.html#s5-1">guide 5.1</a>)</li>
+</ul>
+<h3 id="before-daily-use">Before daily use</h3>
+<ul>
+<li>❌ SELinux enforcing. It is permissive now — <a href="gbos86-7070-micro-guide.html#s8">guide 8</a> lists what that leaves open, with the wireless debug port and VNC on the LAN beside it</li>
+</ul>
+<h2 id="appendix-a-device-and-desktop-detail">Appendix A. Device and desktop detail</h2>
+<p>The measurements that do not change a decision.</p>
+<ul>
+<li><strong>CPU</strong>: i7-9700, 8 cores / 8 threads, 3.0 GHz base, PL1 65 W and PL2 100 W (RAPL <code>long_term</code> / <code>short_term</code>) with a 7.99 s PL1 window. Dell's own Micro table lists the 65 W parts beside the 35 W ones, so this is an official configuration; the PL1/PL2 read-out is what confirms which build this unit is.</li>
+<li><strong>Thermal</strong>: two zones only, <code>pch_cannonlake</code> (42 °C at idle) and <code>iwlwifi_1</code> (33 °C). No coretemp, no acpitz (<code>CONFIG_ACPI_THERMAL</code> unset), no DPTF tables in the firmware, no IPMI device.</li>
+<li><strong>Caption geometry</strong>: the three caption buttons sit about 88 px apart, close enough that aiming at restore and hitting close is easy. Zoom the corner before tapping it.</li>
+<li><strong>Taskbar</strong>: a 194 px navigation-bar window; it auto-hides when a window is maximised.</li>
+<li><strong>Minimised tasks</strong> land in a separate minimised desk (<code>MinimizedDesk_6</code>), <code>visible=false</code>; relaunching the app or picking it in Overview brings it back.</li>
+<li><strong>Task ids change on relaunch</strong>, so match windows by package name, not by id.</li>
+<li><strong>Virtual A/B</strong>: <code>boot_a</code>/<code>boot_b</code>, <code>init_boot_a</code>/<code>init_boot_b</code>, <code>vendor_boot_a</code>/<code>vendor_boot_b</code>, <code>super</code>, <code>vbmeta_a</code>/<code>vbmeta_b</code>; <code>ro.build.ab_update=true</code>, <code>ro.virtual_ab.enabled=true</code>, booted slot <code>_a</code>, <code>verifiedbootstate=orange</code>.</li>
+<li><strong>Codecs</strong>: hardware store — <code>c2.cros-codecs.vaapi.{avc,hevc,vp8,vp9}.decoder</code> (secure for avc, hevc and vp9), encoders for avc and hevc; software store — <code>c2.android.av1</code>, <code>vp9</code>, <code>vp8</code>, <code>hevc</code>, <code>avc</code>. No AV1 hardware path, and none is possible on this silicon.</li>
+<li><strong>Bug-report hygiene</strong>: the <code>.sha256</code> beside the image describes the image only until something boots it. Booting the build artifact in a VM writes <code>gbos/logs/boot-N/</code> into its volume and silently changes its hash, so boot a copy and re-hash before flashing.</li>
+</ul>
+<h2 id="appendix-b-measurements-behind-the-checklist">Appendix B. Measurements behind the checklist</h2>
+<h3 id="b-1-ethernet-to-wi-fi-failover-1st-december-2026">B.1 Ethernet to Wi-Fi failover, 1st December 2026</h3>
+<p>A device-side logger fetched this host over HTTP and recorded which local address each connection sourced, so every sample names the transport in use. Its loop is <code>curl -m 3</code> then <code>sleep 2</code>, which is why a probe that hangs stretches the gap between samples to about 5 s.</p>
+<table><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody><tr><td>14:54:22</td><td>last wired sample: HTTP 200, sourced <code>eth0</code></td></tr><tr><td>14:54:24</td><td>the probe that started here died on its own 3 s timeout; the loop slept 2 s</td></tr><tr><td>14:54:29</td><td>first sample to source <code>wlan0</code>; from here it never failed again — 12 consecutive 200s, 4.0–9.9 ms</td></tr><tr><td>14:55:39</td><td>cable back: carrier up, one bounce as it renegotiated</td></tr><tr><td>14:55:43</td><td>DHCP back</td></tr><tr><td>14:55:45</td><td>default route returned to <code>eth0</code>; no request failed across those samples</td></tr></tbody></table>
+<p>One lost request, about 5 s without a working path, counted from the lost probe's start. The counter pair afterwards reads <code>carrier_up_count</code> 3 and <code>carrier_down_count</code> 2 — the boot edge, the pull, the re-seat and one renegotiation bounce. Wired latency is ~2.2 ms against 4–10 ms over Wi-Fi. <code>adb</code> fails over with the data path: its transport on the <code>eth0</code> address died with the link and a fresh one on the <code>wlan0</code> address took over. That run's sampler log was not kept, so the seconds above are the session record.</p>
+<p>The Wi-Fi-off half: 64 of 64 HTTP 200s at a 2.59 ms mean over 2 min 10 s with <code>eth0</code> holding its lease. Nothing moved because Ethernet was already the default, which is the point. The reverse is not symmetric for <code>adb</code>: switching Wi-Fi off takes the TLS listener with it, so that direction can only be observed from a device-side logger, never driven over <code>adb</code>.</p>
+<h3 id="b-2-multi-user-wi-fi-bluetooth-and-audio-2nd-december-2026">B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026</h3>
+<p>Wi-Fi is one client-mode manager for the whole box. Under user 11 <code>cmd wifi status</code> read the same SSID (withheld, as the addresses are) on the same BSSID, the same LAN address (withheld) and <code>Supplicant state: COMPLETED</code>, and <code>cmd wifi list-networks</code> listed the same saved network in both users. The status line differs in one field only: user 10 reported <code>Security type: 2</code> (wpa2-psk) and user 11 <code>Security type: 4</code> (wpa3-sae), the two entries of this transition-mode AP — so which saved entry a user holds is per-user while the association underneath is shared.</p>
+<p>Bluetooth pairing is device-wide: <code>State: ON</code> and <code>Bonded devices: 2</code> under both users, the pairing database sitting outside the per-user store. Audio is one <code>AudioService</code> (pid 2516) over one <code>audioserver</code>, and its <code>STREAM_MUSIC</code> block read identically under both — <code>Current: 2 (speaker): 8, 80 (bt_a2dp): 11, 400 (hdmi): 15, 40000000 (default): 5</code> with <code>Devices: hdmi(400)</code>.</p>
+<p>An app in user 11 was not part of that: the account holds no configuration of its own, so what the tick rests on is that there is no per-user variant of the path at all. The K780's ACL dropped at the switch and had not returned when the box was left unattended, which is not attributable either way: the keyboard drops its own link when idle, and its log earlier the same day shows a <code>reason:22</code> disconnect followed by a reconnection four seconds later.</p>
+<h3 id="b-3-wpa3-1st-december-2026">B.3 WPA3, 1st December 2026</h3>
+<p>At 19:51 a scan found a single BSSID on 5500 MHz advertising <code>[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]</code> — no PSK left to fall back to at that moment — and the box came up on it: <code>cmd wifi status</code> read <code>Security type: 4</code> (SAE) with <code>Supplicant state: COMPLETED</code>, <code>dumpsys wifi</code> gave <code>mCandidateSecurityParams … KeyMgmt: SAE, RequirePmf: true</code>, and the connection event was <code>networkType=TYPE_WPA3</code> with <code>connectionResult=1</code> in 321 ms. It carried traffic: <code>iw dev wlan0 link</code> read 5500 MHz, 866.7 Mbit/s, VHT-MCS 9, 80 MHz, and a <code>curl --interface wlan0</code> of this page returned 200. The AP has since been returned to WPA2/WPA3 transition mode (<code>[WPA2-PSK][RSN-PSK+SAE][ESS][MFPC]</code>) and the box sits on WPA2-PSK again at 1733 Mbit/s, so this is a completed test rather than the steady state. The two attempts during the changeover failed (<code>AUTHENTICATION_FAILURE</code> first, <code>ROAM_TIMEOUT</code> after 15 s second), so expect a retry or two right after a mode flip.</p>
+<h3 id="b-4-wireguard-what-the-re-test-showed-and-what-it-did-not">B.4 WireGuard: what the re-test showed, and what it did not</h3>
+<p>The rig: server 10.9.9.1/24, the box at 10.9.9.2/32, tunnel <code>dell7070-wg</code>, peer <code>AllowedIPs = 10.9.9.0/24</code>, no DNS, no persistent keepalive, split tunnel. Proved end to end on 1st December 2026 and rebuilt and re-run on 3rd December, when <code>always_on_vpn_app=com.wireguard.android</code> brought the tunnel up by itself — <code>Bringing tunnel dell7070-wg UP</code> 37 s after one boot and 11 s after the switch to the user on another, then <code>Established by com.wireguard.android on tun0</code> with no input to the app. The enforcement point is user unlock, not the boot: with the box parked at the user-selection screen there is no tunnel and no network until a user is chosen. The rig was torn down after those runs, so the box carries no <code>always_on_vpn_app</code> now — this is enforcement the box has demonstrated, not a setting it carries.</p>
+<p>The 3rd December run also reproduced a failure worth recording: the Play app looped for twenty-five minutes without forming a session, re-keying 2 ms after every response, with the response's receiver index matching the initiation's sender index (<code>0xae72c306</code> → <code>0xae72c306</code>) — the server was answering the live handshake and the app was discarding the answer. A kernel client on the same host, holding the app's own private key, handshook against that server in under a second throughout. Rebooting the box cleared it: the tunnel came up on its own, <code>ping</code> through it returned 1.2 ms and <code>wg show</code> read a handshake two seconds old. Same settings, same image, same kernel, same server — so the rig and the tunnel are sound, and the app can wedge into a state that only a reboot clears. Its cause is not identified.</p>
+<p>Three corrections came out of that session, and they matter to anyone repeating it. A <code>ping</code> or <code>curl</code> run from <code>adb shell</code> is not a tunnel measurement at all: the shell uid sits outside the VPN's <code>uidrange 1000000-1099999</code> rule, and the server answers its tunnel address over the plain LAN too, so a shell-side 200 is a false positive — the proof has to be app traffic, or a fetch pinned with <code>--interface tun0</code>. The setting's enforcement point is user unlock, not the boot. And the resets seen while this was being measured were <code>adb reboot</code> from the host, not the box: <code>persist.sys.boot.reason.history</code> reads <code>reboot,shell</code> for every entry, <code>/proc/uptime</code> never restarted, and <code>/sys/fs/pstore</code> stayed empty.</p>
+<p>Why the split tunnel also leaves the debug transport alone: the framework registers <code>10.9.9.0/24 → tun0</code> and nothing else, and <code>ip rule</code> sends only <code>uidrange 1000000-1099999</code> into it, so an app cannot drag <code>adb</code> — a native daemon on uid 2000 — into the tunnel.</p>
+<h2 id="changelog">Changelog</h2>
+<ul>
+<li><strong>7.0 — 5th December 2026.</strong> Split into two pages: this record and <a href="gbos86-7070-micro-guide.html">the guide</a>. The single-page 6.44 edition stays online unchanged. Rows are one line each with the long evidence moved into details blocks and Appendix B; the WireGuard history moved to B.4; the <code>†</code> accounting shrank to one sentence. Four rows stopped blaming the image for the hardware — AV1, ADB over USB, Chrome Remote Desktop and the SD reader are now N/A — so the tally reads ✅ 38 · ⚠ 5 · ❌ 11 · N/A 4 · ☐ 16, still 74 rows. The certification row drops from ❌ to ☐ because the registered value was the SSAID, not the GSF ID, so it proved nothing; the <code>coretemp</code> half of the module-survival row went with it. Display rows say BenQ rather than "built-in".</li>
+<li><strong>6.44 — 5th December 2026.</strong> <code>Second monitor</code> ✅ → ⚠ on the attach/detach hang; three rows gained the dagger they needed (25); <code>ethtool</code> re-read shows both ends at 1000baseT/Full; the DRM prefix corrected to <code>card1</code>; the summary made exhaustive; the changelog folded into a table; a tally gate added to the build.</li>
+<li><strong>6.43 — 4th December 2026.</strong> Analog audio ⚠: a 4th December cold boot came up audible because init restarted a crashed <code>audioserver</code>, which is the difference between the two boots.</li>
+</ul>
+<p>Everything earlier, 6.42 back to 1.0, is in the repository's history: <a href="https://github.com/barmynon/gbos86-notes/commits/main">github.com/barmynon/gbos86-notes/commits/main</a>.</p>
+<p>Published at <a href="https://barmynon.github.io/gbos86-notes/gbos86-7070-micro-test-record.html">https://barmynon.github.io/gbos86-notes/gbos86-7070-micro-test-record.html</a> as part of the gbOS86 notes site (<a href="index.html">index</a>); the sanitised source and the build gates live in that repository.</p>
+<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · no cookies · counted once per visit</span></footer>
+<script>
+(function () {
+  var KEY = "gbos86-7070-micro-test-record";
+  var foot = document.getElementById("views-footer");
+  var num = document.getElementById("views");
+  if (!foot || !num || !window.fetch) { return; }
+  var seen = false, optout = false;
+  try {
+    seen = sessionStorage.getItem("gv:" + KEY) === "1";
+    if (/[?&]noview=1(&|$)/.test(location.search)) { localStorage.setItem("gv:optout", "1"); }
+    optout = localStorage.getItem("gv:optout") === "1";
+  } catch (e) {}
+  fetch("https://abacus.jasoncameron.dev/" + (seen || optout ? "get" : "hit") + "/gbos86-notes/" + KEY,
+        { mode: "cors", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j || typeof j.value !== "number") { return; }
+      num.textContent = j.value.toLocaleString("en-GB");
+      foot.hidden = false;
+      try { sessionStorage.setItem("gv:" + KEY, "1"); } catch (e) {}
+    })
+    .catch(function () {});
+})();
+</script>
+</main></body></html>

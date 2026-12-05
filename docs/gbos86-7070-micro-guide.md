@@ -1,0 +1,419 @@
+# gbOS86 on a Dell OptiPlex 7070 Micro: the install guide
+
+Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
+The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
+
+**Document version: 7.0** · 5th December 2026
+
+![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
+
+This is the guide half of a document that used to be one page. The single-page 6.44 edition at
+[gbos86-dell7070-micro-guide.html](gbos86-dell7070-micro-guide.html) stays online unchanged; the checklist,
+the appendices and the changelog are in the [test record](gbos86-7070-micro-test-record.html). Image credit:
+gbOS86 is the project's build of Google's Googlebook OS — [gbos86.com](https://gbos86.com/) — and this page
+is one machine's record of it, not the project's own documentation.
+
+## The short version
+
+- **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
+  and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
+  from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
+  Debian VM, remote desktop over VNC, and video out over USB-C on the rear bay.
+- **Broken** (11): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
+  Widevine is a software CDM at L3, so HD streaming caps at SD; Play Integrity answers `UNEVALUATED` in every
+  field; NTFS sticks cannot mount; audio does not switch itself between speaker, headphones and Bluetooth;
+  the box drives one display at a time, so there is no mirror or extend; `LOAD_WIFI=0` in `gbos.cfg` has no
+  effect; `adb root` is refused; SELinux is permissive; phone pairing never completes.
+- **Partial** (5): wired analog audio plays at boot only on some cold boots — it depends on whether init
+  restarts a crashed `audioserver` ([5.1](#s5-1)); the built-in speaker follows the same path; alerts from a
+  background user stay in that user; the screensaver runs but nothing darkens the panel afterwards
+  ([5.3](#s5-3)); and a second monitor works, though attaching or detaching one hung this box twice (the
+  measurements are in the record).
+- **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
+  reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
+  are not counted against it.
+- **Not tested** (16): a webcam, printing, FAT32 and exFAT sticks, a game controller, wall power, the
+  headset mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal
+  disk and dual boot, Quick Share, the rest of the wake path, whether module additions survive an update,
+  where the ~30 s boot stall comes from, and a valid certification test.
+- **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
+  [section 8](#s8). Keep banking and work accounts off it until SELinux is enforcing **and** Play Integrity
+  returns a verdict — certification alone flips the Store's banner and no more.
+
+## 1. The machine
+
+| Item | Value |
+|---|---|
+| System | Dell OptiPlex 7070 Micro (MFF, 1 litre) — `sys_vendor=Dell Inc.`, `product_name=OptiPlex 7070`, chassis type 3 (desktop) |
+| Board | Dell `0Y3R3K`, the 7070 MFF board |
+| BIOS | Dell **1.35.0**, built 4 September 2025 (`bios_date` reads `09/04/2025`, month first; Dell published it on 15 October 2025) |
+| CPU | Intel Core i7-9700, 8 cores and 8 threads, 3.0 GHz |
+| Memory | **16 GB** fitted as 2 × 8 GB in two DDR4 SODIMM slots (`MemTotal` 16,071,076 KiB). [Dell's Setup and Specifications](https://dl.dell.com/content/manual51595716-dell-optiplex-7070-micro-setup-and-specifications.pdf) (Rev. A00, Table 4) gives 32 GB maximum, 16 GB per slot; third-party upgrade pages quote 64 GB, and this unit has run 2 × 32 GB under CachyOS and Windows 11 before those modules were removed. The record's 64 GB check is what would settle it on gbOS86 |
+| Storage | SanDisk SD9TB8W 256 GB SATA SSD — `sda`, 500,118,192 sectors; one full-size M.2 2280 slot (PCIe 3.0 ×4 or SATA, to 2 TB) and a 2.5-inch bay |
+| Graphics | Intel UHD Graphics 630, `8086:3e98`, driver `i915` |
+| Ethernet | Intel I219-LM, `8086:15bb`, driver `e1000e` — a 10/100/1000 PHY |
+| Audio | Intel HDA `8086:a348` with the Realtek ALC3234 codec, driver `snd_hda_intel` |
+| Display | BenQ EW3270U, 3840×2160 at 60 Hz on DP-2; there is no built-in panel |
+| Power | PL1 65 W / PL2 100 W as RAPL (Running Average Power Limit) reports them. Dell lists both 35 W T-series and 65 W parts for this chassis, so this is a supported build, not a swapped chip |
+| Sleep | `s2idle`, and only with Block Sleep enabled — [section 5.3](#s5-3) |
+
+Every row is read from this machine (`/sys/class/dmi/id/*`, `/proc/cpuinfo`, `/proc/meminfo`, `/sys/block/*`,
+`/sys/bus/pci/devices/*`) except where the row cites Dell's table. Three identifiers disagree with the
+hardware and are worth knowing before you trust one: the kernel loads `dell_wmi_aio` and registers a
+`Dell AIO WMI hotkeys` device on a machine with no built-in panel, SMBIOS type 3 says "desktop" for a
+1-litre desktop, and the image's own `ro.product.model` reads `ASUS Googlebook 14` with device `lapis` —
+the board this build was assembled for. The board part number is what identifies the chassis.
+
+Three tokens look alike: **gbOS86** is the product, **GBOSSYS** is the partition label the boot path waits
+for (`LABEL=GBOSSYS`), and the `gbos.`/`gbos/` names — `gbos.cfg`, `gbos-stage0`, `gbos/audio/` — are the
+support tree on the stick.
+
+## 2. Two ways to get the image
+
+**Download it.** The project's Downloads & Builds page carries prebuilt images; take the one for your
+machine class and skip to section 3. Nothing on this page redistributes an image.
+
+**Or build it.** The project's own source tree assembles the image from Google's public recovery image:
+
+```
+sh scripts/build-gbos86-image.sh          # ~35 GB free, Docker running, 30-60 min
+scripts/flash-stick.sh /dev/sdX           # identity check, sha256, oflag=direct, cmp read-back, fsck.fat -n
+```
+
+Those two scripts are **the project's**, in its repository. This notes repository also has a `scripts/`
+directory and it does something else entirely — `scripts/build.sh` renders the pages you are reading.
+
+**If you write the stick by hand**, use `oflag=direct`: without it `dd` reports page-cache speed and its own
+MB/s line is not the stick. Afterwards `fsck.fat -n /dev/sdX2` must be clean. "File size is N bytes, cluster
+chain length is 4096 bytes" for many files means the write was truncated, not that the medium is bad.
+
+One hygiene note: the `.sha256` beside an image describes it only until something boots it. Booting the
+build artifact in a VM writes `gbos/logs/boot-N/` into its volume and silently changes its hash, so boot a
+copy and re-hash before flashing.
+
+## 3. BIOS, in one list
+
+- UEFI boot, not legacy. **Secure Boot off** — the image is unsigned, and the booted system reports
+  `verifiedbootstate=orange`.
+- **SATA operation AHCI**, not RAID/Intel RST. RST hides the internal disk from the installer.
+- **Block Sleep enabled** — [section 5.3](#s5-3) explains why.
+- **VT-x on** (VT-d not needed). Without it `kvm_intel` never loads and the Linux VM has no hypervisor.
+- **USB Wake Support on**, **Deep Sleep Control disabled**, so a keypress can bring the box back.
+- **AC recovery = Power On.** Set explicitly, this is what makes the box return by itself after a power cut.
+- **Audio: leave the integrated controller enabled.** The page carries `Audio` (`Enable Audio`) plus
+  `Enable Microphone` and `Enable Internal Speaker`, both on by default. `Enable Audio` off removes the whole
+  PCH (Platform Controller Hub) HDA controller — and DisplayPort audio rides it, because `card0` is
+  `HDA Intel PCH`, carrying the ALC3234 codec *and* the three `HDMI 0/1/2` PCMs. Turning off only
+  `Enable Internal Speaker` does not help either: Android still enumerates `BUILTIN_SPEAKER` and still
+  routes media to it. The silent-at-boot fault is in the image, not in firmware — [section 5.1](#s5-1).
+
+## 4. Install and first boot
+
+`MODE=ask` gives a menu with three entries: **live** (writes nothing), **install or update**, and **boot the
+installed system**. The installer then asks Update or Reinstall, then Dual-Boot or Clean, then wants the
+target disk's serial number typed. With more than one internal disk it refuses until `INSTALL_DISK` names
+one.
+
+- First install: about 8 minutes here. `install.log` on the stick runs from the disk prompt at 47 s to
+  `Rebooting into gbOS86` at 495 s, with the component copy starting at 151 s and the integrity check at
+  477 s.
+- An update that has to re-verify everything is the slow path: the copy takes 70→267 s, then the verify
+  about 790 s for 5224 files at roughly 0.15 s each, because it runs one `cmp` per file. Budget about
+  18 minutes.
+- **How it ends depends on the path.** A fresh install reboots into gbOS86 unless you answer `2` at its last
+  prompt, which powers off instead; an update always powers off. So a screen that stays dark at the end is
+  finishing, not failing — and if it reboots you will see gbOS86 start.
+- The console prints nothing for the whole of the verify, so a blank screen is the normal state there and
+  not evidence of a hang: `install.log` on the stick is where the `ok <file>` lines appear. Nor is it sleep —
+  `consoleblank=0` is on the kernel command line. For those ~13 minutes the stick's log is the only witness.
+- Update is not a download. It re-copies only what differs and skips `super.img` entirely when both sides
+  report the same Google build and the stamps are trusted — the log then says `stamp_same super.img`. If you
+  expected the system image to move, check for that line before believing it did.
+
+**adb over the network.** Developer options → Wireless debugging → Pair device with pairing code, then:
+
+```
+adb mdns services                     # pairing port, connect port, every address the box is up on
+adb pair  <ip>:<pairing port>   <6-digit code>
+adb connect <ip>:<connect port>
+```
+
+- The pairing port is random per dialog and the box is DHCP and dual-homed, so an address recorded
+  yesterday is worthless.
+- A boot can drop the TLS pairing. `adb devices` empty while `adb mdns services` advertises
+  `_adb-tls-pairing._tcp` means the box is sitting in the pairing dialog waiting for the code.
+- The TLS listener binds every interface, not only Wi-Fi: `adb connect` to the box's **Ethernet** address
+  with the port Wireless debugging shows answers and gives a normal shell. Its lifetime is still tied to
+  Wi-Fi — `svc wifi disable` closes that port on both addresses about 5 s later, because the listener belongs
+  to the Wireless-debugging service rather than to `adbd`.
+- There is no USB cable route and a cable is not what is missing: the box has no USB device controller
+  (`/sys/class/udc` is empty, no gadget module, no `IUsbGadget` in the VINTF manifest), so its ports are
+  host-only. An A-to-A cable produces no kernel event on either end.
+- `adb root` is refused on this production build and there is no `su` on `PATH`. The kernel carries
+  KernelSU and the manager app is installed (`KSU_MANAGER=1`), but `gbos_ksu` is stopped and no grant has
+  been made here — see [section 5.1](#s5-1) for what that costs and what it would take.
+
+## 5. Desktop quirks: no lid, no battery
+
+Googlebook OS targets the laptop class: Google builds the OS experience, the OEMs build the machines. It
+expects a lid switch, an ACPI battery, and a sleep model driven by closing that lid. This box is a desktop
+with none of the three. Every fault in this chapter is that one mismatch seen from a different subsystem —
+the audio HAL is told the lid is closed, the health HAL reads a flat unplugged battery, and sleep has no lid
+to close. The same three will meet anyone running this image on another mini PC, which is why this chapter,
+not the checklist, is the part that carries over to other machines.
+
+### 5.1 No lid, so the audio HAL can stay suspended
+
+**Symptom.** Media reports `PLAYING`, the volume is up and master mute is off, yet nothing is audible on
+speaker, line-out or headphones. The tell is in the codec: while music plays, every `Converter: stream=` tag
+reads 0 — samples pushed into a codec that was never told to listen.
+
+**Cause.** There is no lid switch. Enumerating the input devices finds a sleep button, power buttons, the
+Dell hotkeys and the HDA jacks, but no `SW_LID`, and `/sys/class/switch/` is empty. Android reports
+`LID_ABSENT`; `DesktopPowerService` treats that as a closed lid and sends `notifySuspend(true)` to the audio
+HAL, which stays suspended and muted. The upstream account and fix are at
+[gbos86.com/forum/t/71](https://gbos86.com/forum/t/71) (22nd November 2026); the same defect was first found
+on an OptiPlex 7040 with the same ALC3234 codec.
+
+**What the fix is, and what this image carries.** The project's fix is a kernel option,
+`CONFIG_INPUT_GBOS_VIRTUAL_LID`, whose module registers a lid that is always open, plus a script that
+restarts `audioserver` once the boot has settled on machines that lack the option. Two checks, not one:
+`/sys/module/gbos_virtual_lid` existing means the kernel has the virtual lid; otherwise look for an input
+device with `SW_LID` set (`B: SW=` in `/proc/bus/input/devices`, bit 0, or `getevent -S`). `/sys/class/switch/`
+is *not* the place to look — the virtual lid presents as an input device, not a switch-class node.
+
+The script is one file in three places, which is why the path looks inconsistent: in the project's tree it is
+`usb/audio/lidless_audio.sh`, on the stick it ships as `gbos/audio/lidless_audio.sh`, and at runtime it is
+reachable as `/postinstall/gbos/audio/lidless_audio.sh`. This image has `LIDLESS_AUDIO=auto` in `gbos.cfg`
+and `hook.sh` builds a `gbos_lidless_audio` service for it, but the script is not in this image's `audio/`
+directory and `init.svc.gbos_lidless_audio` reads `stopped`. The automation is plumbing only.
+
+**What has been measured here.** On 2nd December the analog path was silent with every converter parked. On
+4th December, a cold boot with a plug in the front jack came up audible with no manual restart: 49 s in,
+`codec#0` already read two `Converter: stream=1` converters and `WIRED_HEADPHONES` was selected. The one
+difference between the two boots is that on the 4th `audioserver` died inside its own start-up and init
+restarted it 43 s in (`AudioService.onAudioServerDied` ×3, no tombstone). So a cold boot can be silent or
+not, and which one you get depends on whether the first HAL instance survives. That is the whole of the
+audio story, and it is why the row is ⚠ rather than ❌ or ✅.
+
+**DisplayPort is the way around it.** Measured on the silent 2nd December boot, with `audioserver` still the
+boot instance: the kernel parsed an ELD for the port in use (`monitor_name BenQ EW3270U`,
+`connection_type DisplayPort`, 2-channel LPCM at 32/44.1/48 kHz), the framework was already routed to
+`type:hdmi`, and the owner heard it at the box with no `su` and no HAL restart. So a monitor with speakers,
+or its headphone jack, gives working audio from power-on. The project's own script comment says every output
+dies with the HAL suspended; on this box the DP path escaped it, and that is measured rather than assumed.
+
+**Routing is a separate switch, and it can leave media on the muted speaker.** With the monitor on
+DisplayPort *and* a soundbar on A2DP, media stayed preferred to the built-in speaker — the one output this
+fault silences — so both sinks looked broken when neither was. It moves without root:
+
+```
+cmd audio get-connected-output-devices            # [BUILTIN_SPEAKER, BLUETOOTH_A2DP, HDMI]
+cmd audio get-current-output-device               # BUILTIN_SPEAKER — what you actually hear
+cmd audio set-preferred-output-device HDMI        # or BLUETOOTH_A2DP; AUTO hands it back to the policy
+```
+
+The change lands mid-playback and the audio moves at once. It is runtime-only, so it does not survive a
+reboot. Two UI paths look like they do this and do not: the Quick Settings tile that names the connected
+device opens the Bluetooth card, and the Sound sheet's "Play … on" row is not clickable.
+
+**The manual repair needs root, and the grant is where this stops.** `adb shell` cannot restart the HAL:
+`audioserver` runs as uid `audioserver`, so `killall audioserver` from `shell` answers `Operation not
+permitted`, and `adb root` is refused.
+
+```
+adb shell 'pidof audioserver'      # 5277
+adb shell 'kill -0 5277'           # kill: 5277: Operation not permitted
+adb root                           # adbd cannot run as root in production builds
+```
+
+The one-command repair is `adb shell 'su -c killall audioserver'`, and it depends on a KernelSU grant this
+page has **not** obtained: the manager app (`me.weishu.kernelsu`) is installed, the kernel reports
+KernelSU, and `gbos_ksu` is stopped with no `su` on `PATH`. The grant itself is made at the box — open the
+manager, approve the uid that is asking (for an adb shell that is `shell`, uid 2000), and the same session
+gets `su`. Until that is done, treat `su -c` as untested here, and the honest workaround is a reboot, which
+clears the symptom for that boot and not the cause — or nothing at all, if init restarts `audioserver` by
+itself as it did on 4th December.
+
+### 5.2 No battery, so Android reads 0% and unplugged
+
+**Symptom.** `dumpsys battery` reports `present: false`, `level: 0`, with AC, USB and wireless all false,
+while the box is on mains. The HAL logs the same pair every 30 seconds:
+
+```
+Failed to read smart battery info from ec-executor: '-2: Failed to initialize EC device:'
+Battery Debug: Level=0% Status=1 CurrentUA=0 AC=0 USB=0 PluggedIn=0
+```
+
+Settings shows 0%, Play services complain that `RequiredBatteryLevel is missing`, and the health HAL's
+`CriticalBattery` path sits one step from a shutdown.
+
+**Cause.** A desktop has no ACPI battery, so `/sys/class/power_supply` holds nothing the health HAL
+recognises, and Android treats the result as a flat, unplugged pack.
+
+**Never probe it with `dumpsys battery set`.** That call returns `DEAD_OBJECT` from the battery service
+within seconds, takes system_server with it and powers the box off; a pack made to read empty took this
+machine down with `ro.boot.bootreason=shutdown,battery`. Read battery state with plain `dumpsys battery`.
+
+**Workaround.** Give Android a pack to read: an init service on `post-fs`, before the HAL class starts,
+builds a tmpfs holding a `battery/` supply and an `AC/` supply and bind-mounts it over
+`/sys/class/power_supply`. It is seeded at **90%, Charging, AC online** rather than 100%/Full because the
+first read is the one the HAL acts on: a pack that reads full invites the framework to treat charging as
+done, and a pack that reads low walks toward `CriticalBattery`, which is the path that shuts the box down.
+90% and charging is high enough to be ignored and never "complete". The values are file contents, so the
+pack can be driven at runtime (`echo 55 >/sys/class/power_supply/battery/capacity`) without touching the
+framework. The cost is that the mount hides every other supply, so the Logitech receiver's mouse battery
+disappears from Android — cosmetic, but it looks like a regression.
+
+This is not a kernel module and not `test_power`: it is `gbos/fake_battery.sh` plus the `FAKE_BATTERY*` keys
+in `gbos.cfg` ([section 6](#s6)). It gives Android a plausible pack; it adds no power management, no battery-life
+reporting and no charge curve.
+
+### 5.3 Sleep and wake assume a laptop
+
+**What it does here.** The idle path is ordinary Android: after `screen_off_timeout` the box enters
+`Dreaming` and runs the photo screensaver. Suspend is `s2idle`, and only with Block Sleep enabled; with it
+off the firmware advertises S3 and the kernel picks `deep`.
+
+**USB wake is what makes sleep usable.** On a stock image the display-off suspend powers the xHCI ports down
+a moment after it settles, so a keypress never reaches the kernel. `usb/wake_on_suspend.sh` (service
+`gbos_usb_wake`, `USB_WAKE=auto`) writes `enabled` to `power/wakeup` and `on` to `power/control` on every
+USB device **and interface**, plus the xHCI controllers, after which a keypress on the wired keyboard resumes
+the box: `PM: suspend entry (s2idle)` → `exit`, and `suspend_stats/success` moves 0 → 1.
+
+**Keep Block Sleep enabled in the BIOS.** With it off the firmware advertises S3, the kernel selects
+`deep`, and with every GPE (ACPI general-purpose event) disabled the next sleep is a one-way trip — the box
+leaves the network about five seconds after it goes to sleep and needs a 5–10 second hold of the power
+button. [Section 9](#s9) has the recovery.
+
+**Bluetooth cannot wake this box yet.** On screen-off Android enters `SuspendedState` with
+`bluetooth.power.suspend.disconnect_acl.enabled=true`, so the ACL link is dropped and a Bluetooth mouse or
+keyboard has no link left to wake from. The `persist.bluetooth.power.suspend.*` overrides only seed values at
+the next boot, and the stack reads them when Bluetooth starts — so a `getprop` reading `false` beside a state
+machine still saying `Disconnect ACL on suspend=true` means Bluetooth has not been restarted, not that the
+setting failed. Treat Bluetooth as a wake source that does not exist.
+
+**The screensaver starts; the panel going dark is a separate thing, and nothing here does it.** With
+`screensaver_enabled=1` the idle timeout enters `Dreaming` and runs the photo dream — that works, and
+PowerManagerService holds the display for as long as the dream runs. When the dream finishes the box returns
+`AWAKE` with `WAKE_REASON_DREAM_FINISHED`, so the sequence is photos, desktop, photos, panel lit all night.
+Darkening is a second mechanism and no framework path does it after a dream. The only darkening measured here
+came from outside the box — a systemd timer on the Linux host firing `keyevent 223` over adb after a dwell —
+and that timer is `disabled; preset: enabled`, `inactive (dead)`.
+
+**Stopgap, for older images only.** An image without the USB arming service needs to stay out of sleep on
+mains; this image has the service, so these two are for an image that does not, and both must be undone once
+the service is present or the box never sleeps at all:
+
+```
+adb shell settings put global stay_on_while_plugged_in 7
+adb shell settings put system screen_off_timeout 2147483647
+```
+
+## 6. gbos.cfg reference
+
+The keys the image actually reads, with the default in the shipped file and whether this machine has proved
+it. The Effect column says what each **value** does. Everything here is edited on the stick and takes effect
+at the next boot from it.
+
+| Key | Default | Effect | Verified here |
+|---|---|---|---|
+| `MODE` | `ask` | `ask` shows the boot menu (live, install or update, boot the installed system) and waits; `live`, `install` or `boot` picks that entry without asking | yes — menu appears, install and boot both used |
+| `SHELL_AT` | `none` | `early` or `pre_android` drops to a root shell during boot; `none` is normal | no |
+| `LOAD_I915` | `auto` | `auto` coldplugs the graphics driver by hardware match, `1` forces it, `0` disables it | no |
+| `LOAD_WIFI` | `0` | `1` loads the Intel Wi-Fi driver from the stick; `0` is written to do nothing, and on this image it does nothing — `HWDETECT` loads the driver either way | **no — Wi-Fi loads with `0` set** |
+| `EXTRA_SLEEP` | `0` | seconds to pause before handing over to Android init; `0` is no pause | no |
+| `DENSITY` | `auto` | dpi; `auto` scales from the resolution, unset is Google's stock 260 | yes — 320 here |
+| `RESOLUTION` | empty | render smaller than the panel and scale up; empty is native | no |
+| `REQUIRE_AVX` | `1` | stop with a message if the CPU lacks AVX2 rather than panicking in init | yes — the 9700 has AVX2 |
+| `GPU_SOFTWARE` | `auto` | SwiftShader when no Intel GPU is present | n/a — i915 bound |
+| `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
+| `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
+| `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, section 5.1** |
+| `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
+| `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
+| `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 5.2 |
+| `FAKE_BATTERY_LEVEL` | `90` | seeded capacity; keep it high, or the health HAL's `CriticalBattery` path moves toward a shutdown | yes |
+| `FAKE_BATTERY_STATUS` | `Charging` | seeded status | yes |
+| `FAKE_BATTERY_AC` | `1` | AC supply online | yes |
+| `KSU_MANAGER` | `1` | install the KernelSU manager app on first boot; `0` leaves it off | yes — `me.weishu.kernelsu` present |
+| `SENSOR_HAL` | `1` | Latitude 7320 accelerometer/light-sensor trial, DMI-gated | n/a |
+| `INSTALL_DISK` | commented out | name the disk to install to when there is more than one internal disk | no |
+| `GBOS_INSTALL_MODE` | commented out | pre-answer dual-boot vs clean | no |
+
+## 7. Certification, the GSF ID, and what it buys
+
+The Store and Google account sync work without certification. What certification gates is the Play Protect
+banner, Play Integrity verdicts and DRM-dependent apps — nothing else.
+
+- **The box is uncertified.** Play Store's About screen reads "Device is not certified". The attempt made
+  here did not change it, but **that attempt was not a valid test**: it registered user 10's `android_id`,
+  which is the SSAID, and the registration page wants the GSF ID. See the procedure below before drawing any
+  conclusion.
+- **The GSF ID is not the `android_id`.** `android_id` is per user and `settings --user N get secure
+  android_id` gives a different value for each of users 0, 10 and 11; registering the wrong user's value does
+  nothing. The GSF ID lives in `gservices.db`, which is root-only, so it cannot be read from `shell`.
+- **Get the GSF ID without root.** Install a Device ID app (any app that reports "GSF ID" — Device ID by
+  Evozi is the usual one) *in user 10*, open it there, and read the **GSF ID in decimal**. Apps show it in
+  hex with the decimal beside it; if yours shows only hex, convert it (`printf '%d' 0x…`). Register that
+  decimal number at Google's uncertified-device page, then force-stop the Store, the Google Services
+  Framework and Google Mobile Services, and give it a while. That is the retest this page has not run.
+- **`content query --user N` is not authoritative here.** On this build the flag is ignored, so the same key
+  can print user 0's row whichever user you pass. Use `settings --user N get …` for values.
+- **Do not use the Store's in-app "Fix device issue".** On Store 54.x it only offers a user factory reset and
+  no longer prints the GSF ID.
+- **Phone pairing does not complete.** The QR code opens the phone's own pairing toggles and the 7070 never
+  answers; it was retried with logcat running and still stalled. Treat it as unfinished, not as a known bug.
+
+Scope, so certification does not read as more than it is: registration would flip the banner. It would not
+change what the Store installs today, since installs and updates already work uncertified. It would not make
+the build CTS-passing or Google-signed, so Play Integrity verdicts — banking apps, some DRM playback — would
+still fail: the API returns `UNEVALUATED` in every field on this build, with `verifiedbootstate=orange` and
+SELinux permissive.
+
+## 8. Security and exposure
+
+The verdict above says the box is fine as a browser and office-desktop machine. That sentence only holds on
+a network you trust, because of what is switched on by default:
+
+- **SELinux is permissive.** Nothing confines a compromised app.
+- **Wireless debugging stays on** once you pair, and its TLS listener binds every interface — including the
+  Ethernet address — for as long as Wi-Fi is up.
+- **The KernelSU manager is installed** (`KSU_MANAGER=1`) and the kernel carries KernelSU. It grants no root
+  until someone approves a request at the box, but the ask is one tap away for whoever is sitting there.
+- **droidVNC-NG serves the whole desktop on the LAN.** RFB on 5900 is plain text apart from the password
+  exchange, and its noVNC page on 5800 is plain HTTP, so a password crosses the wire unprotected and every
+  frame of the session — including anything you type into it — is readable on the path.
+
+Three things worth doing:
+
+- Turn wireless debugging off when you are not testing; `svc wifi disable` already takes the listener with it.
+- Keep VNC on a trusted VLAN, or tunnel it through the WireGuard split tunnel this machine has proved it can
+  run (the rig is in the record). Never expose 5900 or 5800 beyond the LAN.
+- Set `KSU_MANAGER=0` on the stick unless you actually use it, and treat the box as an untrusted device for
+  anything you would not put on a shared network.
+
+## 9. Recovery
+
+- **Sleep that does not come back.** Hold the power button 5–10 seconds, then check the BIOS: S3 with no
+  armed wake source is the usual cause, and `Block Sleep` must be enabled ([section 5.3](#s5-3)).
+- **A display hang.** Attaching or detaching a second monitor hung this box twice on 3rd December: no
+  display, no network on either address, dead keyboard. Pull the panel, hold power ~10 s, boot. There is no
+  reset entry in `persist.sys.boot.reason.history` for these, so they are hangs, not reboots.
+- **A failed or interrupted update.** The installer writes `super.img` into the GBOSSYS partition and verifies
+  it file by file, so an interrupted run leaves a half-written system image. The way back is a stick, not a
+  key command: boot the stick (the live entry always works and writes nothing) and re-run the installer,
+  either updating to the same build again or installing clean. There is no user-visible "boot the other
+  slot" — the disk carries the virtual A/B layout, but the installer writes both boot slots and manages the
+  system image on GBOSSYS instead of ever switching between them.
+- **Keep the previous stick.** It is the only rollback image this machine has.
+- **Nothing that needs root is recoverable from adb.** If a change needs `su`, it needs a stick boot or a
+  KernelSU grant first.
+
+## 10. Where else to look
+
+The project's own site is the authority on the image, its Downloads & Builds page is where the image comes
+from, and [its forum thread 71](https://gbos86.com/forum/t/71) carries the lid-less audio account and fix.
+Those are the first places to look when your hardware differs from this one; the [test record](gbos86-7070-micro-test-record.html)
+is where every claim on this page is measured, and the [notes index](index.html) lists both.

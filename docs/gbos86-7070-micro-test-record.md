@@ -1,0 +1,416 @@
+# gbOS86 on a Dell OptiPlex 7070 Micro: the test record
+
+74 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the
+desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
+[the guide](gbos86-7070-micro-guide.html).
+
+**Document version: 7.0** · 5th December 2026
+
+## 1. How to read this
+
+**38 of 74 checks pass — 51%** · ✅ 38 proved on this box · ⚠ 5 partial · ❌ 11 known failures ·
+N/A 4 out of scope · ☐ 16 not tested
+
+- **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
+  Twenty-five rows carry it; every other tick was read over wireless adb on this machine.
+- **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
+  platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
+- Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
+- Counters behind the ticks: `dumpsys display` (mode, density), `dumpsys audio` and
+  `dumpsys media.audio_policy`, `cmd wifi status` / `list-scan-results`, `iw dev wlan0 link`,
+  `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
+  android.hardware.media.c2.IComponentStore/default` for the decoder list, `settings --user N get secure
+  android_id`, and `wm size` / `wm density`. Two came from the kernel: RAPL
+  `constraint_0_power_limit_uw` = 65 W and `constraint_1_power_limit_uw` = 100 W, and thermal zones
+  `pch_cannonlake` (42 °C idle) and `iwlwifi_1`, with no coretemp platform device because
+  `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR` are both unset.
+
+## 2. The checklist
+
+### Sound
+
+- ⚠† Wired analog audio at boot — audible on a cold boot when init restarts a crashed `audioserver`, silent
+  when the first instance survives ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
+- ⚠ Speaker output — the same codec path; clearing it by hand needs root
+- ✅† Bluetooth audio: A2DP, SBC 44.1 kHz 16-bit, A2DP offload disabled
+- ✅† HDMI/DP audio to the monitor: 2-channel LPCM over DisplayPort on a cold boot, no HAL restart
+- ☐ Headset mic on the front jack: record, then a video call
+- ❌ Auto-switching between headphones, speaker and Bluetooth — media stayed on the built-in speaker with the
+  A2DP sink connected and playing
+- ☐ Bluetooth audio while on 2.4 GHz Wi-Fi (coexistence stutter)
+
+### Google services
+
+- ☐ Play Protect shows certified — the one attempt registered user 10's SSAID, not its GSF ID, so it proves
+  nothing either way; the retest procedure is in [guide 7](gbos86-7070-micro-guide.html#s7)
+- ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
+- ❌ Play Integrity: `UNEVALUATED` in all four fields, with `deviceAttributes` empty
+
+```{details} Play Integrity — the verdict and the device state behind it
+Play Integrity API Checker 2.2, installed from Play in user 10, draws a red cross against all four fields it
+reports, and the raw response is `UNEVALUATED` in every one: `appRecognitionVerdict`,
+`recentDeviceActivity.deviceActivityLevel`, `appLicensingVerdict`, `playProtectVerdict`. The device side, read
+the same session on 2nd December 2026: `ro.boot.verifiedbootstate=orange`, `ro.boot.flash.locked=0`,
+`ro.build.type=user`, `ro.debuggable=0`, SELinux `Permissive`. An attestation service that cannot verify the
+boot chain returns no verdict rather than a bad one, which is why the answer is "no level" and not "failed".
+```
+
+- ❌ Widevine HD — a software CDM at L3 (`soc_model: Software`, `tee_os: none`, `fused: false`), so Netflix
+  and the other HD-gated services cap at SD; the secure VP9 decoder beside it does not lift that, because L1
+  needs keys held in a TEE
+- ☐ Banking or work apps that refuse to run on uncertified devices
+- ❌ Phone pairing — the QR code opens the phone's own pairing toggles and the 7070 never answers; retried
+  with logcat running, still stalled
+- ✅† On-device AI: AICore binds and Gemini and the on-device features run
+
+### Multi-user
+
+- ✅† Switching users, and which user the hub lands in after a reboot — `am switch-user 10` 26 s into the
+  boot, `am get-current-user` reads 10
+- ✅ Wi-Fi, Bluetooth pairings and audio routing are device-wide: one association, `Bonded devices: 2`, one
+  `AudioService`; the only per-user difference is which saved Wi-Fi entry a user holds
+- ⚠ Alerts from a background user stay in their own user, at the platform level
+
+```{details} Background-user alerts — counters, not ears
+A notification posted into user 0 (`cmd notification post -u 0`) is held in user 0's records:
+`cmd notification list` prints the user id as each key's first field, 2 keys for user 0 against 13 for user
+10, and the launcher's listener and the AI assistant are bound as user 10 only, so none of it reaches the
+foreground shade. Its alarms still run while it is in the background — `dumpsys alarm` read
+`u0a208:com.google.android.gms +611ms running, 21 wakeups` at 19:19 on 1st December 2026, one delivery more
+than the 20 at 19:18 with user 10 current, and the same sample drops user 0's pending count 8 → 7 as the
+delivered alarm leaves the queue. The ringing itself was not heard: no clock app is installed in user 0
+(`cmd package query-activities -a android.intent.action.SET_ALARM --user 0` finds none).
+```
+
+- ✅ Time zone and display scaling are device-wide, not per user: one `persist.sys.timezone` and one
+  `wm density` (320). The input method is stored per user and is the same LatinIME in users 0, 10 and 11
+
+### Window management
+
+The table is the whole of what was measured; each row above it carries the verdict.
+
+| Action | Works | How it behaves |
+|---|---|---|
+| Snap left or right half | yes | drag the caption to a screen edge; exact halves with a 16 px gutter |
+| Maximise / restore | yes | the caption button; full width, taskbar auto-hides |
+| Maximise by double-click | yes | with a real mouse; two injected taps on the same caption do nothing |
+| Restore a snapped window | yes | returns the window to the frame it held before it was maximised — after a snap, the full-width snapped frame |
+| Minimise | yes | the task moves to the minimised desk and focus drops to the window underneath |
+| Task switcher | yes | `input keyevent 187` gives one desk card with per-window close buttons, not phone recents |
+| Meta+arrow snap | no | an injected `META_LEFT`+`DPAD_LEFT` on the focused maximised window changed nothing |
+| Resize by dragging a corner | yes | with a real mouse; injected touch does nothing, `am task resize` works |
+| Drag text or files between windows | yes | owner-confirmed at the box; no adb path, since the drag carries a pointer source |
+| Right-click menus, hover states, Shortcuts Helper | yes | owner-confirmed at the box — all pointer affordances, so nothing here is an adb read-out |
+| Second instance via `am start` | no | a second launch reuses the top-most instance — the desk's own multi-instance control is the only way to get one |
+
+- ✅† Free-form windows: snap, maximise and restore, minimise, task switcher
+- ✅† Pointer and edge resize with a real mouse; injected touch cannot produce it, which is why this was ☐
+  until a mouse was used
+- ✅ Multiple instances of one app, from the desk; `am start` deliberately reuses the top-most instance
+- ✅† Drag and drop of text and files between windows
+- ✅† Desktop Chrome: sync, extensions and downloads, read in Chrome's own UI because the profile is outside
+  adb's reach
+- ✅† Keyboard Shortcuts Helper, right-click menus, hover states
+- ✅† Double-click a caption to maximise it
+- ❌ Meta+arrow snap: not bound, and an injected `META_LEFT`+`DPAD_LEFT` left the focused maximised window's
+  frame unchanged at `[0,72][3840,2159]`
+- ☐ Printing to a network printer: both services are bound in `dumpsys print` and discovery works, but this
+  LAN advertises no printer — 40-plus mDNS services and not one `_ipp._tcp` or `_printer._tcp` entry
+
+One trap worth knowing: a drag that lands on the wrong window scrolls that window instead of snapping the one
+you meant. Confirm `mCurrentFocus` names the target package before dragging.
+
+### Display and graphics
+
+- ✅ 4K at 60 Hz: 3840×2160 on DP-2, density 320
+- ⚠† Second monitor — hotplug works and the desktop moves to the panel; two of four attach/detach attempts
+  hung the box, which is what keeps this partial
+- ❌† Two displays at once — mirror or extend, with mixed scaling and windows moving between screens; the box
+  drives one output at a time
+
+```{details} The second display — what was measured, and both hangs
+Measured on 3rd December 2026 with a 3840×2400 USB-C touch panel. With the panel attached at cold boot the
+BenQ on DP-2 is the output that comes up and the hand-over happens later, once the session is running; plugged
+in afterwards the panel takes the desktop over — DisplayManager flips the BenQ's DP-2 output to OFF 27 ms after
+the panel reports ON, and the one logical display is re-homed onto it, touch digitizer included, with the two
+panels mirroring briefly during that boot before the BenQ went dark. The panel's app space comes up as
+4117×2400, a synthesised anisotropy-corrected mode that stretches the image about 7% wide over its 3840×2400.
+
+Against that, two of the four display transitions that afternoon ended in a hang — attaching with
+`force_desktop_mode_on_external_displays=1` set, and detaching with it at 0 — each leaving no display, no
+network on either address and a dead keyboard, with nothing in `persist.sys.boot.reason.history` until the
+power button, so a hang and not a reset. Recovery is the panel out, ~10 s on power, then boot.
+
+Two displays at once is settled by the same session: with both cables in, `card1-DP-2` and `card1-DP-3` both
+read `connected`, but only the active one is `enabled` with `dpms=On`; the other reads `enabled=disabled`,
+`dpms=Off`. So a dark monitor is an output the box stopped driving, not a monitor saving power, and exactly
+one logical display exists throughout. Nothing exposes a choice: Settings → Display offers no mirror or extend
+option with the panel attached (owner-checked), `wm` and `cmd` carry no multi-display switch, and the one
+documented setting hung the box at the next hotplug.
+```
+
+- ✅† Booting with the monitor on a different port works, owner-confirmed at the box. One DRM device —
+  `ls /sys/class/drm` lists `card1` and `renderD128` only — with six connectors, `card1-DP-1/-2/-3` and
+  `card1-HDMI-A-1/-2/-3`, of which only the port in use reads `connected`
+- ✅ Video over USB-C (DP Alt Mode) on the optional rear bay: `card1-DP-3` flipped from `disconnected` to
+  `connected` with modes the moment the cable went in, EDID `HG560T34`. Alt-mode negotiation stays below
+  Android's view — `/sys/class/typec/` is empty and `dmesg` carries no `tcpm` driver — so the verdict rests on
+  the connector and the EDID
+- ✅ VP9 hardware decode is registered: the Codec2 store offers cros-codecs VA-API decoders for vp9, avc and
+  hevc, with secure variants for all three
+- ✅† 4K playback on YouTube holds up, carried by the cros-codecs VA-API VP9 decoder rather than the software
+  `c2.android.vp9` path
+- N/A AV1 hardware decode: Coffee Lake's UHD 630 has no AV1 decoder in silicon, so no image could offer one;
+  `c2.android.av1` here is software. Dropped from the tally at 7.0
+
+### Memory
+
+- ☐ 32 GB (2 × 16 GB): the kernel is x86_64 and takes `MemTotal` straight from the modules, so the count
+  should follow the sticks. What to watch is zram — `mmd.zram.enabled` is true with `mmd.zram.size` at 150%,
+  though no device is configured today (`/sys/block/zram0/disksize` reads 0)
+- ☐ 64 GB (2 × 32 GB): Dell's table rates the chassis at 32 GB, third-party upgrade pages and this unit's own
+  history say 64 GB works, and the image cannot even report the slot inventory
+  (`/sys/firmware/dmi/tables/DMI` is root-only and there is no `su`), so the test is a boot with the sticks
+  fitted, then `MemTotal` against `dumpsys meminfo`
+
+### Peripherals
+
+- ✅ USB keyboard and the Logitech receiver's keyboard and mouse
+- ☐ USB webcam in Meet and Camera: `uvcvideo` and `snd-usb-audio` are both registered, so the image is not
+  the blocker; no camera has been plugged in
+- N/A SD card reader: the chassis has no reader — `lspci -nn` lists no Realtek device at all and
+  `/sys/class/mmc_host` is empty even though `rtsx_pci_sdmmc` is loaded. Dropped from the tally at 7.0
+- ☐ USB sticks formatted FAT32 and exFAT: the kernel carries `vfat`, `msdos` and `exfat`; mount and eject not
+  yet exercised
+- ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and the
+  image carries no `ntfs-3g`, so the stick cannot mount
+- ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
+- ☐ Second internal disk, and dual boot: both bays can be populated, and the boot does not care which disk
+  answers (`gbos-stage0` finds `LABEL=GBOSSYS`), but whether Android surfaces a second disk as storage is
+  untested — the 512 GB drive this unit shipped with is not fitted. A Linux install on that disk is the
+  intended use
+- ✅ K780 in Bluetooth mode: types, and coexists with the receiver's keyboard and mouse
+- ✅ Media keys: the K780's own input node reports the printed set and the framework acts on it — an injected
+  `KEY_VOLUME_DOWN` moved `STREAM_MUSIC` 5 → 4 and `KEY_VOLUME_UP` put it back. Physical presses and the
+  keyboard's fn+Esc smart-key mode were not exercised
+
+### Networking
+
+- ✅ Wi-Fi: Intel 9560 on iwlwifi, firmware loaded, associates. Measured at 5260 MHz, 11ac, 1733 Mb/s
+- ✅ Ethernet: e1000e (Intel I219-LM) at 1000 Mb/s full duplex, 117.6 MB/s measured — about 94% of line rate
+- ✅† Ethernet to Wi-Fi failover, measured in both directions: one lost request and about 5 s without a working
+  path when the cable came out, DHCP and the default route back 4–6 s after the re-seat, 64 of 64 requests
+  served over `eth0` with Wi-Fi off (Appendix B.1)
+- N/A ADB over a USB cable: the board has no USB device controller — `/sys/class/udc` is empty, no `dwc3`
+  device is instantiated, and the image carries no `android.hardware.usb.gadget.IUsbGadget`. Every port hangs
+  off the one host-only xHCI, so an A-to-A cable produces a config-error loop at both ends and no UDC. Dropped
+  from the tally at 7.0
+- ✅ WPA3: associates with SAE, proved while the AP was in SAE-only mode (Appendix B.3)
+- ☐ Quick Share with the Pixel
+- ✅ Private DNS: a DoT resolver is set and validated — `UsePrivateDns: true`,
+  `ValidatedPrivateDnsAddresses: 8.8.4.4` on the Ethernet network. The setting carries an IP literal, not a
+  hostname
+- ✅ Always-on VPN: a `VpnService` tunnel carries traffic and the setting is enforced at user unlock, measured
+  twice; the rig was torn down afterwards, so the box carries no `always_on_vpn_app` now (Appendix B.4)
+
+```{details} Ethernet — the numbers, and what caps at 1 GbE
+Three consecutive 300 MB fetches from a host on this LAN measured 117,579,374 / 117,556,130 / 117,583,462 bytes
+per second — 117.6 MB/s, about 940 Mb/s or 94% of line rate — with `rx_errors`, `tx_errors` and
+`rx_crc_errors` all 0 and 4 TCP retransmits across 314 MB. Both ends cap at 1 GbE: `ethtool eth0` on the box
+lists `Supported link modes` and `Advertised link modes` ending at `1000baseT/Full` with nothing above it, and
+the far end advertises `1000baseT/Full` too, so the I219-LM's own PHY is the ceiling and 94% is measured
+against it. Re-read on 5th December 2026: `Speed: 1000Mb/s`, `Duplex: Full`, `Link partner advertised link
+modes: … 1000baseT/Full`.
+```
+
+### Remote access
+
+- N/A Chrome Remote Desktop as a host: CRD ships a host for Windows, macOS, Linux and ChromeOS and never for
+  Android. The Play listing is a Trusted Web Activity (`versionName=TWA 1.5.2`, no native libraries), and the
+  one inbound path needs `getDisplayMedia`, which on this build opens a tab picker and can never reach the
+  desktop. Dropped from the tally at 7.0
+- ✅† Remote desktop over VNC, no root: droidVNC-NG 2.22.3 serves RFB on 5900 behind a password plus its own
+  noVNC page on 5800, and starts itself after a reboot with no consent tap. Sessions that start at boot run
+  software fallback capture until the "upgrade to fast mode" prompt is accepted on the box, which is the only
+  hand work in the chain. See [guide 8](gbos86-7070-micro-guide.html#s8) on what that exposes
+
+### Power and system
+
+- ✅† Wake from sleep with a keypress on the wired keyboard ([guide 5.3](gbos86-7070-micro-guide.html#s5-3))
+- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back
+- ✅ The phantom battery never triggers battery saver or a low-battery warning
+- ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the box
+  to `AWAKE` (`WAKE_REASON_DREAM_FINISHED`) and holds the display lit for as long as it runs. The only
+  darkening path measured was a timer outside the box, and it is disabled
+- ✅† Clean shutdown and reboot, and power-on after a power loss
+- ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
+  are unset — so only the PCH and the Wi-Fi chip report
+- ☐ Wall power at idle, during sleep and under load, using the smart plug
+
+### Linux Terminal VM
+
+- ✅ `kvm_intel` is loaded, and `com.android.virtualization.terminal` is installed and enabled for user 10
+- ✅† The Linux development environment toggle appears in Settings
+- ✅† The Debian VM installs, gets network access and shares files with Android — the toggle and the guest live
+  in Settings and the VM's own window, which is why neither half can be read over adb
+
+### gbOS86 port
+
+- ✅† `/data` and settings survive a reboot when running from the stick; the stick's own install keeps `/data`
+  on the medium, which is why the check is per medium
+- ✅† Install to the internal SSD and boot from it in UEFI
+- ❌ Every `gbos.cfg` key takes effect: `LOAD_WIFI=0` does not — Wi-Fi still loads
+  ([guide 6](gbos86-7070-micro-guide.html#s6))
+- ☐ The `kvm_intel` module addition and the `hook.sh` changes survive an update. `coretemp` is not in this
+  list: the kernel has no coretemp at all (`CONFIG_SENSORS_CORETEMP` unset), so there is no addition to
+  survive
+- ✅† Updating works, and only by stick: a re-install, not a download. Virtual A/B is on disk and an
+  `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
+  Omaha URL
+- ☐ Where the ~30 s boot stall comes from, under different boot conditions
+- ❌ Root from adb: `adb root` is refused, there is no `su`, and the KernelSU grant has not been made here
+  ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
+
+### Before daily use
+
+- ❌ SELinux enforcing. It is permissive now — [guide 8](gbos86-7070-micro-guide.html#s8) lists what that
+  leaves open, with the wireless debug port and VNC on the LAN beside it
+
+## Appendix A. Device and desktop detail
+
+The measurements that do not change a decision.
+
+- **CPU**: i7-9700, 8 cores / 8 threads, 3.0 GHz base, PL1 65 W and PL2 100 W (RAPL `long_term` /
+  `short_term`) with a 7.99 s PL1 window. Dell's own Micro table lists the 65 W parts beside the 35 W ones,
+  so this is an official configuration; the PL1/PL2 read-out is what confirms which build this unit is.
+- **Thermal**: two zones only, `pch_cannonlake` (42 °C at idle) and `iwlwifi_1` (33 °C). No coretemp, no
+  acpitz (`CONFIG_ACPI_THERMAL` unset), no DPTF tables in the firmware, no IPMI device.
+- **Caption geometry**: the three caption buttons sit about 88 px apart, close enough that aiming at restore
+  and hitting close is easy. Zoom the corner before tapping it.
+- **Taskbar**: a 194 px navigation-bar window; it auto-hides when a window is maximised.
+- **Minimised tasks** land in a separate minimised desk (`MinimizedDesk_6`), `visible=false`; relaunching the
+  app or picking it in Overview brings it back.
+- **Task ids change on relaunch**, so match windows by package name, not by id.
+- **Virtual A/B**: `boot_a`/`boot_b`, `init_boot_a`/`init_boot_b`, `vendor_boot_a`/`vendor_boot_b`, `super`,
+  `vbmeta_a`/`vbmeta_b`; `ro.build.ab_update=true`, `ro.virtual_ab.enabled=true`, booted slot `_a`,
+  `verifiedbootstate=orange`.
+- **Codecs**: hardware store — `c2.cros-codecs.vaapi.{avc,hevc,vp8,vp9}.decoder` (secure for avc, hevc and
+  vp9), encoders for avc and hevc; software store — `c2.android.av1`, `vp9`, `vp8`, `hevc`, `avc`. No AV1
+  hardware path, and none is possible on this silicon.
+- **Bug-report hygiene**: the `.sha256` beside the image describes the image only until something boots it.
+  Booting the build artifact in a VM writes `gbos/logs/boot-N/` into its volume and silently changes its
+  hash, so boot a copy and re-hash before flashing.
+
+## Appendix B. Measurements behind the checklist
+
+### B.1 Ethernet to Wi-Fi failover, 1st December 2026
+
+A device-side logger fetched this host over HTTP and recorded which local address each connection sourced, so
+every sample names the transport in use. Its loop is `curl -m 3` then `sleep 2`, which is why a probe that
+hangs stretches the gap between samples to about 5 s.
+
+| When | What happened |
+|---|---|
+| 14:54:22 | last wired sample: HTTP 200, sourced `eth0` |
+| 14:54:24 | the probe that started here died on its own 3 s timeout; the loop slept 2 s |
+| 14:54:29 | first sample to source `wlan0`; from here it never failed again — 12 consecutive 200s, 4.0–9.9 ms |
+| 14:55:39 | cable back: carrier up, one bounce as it renegotiated |
+| 14:55:43 | DHCP back |
+| 14:55:45 | default route returned to `eth0`; no request failed across those samples |
+
+One lost request, about 5 s without a working path, counted from the lost probe's start. The counter pair
+afterwards reads `carrier_up_count` 3 and `carrier_down_count` 2 — the boot edge, the pull, the re-seat and
+one renegotiation bounce. Wired latency is ~2.2 ms against 4–10 ms over Wi-Fi. `adb` fails over with the data
+path: its transport on the `eth0` address died with the link and a fresh one on the `wlan0` address took over.
+That run's sampler log was not kept, so the seconds above are the session record.
+
+The Wi-Fi-off half: 64 of 64 HTTP 200s at a 2.59 ms mean over 2 min 10 s with `eth0` holding its lease.
+Nothing moved because Ethernet was already the default, which is the point. The reverse is not symmetric for
+`adb`: switching Wi-Fi off takes the TLS listener with it, so that direction can only be observed from a
+device-side logger, never driven over `adb`.
+
+### B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026
+
+Wi-Fi is one client-mode manager for the whole box. Under user 11 `cmd wifi status` read the same SSID
+(withheld, as the addresses are) on the same BSSID, the same LAN address (withheld) and `Supplicant state:
+COMPLETED`, and `cmd wifi list-networks` listed the same saved network in both users. The status line differs
+in one field only: user 10 reported `Security type: 2` (wpa2-psk) and user 11 `Security type: 4` (wpa3-sae),
+the two entries of this transition-mode AP — so which saved entry a user holds is per-user while the
+association underneath is shared.
+
+Bluetooth pairing is device-wide: `State: ON` and `Bonded devices: 2` under both users, the pairing database
+sitting outside the per-user store. Audio is one `AudioService` (pid 2516) over one `audioserver`, and its
+`STREAM_MUSIC` block read identically under both — `Current: 2 (speaker): 8, 80 (bt_a2dp): 11, 400 (hdmi):
+15, 40000000 (default): 5` with `Devices: hdmi(400)`.
+
+An app in user 11 was not part of that: the account holds no configuration of its own, so what the tick rests
+on is that there is no per-user variant of the path at all. The K780's ACL dropped at the switch and had not
+returned when the box was left unattended, which is not attributable either way: the keyboard drops its own
+link when idle, and its log earlier the same day shows a `reason:22` disconnect followed by a reconnection
+four seconds later.
+
+### B.3 WPA3, 1st December 2026
+
+At 19:51 a scan found a single BSSID on 5500 MHz advertising `[RSN-SAE-CCMP-128][ESS][MFPR][MFPC]` — no PSK
+left to fall back to at that moment — and the box came up on it: `cmd wifi status` read `Security type: 4`
+(SAE) with `Supplicant state: COMPLETED`, `dumpsys wifi` gave `mCandidateSecurityParams … KeyMgmt: SAE,
+RequirePmf: true`, and the connection event was `networkType=TYPE_WPA3` with `connectionResult=1` in 321 ms.
+It carried traffic: `iw dev wlan0 link` read 5500 MHz, 866.7 Mbit/s, VHT-MCS 9, 80 MHz, and a
+`curl --interface wlan0` of this page returned 200. The AP has since been returned to WPA2/WPA3 transition
+mode (`[WPA2-PSK][RSN-PSK+SAE][ESS][MFPC]`) and the box sits on WPA2-PSK again at 1733 Mbit/s, so this is a
+completed test rather than the steady state. The two attempts during the changeover failed
+(`AUTHENTICATION_FAILURE` first, `ROAM_TIMEOUT` after 15 s second), so expect a retry or two right after a
+mode flip.
+
+### B.4 WireGuard: what the re-test showed, and what it did not
+
+The rig: server 10.9.9.1/24, the box at 10.9.9.2/32, tunnel `dell7070-wg`, peer `AllowedIPs = 10.9.9.0/24`,
+no DNS, no persistent keepalive, split tunnel. Proved end to end on 1st December 2026 and rebuilt and re-run
+on 3rd December, when `always_on_vpn_app=com.wireguard.android` brought the tunnel up by itself — `Bringing
+tunnel dell7070-wg UP` 37 s after one boot and 11 s after the switch to the user on another, then `Established
+by com.wireguard.android on tun0` with no input to the app. The enforcement point is user unlock, not the
+boot: with the box parked at the user-selection screen there is no tunnel and no network until a user is
+chosen. The rig was torn down after those runs, so the box carries no `always_on_vpn_app` now — this is
+enforcement the box has demonstrated, not a setting it carries.
+
+The 3rd December run also reproduced a failure worth recording: the Play app looped for twenty-five minutes
+without forming a session, re-keying 2 ms after every response, with the response's receiver index matching
+the initiation's sender index (`0xae72c306` → `0xae72c306`) — the server was answering the live handshake and
+the app was discarding the answer. A kernel client on the same host, holding the app's own private key,
+handshook against that server in under a second throughout. Rebooting the box cleared it: the tunnel came up
+on its own, `ping` through it returned 1.2 ms and `wg show` read a handshake two seconds old. Same settings,
+same image, same kernel, same server — so the rig and the tunnel are sound, and the app can wedge into a state
+that only a reboot clears. Its cause is not identified.
+
+Three corrections came out of that session, and they matter to anyone repeating it. A `ping` or `curl` run from
+`adb shell` is not a tunnel measurement at all: the shell uid sits outside the VPN's `uidrange
+1000000-1099999` rule, and the server answers its tunnel address over the plain LAN too, so a shell-side 200
+is a false positive — the proof has to be app traffic, or a fetch pinned with `--interface tun0`. The
+setting's enforcement point is user unlock, not the boot. And the resets seen while this was being measured
+were `adb reboot` from the host, not the box: `persist.sys.boot.reason.history` reads `reboot,shell` for every
+entry, `/proc/uptime` never restarted, and `/sys/fs/pstore` stayed empty.
+
+Why the split tunnel also leaves the debug transport alone: the framework registers `10.9.9.0/24 → tun0` and
+nothing else, and `ip rule` sends only `uidrange 1000000-1099999` into it, so an app cannot drag `adb` — a
+native daemon on uid 2000 — into the tunnel.
+
+## Changelog
+
+- **7.0 — 5th December 2026.** Split into two pages: this record and [the guide](gbos86-7070-micro-guide.html).
+  The single-page 6.44 edition stays online unchanged. Rows are one line each with the long evidence moved into
+  details blocks and Appendix B; the WireGuard history moved to B.4; the `†` accounting shrank to one sentence.
+  Four rows stopped blaming the image for the hardware — AV1, ADB over USB, Chrome Remote Desktop and the SD
+  reader are now N/A — so the tally reads ✅ 38 · ⚠ 5 · ❌ 11 · N/A 4 · ☐ 16, still 74 rows. The certification
+  row drops from ❌ to ☐ because the registered value was the SSAID, not the GSF ID, so it proved nothing; the
+  `coretemp` half of the module-survival row went with it. Display rows say BenQ rather than "built-in".
+- **6.44 — 5th December 2026.** `Second monitor` ✅ → ⚠ on the attach/detach hang; three rows gained the dagger
+  they needed (25); `ethtool` re-read shows both ends at 1000baseT/Full; the DRM prefix corrected to `card1`;
+  the summary made exhaustive; the changelog folded into a table; a tally gate added to the build.
+- **6.43 — 4th December 2026.** Analog audio ⚠: a 4th December cold boot came up audible because init restarted
+  a crashed `audioserver`, which is the difference between the two boots.
+
+Everything earlier, 6.42 back to 1.0, is in the repository's history:
+[github.com/barmynon/gbos86-notes/commits/main](https://github.com/barmynon/gbos86-notes/commits/main).
+
+Published at <https://barmynon.github.io/gbos86-notes/gbos86-7070-micro-test-record.html> as part of the
+gbOS86 notes site ([index](index.html)); the sanitised source and the build gates live in that repository.

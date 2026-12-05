@@ -5,12 +5,15 @@ the evidence looks like, and which of the published fixes an image actually carr
 
 ## 1. Reports
 
-Each report is one machine: what breaks on it, the counters that decided it, and a section on what
-the evidence cannot support.
+Each report is one machine. From 5th December 2026 the 7070 Micro is published as two pages — a guide and
+the test record behind it — and the earlier single-page edition stays online, unchanged, where links already
+point at it.
 
 | Report | Machine | Contents | Date |
 |---|---|---|---|
-| [Getting gbOS86 working — install and test record](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | Install guide, `gbos.cfg` reference, three-state fault checklist, certification, recovery | 1st December 2026 |
+| [Install guide](gbos86-7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | BIOS, the installer, the three desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery | 5th December 2026 |
+| [Test record](gbos86-7070-micro-test-record.html) | Dell OptiPlex 7070 Micro (1L) | 74 graded checks, the evidence behind them, two appendices, changelog | 5th December 2026 |
+| [Single-page edition (6.44, superseded)](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | The one-page install guide and test record, kept online unchanged | 4th December 2026 |
 
 ## 2. How these are built
 
