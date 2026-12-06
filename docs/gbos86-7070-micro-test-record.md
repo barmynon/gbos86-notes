@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.8** · 6th December 2026
+**Document version: 7.9** · 6th December 2026
 
 ## 1. How to read this
 
@@ -45,8 +45,13 @@ N/A 4 out of scope · ☐ 15 not tested
 
 ### Google services
 
-- ☐ Play Protect shows certified — the one attempt registered user 10's SSAID, not its GSF ID, so it proves
-  nothing either way; the retest procedure is in [guide 7](gbos86-7070-micro-guide.html#s7)
+- ☐ Play Protect shows certified — Store About still reads "Device is not certified" (6th December 2026), and
+  the retest is blocked at its first step: the GSF ID cannot be read. GMS 26.48.31 logs
+  `GservicesPersistence: Package <pkg> is not approved to access the device ID` for two independent Device ID
+  apps (one printed `GSF ID: Unknown`), Store About prints only the certification state, `gservices.db` is
+  root-only and there is no `su` — so a KernelSU grant is the only route left. The earlier attempt registered
+  an `android_id`, which is scoped per app signing key and so meant nothing
+  ([guide 7](gbos86-7070-micro-guide.html#s7))
 - ✅† Play Store installs and updates, and Google account sync works (contacts, Photos, Drive)
 - ❌ Play Integrity: `UNEVALUATED` in all four fields, with `deviceAttributes` empty
 
@@ -470,6 +475,13 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.9 — 6th December 2026.** `Play Protect shows certified` keeps its ☐ but now records the retest's outcome:
+  the GSF ID cannot be read on this image. GMS 26.48.31 refuses third-party access
+  (`GservicesPersistence: Package … is not approved to access the device ID`, measured on two independent
+  apps), Store About prints only "Device is not certified", `gservices.db` is root-only with no `su`, and
+  `android_id` is scoped per app signing key — three reads returned three values — so the earlier
+  registration was meaningless and a KernelSU grant is the only route left. Guide 7.7 replaces the
+  now-broken "get the GSF ID without root" procedure with that finding. No tally movement.
 - **7.8 — 6th December 2026.** `USB sticks` ⚠ → ✅, keeping its dagger and every earlier measurement. A 28.9 GB
   Toshiba stick written as a single exFAT partition took the 6.25 GiB gbOS86 image; vold mounted it
   (`fsck.exfat` `Check OK`) and Files copied the file to internal storage at ~27 MB/s, where its sha256 read

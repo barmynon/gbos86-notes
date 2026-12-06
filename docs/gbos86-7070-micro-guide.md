@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.6** · 6th December 2026
+**Document version: 7.7** · 6th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -367,18 +367,23 @@ at the next boot from it.
 The Store and Google account sync work without certification. What certification gates is the Play Protect
 banner, Play Integrity verdicts and DRM-dependent apps — nothing else.
 
-- **The box is uncertified.** Play Store's About screen reads "Device is not certified". The attempt made
-  here did not change it, but **that attempt was not a valid test**: it registered user 10's `android_id`,
-  which is the SSAID, and the registration page wants the GSF ID. See the procedure below before drawing any
-  conclusion.
-- **The GSF ID is not the `android_id`.** `android_id` is per user and `settings --user N get secure
-  android_id` gives a different value for each of users 0, 10 and 11; registering the wrong user's value does
-  nothing. The GSF ID lives in `gservices.db`, which is root-only, so it cannot be read from `shell`.
-- **Get the GSF ID without root.** Install a Device ID app (any app that reports "GSF ID" — Device ID by
-  Evozi is the usual one) *in user 10*, open it there, and read the **GSF ID in decimal**. Apps show it in
-  hex with the decimal beside it; if yours shows only hex, convert it (`printf '%d' 0x…`). Register that
-  decimal number at Google's uncertified-device page, then force-stop the Store, the Google Services
-  Framework and Google Mobile Services, and give it a while. That is the retest this page has not run.
+- **The box is uncertified, and the retest is blocked at its first step.** Play Store's About screen reads
+  "Device is not certified" (re-read on the box, 6th December 2026). Certification is gated on registering
+  the device's GSF ID, and on this image that number cannot be read at all (next two bullets), so the row
+  stays open rather than failed.
+- **The GSF ID is not the `android_id`, and `android_id` is not even one value.** `settings --user N get
+  secure android_id` gives a per-user value, and since Android 8 the ID is scoped to the app's signing key,
+  so it differs between `shell` and each app: three reads on 6th December returned `74b2a9c2ff3004f3`
+  (shell), `8b9924a4aaaaa20b` and `19a3f6d8808c30107` (two Device ID apps). The first attempt registered one
+  of these, which is why it changed nothing — whoever's value it was, it was not the GSF ID.
+- **The GSF ID cannot be read without root on this build.** The route this page used to prescribe — install
+  a Device ID app in user 10 and read the decimal GSF ID — now fails at the read: with GMS 26.48.31 the
+  framework refuses third-party access and logs `GservicesPersistence: Package <pkg> is not approved to
+  access the device ID`, measured for two independent apps (one printed `GSF ID: Unknown`, the other does not
+  report the field at all). The Store's About shows only the certification state and a "Fix device issue"
+  link that offers a user factory reset and no ID. `gservices.db` is root-only and there is no `su`, so the
+  one remaining route is a KernelSU root grant (section 5.1) — until that is made, certification cannot be
+  tested on this image.
 - **`content query --user N` is not authoritative here.** On this build the flag is ignored, so the same key
   can print user 0's row whichever user you pass. Use `settings --user N get …` for values.
 - **Do not use the Store's in-app "Fix device issue".** On Store 54.x it only offers a user factory reset and
