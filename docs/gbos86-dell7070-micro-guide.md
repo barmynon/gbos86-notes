@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.45** · 5th December 2026
+**Document version: 6.46** · 6th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -64,12 +64,14 @@ What works, what is broken, and what nobody has looked at:
 
 - **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
-  from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
-  Debian VM with network access and file sharing, remote desktop over VNC from another machine on the LAN,
-  and video out over USB-C on the rear bay (DP Alt Mode).
-- **Broken** (16): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
+  from sleep with a keypress with Wi-Fi, Bluetooth and the display back within ~10 s of it, clean shutdown,
+  reboot and power-on after a power cut, the Linux terminal's Debian VM with network access and file sharing,
+  remote desktop over VNC from another machine on the LAN, video out over USB-C on the rear bay (DP Alt
+  Mode), and a USB stick that mounts as exFAT and reads a 6.25 GiB file back byte-identical.
+- **Broken** (15): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
   Widevine is a software CDM at L3, so HD streaming is capped at SD; Play Integrity returns `UNEVALUATED`
-  on all four of its fields; the Store still reads "Device is not certified" after registration; NTFS
+  on all four of its fields; the Store still reads "Device is not certified", and the GSF ID that alone could
+  change it cannot be read on this image; NTFS
   sticks cannot mount; the SD reader has no host controller; SELinux is permissive; `adb root` is refused
   and there is no `su`; ADB over a USB cable is impossible on this hardware; Chrome Remote Desktop cannot
   host from this box, because Android has no CRD host at all; phone pairing never completes; media does not
@@ -85,9 +87,9 @@ What works, what is broken, and what nobody has looked at:
   second monitor, which the box takes over within 27 ms of plug-in — except that two of the four
   attach/detach attempts on 3rd December hung the machine with no reset entry, and the way back was the power
   button.
-- **Not tested** (15): a webcam, printing, FAT32 and exFAT sticks, a game controller, wall power, the headset
+- **Not tested** (13): a webcam, printing, FAT32 sticks, a game controller, wall power, the headset
   mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (both need a physical swap),
-  a second internal disk and dual boot, Quick Share, the rest of the wake path, whether the module additions
+  a second internal disk and dual boot, Quick Share, whether the module additions
   survive an update, and where the ~30 s boot stall comes from. Section 1 is the list.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
@@ -185,7 +187,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**39 of 74 checks pass — 53%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**41 of 74 checks pass — 55%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -348,11 +350,14 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   the image is not the blocker; no camera has been plugged in
 - ❌ SD card reader: no MMC host controller ever registers — `/sys/class/mmc_host` is empty although
   `rtsx_pci_sdmmc` is loaded — so there is no reader on this box to test
-- ⚠† USB sticks: exFAT works end to end — a 14.3 GiB Ventoy stick mounted (`fsck.exfat` Check OK), appeared
-  in Files, took a folder, unmounted cleanly, kept it across a remount, and survived an unannounced pull
-  (`usb 1-6: USB disconnect`, nothing left in `/proc/mounts`, `Check OK` again on re-insertion). FAT32 is
-  untested for want of a FAT32 stick, and the second stick's HFS+ partition was refused (`unsupported
-  filesystem hfsplus`), which is correct: Android mounts no HFS+
+- ✅† USB sticks: exFAT reads a file past the FAT32 ceiling — a 28.9 GB Toshiba stick written as one exFAT
+  partition took the 6.25 GiB gbOS86 image on 6th December, vold mounted it (`fsck.exfat` `Check OK`), and
+  Files copied the whole file to internal storage at ~27 MB/s where its sha256 read back identical to the
+  source's, so a >4 GiB file was read end to end rather than merely listed. The 14.3 GiB Ventoy stick also
+  mounted, appeared in Files, took a folder, unmounted cleanly, kept it across a remount and survived an
+  unannounced pull (`usb 1-6: USB disconnect`, nothing left in `/proc/mounts`, `Check OK` again on
+  re-insertion). FAT32 is still untested for want of a FAT32 stick, and the second stick's HFS+ partition
+  was refused (`unsupported filesystem hfsplus`), which is correct: Android mounts no HFS+
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
@@ -441,7 +446,16 @@ Android host, not a setting
 the fake pack in [2.2](#s2-2)
 
 - ✅† Wake from sleep with a keypress on the wired keyboard ([section 2.3](#s2-3))
-- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back ([section 2.3](#s2-3))
+- ✅† The rest of the wake: after an 81 s suspend (`power_screen_state` `[0,2,0,0,241]` at 17:06:23,
+  `[1,0,0,0,226]` at 17:07:44, woken by a keypress on the wired keyboard) Wi-Fi re-associated on its own
+  within ~7 s — twice, first to `…8a:28` and then to `…8a:2c` — with one DNS probe failing in between, and
+  was reachable afterwards (ping 1.1.1.1 4.5 ms, 866 Mb/s, RSSI -44 against -20 before the sleep). The
+  display came back at 3840 × 2160 mode 43 (59.9966 Hz), state ON, and Bluetooth came back with the radio ON
+  and both bonds intact, though nothing was connected to it at either end — the K780 runs on its USB
+  receiver — so this proves the stack resumes, not that a live BT link survives. Ethernet stayed at
+  1000 Mb/s and the box did not reboot, but adbd did not survive the resume: the wireless-debugging port
+  moved 41631 → 34105 and the old transport still listed as `device` while every command hung
+  ([section 2.3](#s2-3))
 - ✅ The phantom battery never triggers battery saver or a low-battery warning ([section 2.2](#s2-2))
 - ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the
   box to `AWAKE` (`WAKE_REASON_DREAM_FINISHED`) and holds the display lit for as long as it runs. The only
@@ -849,19 +863,19 @@ here is edited on the stick and takes effect at the next boot from it.
 The Store and Google account sync work without certification; what certification gates is the Play
 Protect banner, Play Integrity verdicts, and DRM-dependent apps.
 
-- **The box is uncertified.** Play Store's About screen reads "Device is not certified", and registering
-  user 10's 16-hex value at Google's uncertified-device page did not change it within 20 minutes,
-  including after force-stopping the Store, the Google Services Framework (GSF) and Google Mobile Services
-  (GMS).
-- **`android_id` is per user, and only one of them is the right one.** `settings --user N get secure
-  android_id` returns a different value for users 0, 10 and 11. Registering the wrong user's ID does
-  nothing, and `settings get secure android_id` without `--user` silently answers the current user.
+- **The box is uncertified, and the retest is blocked at its first step.** Play Store's About screen reads
+  "Device is not certified" (re-read on 6th December 2026), and the registration cannot be attempted,
+  because the GSF ID it asks for is unreadable here: GMS 26.48.31 refuses third-party access and logs
+  `GservicesPersistence: Package … is not approved to access the device ID` for two independent Device ID
+  apps (one printed `GSF ID: Unknown`), Store About prints no ID, `gservices.db` is root-only and there is
+  no `su`. A KernelSU root grant is the only route left.
+- **`android_id` is neither per-user nor the GSF ID, and it is app-scoped.** `settings --user N get secure
+  android_id` gives a per-user value, and since Android 8 the ID is also scoped to the app's signing key —
+  three reads on 6th December returned `74b2a9c2ff3004f3` (`shell`), `8b9924a4aaaaa20b` and
+  `19a3f6d8808c30107` (two Device ID apps). Registering one of those, as the first attempt did, was
+  meaningless: the GSF ID is a different number entirely.
 - **`content query --user N` is not authoritative here.** On this build the flag is ignored, so the same
   key can print user 0's row whichever user you pass. Use `settings --user N get ...` for values.
-- **`android_id` is not the GSF ID.** The registration page wants the row inside `gservices.db`, which is
-  root-only and unreadable from `shell`; on GApps builds GSF stores the SSAID (the per-app Android ID that
-  `android_id` reports) there too, which is why submitting that value was tried — as a hedge, not because it
-  is proven to be the same number.
 - **Do not use the Store's in-app "Fix device issue".** On Store 54.x it only offers a user factory
   reset and no longer prints the GSF ID.
 - **Phone pairing does not complete.** The QR code opens the phone's own pairing toggles and the 7070
@@ -994,6 +1008,18 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.46 — 6th December 2026.** Brings this edition level with the 7.10 record and 7.8 guide. Two verdicts
+  move: `USB sticks` ⚠ → ✅ (a 28.9 GB Toshiba stick written as one exFAT partition took the 6.25 GiB gbOS86
+  image, vold mounted it with `fsck.exfat` `Check OK`, and Files copied the whole file to internal storage
+  where its sha256 read back identical to the source — a >4 GiB file read end to end; FAT32 is still untested
+  and HFS+ still refused) and `The rest of the wake` ☐ → ✅ (an 81 s suspend woken by a keypress came back with
+  Wi-Fi re-associated on its own in ~7 s, the display at mode 43, Bluetooth on with both bonds intact, Ethernet
+  at 1000 Mb/s and no reboot, while the wireless-debugging port moved 41631 → 34105 and the stale transport
+  hung). Section 5's certification bullets are corrected to what the box now shows: GMS 26.48.31 refuses apps
+  the GSF ID, `gservices.db` is root-only and there is no `su`, and `android_id` is app-scoped — so the earlier
+  registration could not have worked whatever value it used. The summary's Broken count reads (15), which is
+  what the markers give. Tally: ✅ 41 proved · ⚠ 5 partial · ❌ 15 known failures · ☐ 13 not tested — 41 of 74
+  pass, 55%.
 - **6.45 — 5th December 2026.** Brings this edition level with the guide and record pair rather than leaving it
   frozen at 6.44. Four verdicts move: `Alerts from the background user` ⚠ → ✅ (two posts into user 0 eight
   seconds apart silent, while posts from user 10 on the same channel chirped either side), `Auto-switching
