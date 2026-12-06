@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.5** · 5th December 2026
+**Document version: 7.6** · 6th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -18,19 +18,18 @@ is one machine's record of it, not the project's own documentation.
 - **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
   from sleep with a keypress, clean shutdown, reboot and power-on after a power cut, the Linux terminal's
-  Debian VM, remote desktop over VNC, and video out over USB-C on the rear bay.
+  Debian VM, remote desktop over VNC, video out over USB-C on the rear bay, and a USB stick that mounts as
+  exFAT and reads a 6.25 GiB file back byte-identical.
 - **Broken** (10): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
   Widevine is a software CDM at L3, so HD streaming caps at SD; Play Integrity answers `UNEVALUATED` in every
   field; NTFS sticks cannot mount; the box drives one display at a time, so there is no mirror or extend;
   `LOAD_WIFI=0` in `gbos.cfg` has no effect; `adb root` is refused; SELinux is permissive; phone pairing never
   completes.
-- **Partial** (6): wired analog audio came up audible on three of the four boots measured here and was mute
+- **Partial** (5): wired analog audio came up audible on three of the four boots measured here and was mute
   on the fourth, with nothing yet distinguishing them ([5.1](#s5-1)); the built-in speaker follows the same
   path; media switches to headphones when they are plugged in and back when they are pulled, but not to a
-  Bluetooth sink; the screensaver runs but nothing darkens the panel afterwards ([5.3](#s5-3)); a USB stick
-  mounts, reads and writes as exFAT — surviving an unannounced pull — while FAT32 is untested here and HFS+
-  never mounts; and a second monitor works, though attaching or detaching one hung this box twice (the
-  measurements are in the record).
+  Bluetooth sink; the screensaver runs but nothing darkens the panel afterwards ([5.3](#s5-3)); and a second
+  monitor works, though attaching or detaching one hung this box twice (the measurements are in the record).
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.

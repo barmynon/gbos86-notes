@@ -4,11 +4,11 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.7** · 5th December 2026
+**Document version: 7.8** · 6th December 2026
 
 ## 1. How to read this
 
-**39 of 74 checks pass — 53%** · ✅ 39 proved on this box · ⚠ 6 partial · ❌ 10 known failures ·
+**40 of 74 checks pass — 54%** · ✅ 40 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
 N/A 4 out of scope · ☐ 15 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
@@ -218,9 +218,13 @@ documented setting hung the box at the next hotplug.
   the blocker; no camera has been plugged in
 - N/A SD card reader: the chassis has no reader — `lspci -nn` lists no Realtek device at all and
   `/sys/class/mmc_host` is empty even though `rtsx_pci_sdmmc` is loaded. Dropped from the tally at 7.0
-- ⚠† USB sticks — exFAT works end to end, FAT32 is untested, HFS+ is not mountable: a 14.3 GB Ventoy stick
-  mounted as `exfat`, read, took a new folder, unmounted clean and kept it across a remount; the other stick
-  here is HFS+ (`GALLIUMOS`), which vold refuses as an unsupported filesystem, and no plain FAT32 stick was
+- ✅† USB sticks — exFAT reads a file past the FAT32 ceiling, FAT32 is still untested, HFS+ is not
+  mountable: a 28.9 GB Toshiba stick written as one exFAT partition took the 6.25 GiB gbOS86 image on 6th
+  December, vold mounted it (`fsck.exfat` `Check OK`), and Files copied the whole file to internal storage
+  at ~27 MB/s where its sha256 read back identical to the source's — a >4 GiB file read end to end, not
+  merely listed, which FAT32 cannot even hold. The 14.3 GB Ventoy stick mounted as `exfat`, took a new
+  folder, unmounted clean, kept it across a remount and survived an unannounced pull; the other stick here
+  is HFS+ (`GALLIUMOS`), which vold refuses as an unsupported filesystem, and no plain FAT32 stick has been
   available
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and the
   image carries no `ntfs-3g`, so the stick cannot mount
@@ -466,6 +470,12 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.8 — 6th December 2026.** `USB sticks` ⚠ → ✅, keeping its dagger and every earlier measurement. A 28.9 GB
+  Toshiba stick written as a single exFAT partition took the 6.25 GiB gbOS86 image; vold mounted it
+  (`fsck.exfat` `Check OK`) and Files copied the file to internal storage at ~27 MB/s, where its sha256 read
+  back identical to the source's — a >4 GiB file read end to end, which FAT32 cannot even hold. FAT32 itself
+  is still untested for want of a FAT32 stick and HFS+ still does not mount, both stated in the row. Tally:
+  ✅ 40 · ⚠ 5 · ❌ 10 · N/A 4 · ☐ 15 — 40 of 74 pass. Guide 7.6 moves the same item out of its Partial list.
 - **7.7 — 5th December 2026.** Corrects the inference in 7.2. 7.2 generalised from the two 5th December boots
   that "the restart happens on audible and mute boots alike"; the 2nd December capture says otherwise — 26
   minutes in, that boot still ran its first `audioserver`, and it is also the one mute boot. So restart and
