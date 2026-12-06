@@ -4,15 +4,15 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.9** · 6th December 2026
+**Document version: 7.10** · 6th December 2026
 
 ## 1. How to read this
 
-**40 of 74 checks pass — 54%** · ✅ 40 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
-N/A 4 out of scope · ☐ 15 not tested
+**41 of 74 checks pass — 55%** · ✅ 41 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
+N/A 4 out of scope · ☐ 14 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Twenty-seven rows carry it; every other tick was read over wireless adb on this machine.
+  Twenty-eight rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -316,7 +316,16 @@ modes: … 1000baseT/Full`.
 ### Power and system
 
 - ✅† Wake from sleep with a keypress on the wired keyboard ([guide 5.3](gbos86-7070-micro-guide.html#s5-3))
-- ☐ The rest of the wake: Wi-Fi, Bluetooth and the display all come back
+- ✅† The rest of the wake: after an 81 s suspend (`power_screen_state` `[0,2,0,0,241]` at 17:06:23,
+  `[1,0,0,0,226]` at 17:07:44, woken by a keypress on the wired keyboard) Wi-Fi re-associated on its own
+  within ~7 s — twice, first to `…8a:28` at 17:08:05 and then to `…8a:2c` at 17:08:12 — with one DNS probe
+  failing in between, and was reachable afterwards (ping 1.1.1.1 4.5 ms, 866 Mb/s, RSSI -44 against -20
+  before the sleep). The display came back at 3840 × 2160 mode 43 (59.9966 Hz), state ON, and Bluetooth came
+  back with the radio ON and both bonds intact (Pixel 7 Pro, Studio Eclipse) — though nothing was connected
+  to it at either end, the K780 running on its USB receiver (`usb-0000:00:14.0-1/input2:4`), so this proves
+  the stack resumes, not that a live BT link survives. Ethernet stayed at 1000 Mb/s and the box did not
+  reboot (uptime 114,948 → 115,200 s), but adbd did not survive the resume: the wireless-debugging port
+  moved 41631 → 34105 and the old transport still listed as `device` while every command hung
 - ✅ The phantom battery never triggers battery saver or a low-battery warning
 - ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the box
   to `AWAKE` (`WAKE_REASON_DREAM_FINISHED`) and holds the display lit for as long as it runs. The only
@@ -475,6 +484,13 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.10 — 6th December 2026.** `The rest of the wake` ☐ → ✅, with a dagger: an 81 s suspend woken by a
+  keypress came back with Wi-Fi re-associated on its own in ~7 s — twice, settling on the 5 GHz BSSID at
+  5500 MHz after one failed DNS probe — the display at 3840 × 2160 mode 43, Bluetooth on with both bonds
+  intact (nothing connected at either end, so the stack rather than a live link), Ethernet at 1000 Mb/s and
+  no reboot, while adbd did not survive: the wireless-debugging port moved 41631 → 34105 and the stale
+  transport still listed as `device` while hanging. The dagger count moves 27 → 28. Tally: ✅ 41 · ⚠ 5 ·
+  ❌ 10 · N/A 4 · ☐ 14 — 41 of 74 pass. Guide 7.8 drops the wake path from its Not tested list.
 - **7.9 — 6th December 2026.** `Play Protect shows certified` keeps its ☐ but now records the retest's outcome:
   the GSF ID cannot be read on this image. GMS 26.48.31 refuses third-party access
   (`GservicesPersistence: Package … is not approved to access the device ID`, measured on two independent
