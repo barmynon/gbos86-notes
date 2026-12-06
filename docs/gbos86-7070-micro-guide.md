@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.8** · 6th December 2026
+**Document version: 7.9** · 6th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -34,10 +34,9 @@ is one machine's record of it, not the project's own documentation.
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
-- **Not tested** (14): a webcam, printing, a game controller, wall power, the headset mic, Bluetooth audio on
+- **Not tested** (13): a webcam, printing, a game controller, wall power, the headset mic, Bluetooth audio on
   2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal disk and dual boot, Quick Share,
-  whether module additions survive an update, where the ~30 s boot stall comes from, and a valid
-  certification test.
+  whether module additions survive an update, and a valid certification test.
 - **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
   [section 8](#s8). Keep banking and work accounts off it until SELinux is enforcing **and** Play Integrity
   returns a verdict — certification alone flips the Store's banner and no more.

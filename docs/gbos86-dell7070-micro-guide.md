@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.46** · 6th December 2026
+**Document version: 6.47** · 6th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -87,10 +87,10 @@ What works, what is broken, and what nobody has looked at:
   second monitor, which the box takes over within 27 ms of plug-in — except that two of the four
   attach/detach attempts on 3rd December hung the machine with no reset entry, and the way back was the power
   button.
-- **Not tested** (13): a webcam, printing, FAT32 sticks, a game controller, wall power, the headset
+- **Not tested** (12): a webcam, printing, FAT32 sticks, a game controller, wall power, the headset
   mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (both need a physical swap),
-  a second internal disk and dual boot, Quick Share, whether the module additions
-  survive an update, and where the ~30 s boot stall comes from. Section 1 is the list.
+  a second internal disk and dual boot, Quick Share, and whether the module additions
+  survive an update. Section 1 is the list.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
   Store's banner and no more, and banking apps read the verdict, not the banner ([section 5](#s5)). Plan for
@@ -187,7 +187,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**41 of 74 checks pass — 55%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**42 of 74 checks pass — 57%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -485,7 +485,13 @@ the fake pack in [2.2](#s2-2)
 - ✅† Updating works, and only by stick: it is a re-install, not a download. Virtual A/B is on disk and an
   `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
   Omaha URL — so an installed system is updated by booting the stick ([section 0](#s0))
-- ☐ Where the ~30 s boot stall comes from, under different boot conditions
+- ✅† Where the boot time goes — there is no ~30 s stall in the image: a boot reaches the desktop at 19.9 s
+  (`boot_progress_enable_screen` 19,859 ms). Stage0 holds 5.0 s on purpose waiting for a GBOS volume
+  (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then spends 4.8 s binding a 425-module tree
+  with three coldplug passes (15 → 59 → 69 → 71 modules loaded); `hook.sh` takes 4.2 s; Android itself takes
+  5.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). A cold power-on and an `adb reboot` agreed
+  within 0.2 s at every checkpoint, so boot conditions barely move it, and the remainder of a ~30 s power-on is
+  firmware POST, which the image cannot see or shorten
 - ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
   own app
 
@@ -1008,6 +1014,13 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.47 — 6th December 2026.** `Where the ~30 s boot stall comes from` ☐ → ✅: there is no stall in the image.
+  Two boots — a cold power-on and an `adb reboot` — were traced through stage0, hwdetect, `hook.sh` and
+  Android, both reaching `boot_progress_enable_screen` at 19.9 s with every checkpoint within 0.2 s. The 5.0 s
+  at the front is stage0's deliberate wait for a GBOS volume, 4.8 s is hwdetect binding a 425-module tree with
+  three coldplug passes, 4.2 s is `hook.sh`, 5.5 s is Android; the rest of a ~30 s power-on is firmware POST,
+  which the image cannot measure or shorten. Not tested 13 → 12, and the headline moves. Tally: ✅ 42 proved ·
+  ⚠ 5 partial · ❌ 15 known failures · ☐ 12 not tested — 42 of 74 pass, 57%.
 - **6.46 — 6th December 2026.** Brings this edition level with the 7.10 record and 7.8 guide. Two verdicts
   move: `USB sticks` ⚠ → ✅ (a 28.9 GB Toshiba stick written as one exFAT partition took the 6.25 GiB gbOS86
   image, vold mounted it with `fsck.exfat` `Check OK`, and Files copied the whole file to internal storage

@@ -4,15 +4,15 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.10** · 6th December 2026
+**Document version: 7.11** · 6th December 2026
 
 ## 1. How to read this
 
-**41 of 74 checks pass — 55%** · ✅ 41 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
-N/A 4 out of scope · ☐ 14 not tested
+**42 of 74 checks pass — 57%** · ✅ 42 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
+N/A 4 out of scope · ☐ 13 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Twenty-eight rows carry it; every other tick was read over wireless adb on this machine.
+  Twenty-nine rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -355,7 +355,16 @@ modes: … 1000baseT/Full`.
 - ✅† Updating works, and only by stick: a re-install, not a download. Virtual A/B is on disk and an
   `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
   Omaha URL
-- ☐ Where the ~30 s boot stall comes from, under different boot conditions
+- ✅† Where the boot time goes — there is no ~30 s stall in the image: a boot reaches the desktop at 19.9 s
+  (`boot_progress_enable_screen` 19,859 ms), and the pieces are fixed and reproducible. Stage0 holds 5.0 s on
+  purpose, waiting for a GBOS volume (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then
+  spends 4.8 s binding a 425-module tree and running three coldplug passes (15 → 59 → 69 → 71 modules loaded)
+  and writing its report; `hook.sh` takes 4.2 s (FAT check, zram, module masking, five patches, audio config,
+  bootdisk loop); Android itself takes 5.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). A cold
+  power-on and an `adb reboot` agreed within 0.2 s at every checkpoint — 5.42/5.43 s for the settle,
+  14.22/14.39 s for switch-root, 14.67/14.85 s for servicemanager — so boot conditions barely move it, and the
+  remainder of a ~30 s power-on is firmware POST, which is outside anything the image reads. The `adb reboot`
+  leg also logged `FAT-CHECK … previous shutdown NOT clean`, adding a read-only `fsck.fat` pass (0.1 s)
 - ❌ Root from adb: `adb root` is refused, there is no `su`, and the KernelSU grant has not been made here
   ([guide 5.1](gbos86-7070-micro-guide.html#s5-1))
 
@@ -484,6 +493,13 @@ native daemon on uid 2000 — into the tunnel.
 
 ## Changelog
 
+- **7.11 — 6th December 2026.** `Where the ~30 s boot stall comes from` ☐ → ✅, with a dagger: there is no stall
+  in the image. Two boots (a cold power-on and an `adb reboot`) were traced through stage0, hwdetect, `hook.sh`
+  and Android, and reached `boot_progress_enable_screen` at 19.9 s with every checkpoint within 0.2 s of the
+  other. The 5.0 s at the front is stage0's deliberate wait for a GBOS volume, 4.8 s is hwdetect binding a
+  425-module tree with three coldplug passes, 4.2 s is `hook.sh`, 5.5 s is Android; the rest of a ~30 s power-on
+  is firmware POST, which nothing in the image can measure or shorten. The dagger count moves 28 → 29. Tally:
+  ✅ 42 · ⚠ 5 · ❌ 10 · N/A 4 · ☐ 13 — 42 of 74 pass. Guide 7.9 drops the item from Not tested.
 - **7.10 — 6th December 2026.** `The rest of the wake` ☐ → ✅, with a dagger: an 81 s suspend woken by a
   keypress came back with Wi-Fi re-associated on its own in ~7 s — twice, settling on the 5 GHz BSSID at
   5500 MHz after one failed DNS probe — the display at 3840 × 2160 mode 43, Bluetooth on with both bonds
