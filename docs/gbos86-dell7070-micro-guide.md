@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.51** · 8th December 2026
+**Document version: 6.52** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -181,7 +181,9 @@ patch `2026-11-01`, built 4th November 2026) — read straight out of `/system/b
 Google's December release `17.CL3B.260622.301.R2` does not arrive here: the port has no OTA client (no
 `update_engine` config, no Omaha URL), and no public `lapis` recovery image above 286.R2 exists to rebuild
 from. Moving to 301.R2 is therefore a rebuild against a newer `recovery.zip` once Google publishes one, then
-the same Update as above — not something a stick can do by itself.
+the same Update as above — not something a stick can do by itself. The three images published so far came on
+5th October, 6th November and 3rd December 2026: monthly, each about a cycle behind its own update, so 301.R2
+is a January prospect.
 
 ### 0.4 adb over the network
 
@@ -1046,6 +1048,11 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.52 — 8th December 2026.** Adds the cadence to the upgrade ceiling: the three `lapis` recovery images so far
+  appeared 5th October, 6th November and 3rd December 2026 — monthly, each about a cycle behind the update it
+  belongs to — so `301.R2` is a January prospect rather than something to wait on this week. The guide carries
+  the same dates as a table. No verdict changes: ✅ 42 proved · ⚠ 5 partial · ❌ 15 known failures · ☐ 12 not
+  tested — 42 of 74 pass, 57%.
 - **6.51 — 8th December 2026.** Two build numbers in the 6.50 engraving were misread off the photograph and are
   corrected: the box was on 16693588 (not …580) and the stick carries 16833189 (not …189 with a 6), so that
   update was an ordinary move upward. The upgrade block also gains the ceiling it was missing — this image is

@@ -13,7 +13,7 @@ where links already point at it.
 |---|---|---|---|
 | [Install guide](gbos86-7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | BIOS, the installer, the three desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery | 8th December 2026 |
 | [Test record](gbos86-7070-micro-test-record.html) | Dell OptiPlex 7070 Micro (1L) | 74 graded checks, the evidence behind them, three appendices, changelog | 8th December 2026 |
-| [Single-page edition (6.51, superseded)](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | The one-page install guide and test record — superseded by the pair above, but kept current with it | 8th December 2026 |
+| [Single-page edition (6.52, superseded)](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | The one-page install guide and test record — superseded by the pair above, but kept current with it | 8th December 2026 |
 
 ## 2. How these are built
 

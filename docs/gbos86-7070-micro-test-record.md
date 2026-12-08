@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.16** · 8th December 2026
+**Document version: 7.17** · 8th December 2026
 
 ## 1. How to read this
 
@@ -514,7 +514,9 @@ Bluetooth audio, gamepad support for Game Controls and remappable G / Quick Inse
 release behind, and the security patch is a month old. Two separate reasons it stays that way: there is no OTA
 client on the box (no `update_engine` config, no Omaha URL), and the public `lapis` recovery image is still
 286.R2 — the build pinned in `lapis/BUILD`, which is what a rebuild starts from. A newer recovery image is the
-gate on the December release, not the installer. The shipped kernel is its own artefact: `usb/out/BOOTX64.EFI`
+gate on the December release, not the installer. The three images published so far appeared on 5th October,
+6th November and 3rd December 2026 — monthly, each trailing its own update by about a cycle, so `301.R2`
+becomes buildable around the January slot. The shipped kernel is its own artefact: `usb/out/BOOTX64.EFI`
 is dated 25th November 2026, built from `android17-6.18` with the local patches.
 
 **What it adds over that image.** Three scripts that had lived outside the public tree are now staged under
@@ -562,6 +564,12 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.17 — 8th December 2026.** Records the cadence the release question needed: the three `lapis` recovery
+  images published so far appeared 5th October, 6th November and 3rd December 2026 (dates read from cros.tech
+  listings, the two older ones through archive.org snapshots, since that site is unreachable from this host).
+  Monthly, each trailing its own update by about a cycle — on 3rd December the December OTA began rolling out
+  and the recovery published that day was the November build. So `301.R2` is expected to become buildable
+  around the January slot, which guide 7.15 now says in a table rather than leaving open. No tally movement.
 - **7.16 — 8th December 2026.** Adds the build's actual identity, read out of the image rather than inferred:
   `/system/build.prop` inside `super.img`, dumped with `dump.erofs`, gives `ro.build.id=CL3B.260622.286.R2`,
   incremental `16833189`, `ro.build.version.security_patch=2026-11-01`, built 4th November 2026, with the
