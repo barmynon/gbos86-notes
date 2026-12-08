@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.17** · 8th December 2026
+**Document version: 7.18** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -219,18 +219,36 @@ build only becomes buildable here once its own `recovery.zip` appears. Three dat
 shipped in October is a cadence, not a promise.
 
 **What that upgrade actually delivered.** The box was on `276.R5` — a ~35 MB October patch — and the Update
-above put it on `286.R2`, Google's **November 2026** release. The security patch moved from 1st October to
-1st November 2026 (about 60 CVEs), with roughly thirty fixes and the November memory work: an updated NPU
-driver plus AICore memory management, which Google reported as freeing 3–6 GB of RAM on its own machines. The
-user-visible items in Google's November thread are lock-screen keystrokes registering immediately after wake,
-no extra pop-up when copying in Files, a `Wallpaper & Style` hang fixed, Tips opening the Help Center, the
-physical keyboard properly named "Built in Keyboard", Zoom stable with background blur and virtual
-backgrounds, Bluetooth audio lip-sync, an external-monitor black screen, and a reboot loop.
+above put it on `286.R2`, Google's **November 2026** release: security patch 1st October → **1st November
+2026**. Google's own thread is the authority, and it tags most items to specific models with `[1]` Acer
+Googlebook 14, `[2]` ASUS Googlebook 14, `[3]` Lenovo Googlebook 15, `[4]` HP Googlebook 14, `[5]` Dell XPS
+Googlebook 13 — none of which is this machine. What it lists *without* a tag, and so applies everywhere:
 
-Two of those do not travel to this chassis: the model-specific lines (Acer tablet-mode keyboard, Dell XPS
-touch, HP, Lenovo) describe machines this is not, and the AI-memory saving is an AICore/NPU claim — an
-OptiPlex 7070 has no NPU and runs no AICore. What this box actually gained is the security patch, the
-system-level fixes, and the vendor blobs that came with the build.
+- lock-screen keystrokes registering immediately after wake or opening the lid
+- no extra pop-up when copying files in Files
+- the `Wallpaper & Style` hang/crash fixed
+- Settings → Tips & support opening the Help Center, and the keyboard named "Built in Keyboard"
+- Zoom stable with Background Blur, Virtual Backgrounds, filters and 3D Avatars
+- external desktop wallpaper no longer covering the panel or hiding the taskbar when dual monitors unplug
+- BLE mice reconnecting after a restart; USB mics and interfaces (Focusrite Scarlett, Elgato Wave) recording
+- browser memory stability under heavy tab loads, background Wi-Fi stability
+- the boot-slot priority fix, which is what produced a repeated reboot loop after an interrupted update
+
+Tagged to other machines, so not claimed here: the Bluetooth audio lip-sync fix, the DRM-video black screen
+on an external monitor, the display-driver crash on USB-C hub or DisplayPort MST unplug, the 60 FPS HDR
+dimming and flicker, ASHA hearing aids and the firmware-fallback restarts are all `[4][5]` (HP and Dell XPS);
+tablet/tent-mode keyboard work is `[1]` Acer, touch responsiveness `[5]` Dell XPS. The memory line is
+narrower than the coverage around it suggested: Google's words are "improved memory usage for on-device AI,
+improving multitasking stability on 16GB devices", tagged `[1][2][3]` — the "3–6 GB freed" figure is press
+reporting (Android Authority, Android Central), not something the release notes state, and a 7070 has no NPU
+or AICore to free anything from.
+
+Two entries matter to this port more than the rest, because the image carries both: "stability fixes were
+made on the Linux 6.18 kernel" — Google's kernel, not this port's own `6.18.21-gbos-whl` build, which would
+only inherit them by being rebuilt from newer sources — and a batch of **Linux Terminal (BETA)** fixes: the
+shell session surviving sleep/resume and tab switches, forwarded TCP ports (including SSH on 2222) holding
+through rapid churn, inactive tabs no longer closing and blocking VM shutdown, and system updates refreshing
+VM config without wiping the guest's storage.
 
 **What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
 both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the

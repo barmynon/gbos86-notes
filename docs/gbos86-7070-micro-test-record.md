@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.19** · 8th December 2026
+**Document version: 7.20** · 8th December 2026
 
 ## 1. How to read this
 
@@ -564,6 +564,16 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.20 — 8th December 2026.** Corrects 7.19, which took its fix list from press summaries of Google's
+  November thread instead of the thread itself. Read directly (the page is JS-rendered, so it takes a browser,
+  not curl), Google tags most items to specific models `[1]`–`[5]`: the Bluetooth lip-sync fix, the DRM-video
+  black screen, the USB-C/MST display-driver crash and the HDR dimming are HP and Dell XPS only, so they were
+  never this box's. The memory line is also narrower than the coverage said — "improved memory usage for
+  on-device AI, improving multitasking stability on 16GB devices" for Acer/ASUS/Lenovo — and the "3–6 GB
+  freed" figure is Android Authority / Android Central's, not Google's. The "~60 CVEs" count is likewise
+  gbookhub's. Guide 7.18 now separates untagged from tagged items, drops the CVE count, and adds the two
+  entries that do concern this port: stability fixes on Google's 6.18 kernel (not this port's own build) and
+  the Linux Terminal (BETA) batch. No tally movement.
 - **7.19 — 8th December 2026.** Names what the 8th December update actually installed. The box was on `276.R5`
   (the ~35 MB October patch) and the Update took it to `286.R2`, Google's **November 2026** release — the
   December one is `301.R2` and is still unbuilt. Guide 7.17 lists the November items from Google's own thread
