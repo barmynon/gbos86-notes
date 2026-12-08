@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.21** · 8th December 2026
+**Document version: 7.22** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -472,7 +472,8 @@ not provided", which is the read-only way to ask; `dumpsys lock_settings` names 
 `CredentialType: PIN`, last changed 11:27 on 8th December. After a wake the keyguard is presented and stays up
 until the PIN is typed — in the measured run the keypress that ended the dream came at 14:24:57 and the
 keyguard went away at 14:25:28. Wrong entries are rejected, and enough of them earn a throttle: the owner,
-typing bad PINs at the box, hit a **one-minute** delay before another attempt was allowed.
+typing bad PINs at the box, hit a **one-minute** wait before another attempt was allowed — 60 s, where AOSP's
+own default is 30 s.
 
 **Do not read a credential's absence out of the log.** This page got that wrong once: no `keyguard_bouncer_*`
 event appeared anywhere in the buffer, and that absence was taken as "no credential", when the box had a PIN

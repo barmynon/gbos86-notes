@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.23** · 8th December 2026
+**Document version: 7.24** · 8th December 2026
 
 ## 1. How to read this
 
@@ -608,9 +608,13 @@ concluded the opposite from the fact that no `keyguard_bouncer_*` event appears 
 absence is not evidence of anything, and the credential probe is what answers it.
 
 **Wrong PINs are rejected and throttled** (owner, at the box, †): repeated bad entries on that keyguard were
-each refused, and enough of them produced a **one-minute** wait before another attempt was accepted. Not
-measured: the failure count that trips it, whether the delay escalates past a minute on further rounds, or
-whether it survives a reboot — so the shape of the schedule is the operator's account, not a read-out.
+each refused, and enough of them produced a **one-minute** wait before another attempt was accepted — sixty
+seconds, not the thirty that AOSP's `FAILED_ATTEMPT_TIMEOUT_MS` default implies, so this build (or the
+Gatekeeper under it) is using a different value. Nothing in `main` or `system` logs the deadline: a 3,000-line
+grep for `lockout`, `attemptdeadline`, `PasswordTextView` and `keyguardsecurity` after the attempts returned
+only adbd's own shell echoes, so the framework is not publishing it here and the screen is the primary
+evidence. Not measured: the failure count that trips it, whether the window grows past a minute, or whether it
+survives a reboot.
 
 **What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
 does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
@@ -620,6 +624,13 @@ reboot.
 
 ## Changelog
 
+- **7.24 — 8th December 2026.** The first lockout window is **60 s**, measured on the screen by the owner —
+  not the 30 s AOSP's `FAILED_ATTEMPT_TIMEOUT_MS` implies, which is what this document was quoting as an
+  expectation. C.4 corrected to the observation, with the negative evidence recorded too: `main` and `system`
+  log nothing for `lockout`, `attemptdeadline`, `PasswordTextView` or `keyguardsecurity`, so on this build the
+  lock screen is the only source and a photo beats a grep. Also notes the adb wrinkle that cost a few minutes
+  mid-test: the mDNS instance name mutates to `… (30)`, `… (45)` with duplicate advertisements once several
+  transports pile up, so address the box by its `IP:port` from avahi rather than the instance name.
 - **7.23 — 8th December 2026.** The lock's enforcement half, from the owner at the box: repeated wrong PINs
   were each rejected and enough of them produced a **one-minute** throttle before the next attempt was taken.
   Recorded in C.4 as a † observation, with what it does *not* establish — the failure count, whether the delay
