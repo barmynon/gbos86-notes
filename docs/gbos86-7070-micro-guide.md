@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.49** · 8th December 2026
+**Document version: 7.50** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -331,7 +331,8 @@ does nothing at all, which is what `auto` means. The kernel half is still absent
 this image's `BOOTX64.EFI` has no `CONFIG_INPUT_GBOS_VIRTUAL_LID` anywhere in its 9665 symbols — so on a
 machine with no lid switch the userspace restart is the mechanism that runs.
 
-**What has been measured here — four boots and no discriminator.** On 2nd December the analog path was silent
+**What has been measured here — four boots and no discriminator.** All four ran on the previous image,
+`16693588` (`276.R5`), so they say nothing yet about the 7 December build. On 2nd December the analog path was silent
 with every converter parked. On 4th December a cold boot came up audible with no manual restart: 49 s in,
 `codec#0` already read two `Converter: stream=1` converters with `WIRED_HEADPHONES` selected, and `audioserver`
 had died inside its own start-up and been restarted at 43 s (`AudioService.onAudioServerDied` ×3, no tombstone).
@@ -537,10 +538,11 @@ ranges behind it and the method are in [the record](gbos86-7070-micro-test-recor
 | suspended (`s2idle`) | **2.6 W** |
 | idle, panel on | **about 15 W** |
 | any heavy load, six or eight cores | **about 90 W** |
-| suspending | cuts idle draw by **83 %** — roughly 9p a day awake, 1.5p suspended at 24.5p/kWh |
+| suspending | cuts idle draw by **81–83 %** — roughly 9p a day awake, 1.5p suspended at 24.5p/kWh |
 
 The 90 W is what the whole box pulls; the CPU package inside it is capped at 65 W by RAPL, and the rest is PSU
-losses, chipset, RAM, SSD and fan.
+losses, chipset, RAM, SSD and fan. PL1 is a running average over about eight seconds, so a 20 s integration can
+sit slightly above the limit — 65.7 W is that, not a contradiction.
 
 Two things follow, and they change how you set the machine up:
 

@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.49** · 8th December 2026
+**Document version: 7.50** · 8th December 2026
 
 ## 1. How to read this
 
@@ -349,7 +349,7 @@ modes: … 1000baseT/Full`.
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 13.5–15.4 W idle, 56.41 W at three
   cores, 88.5–94.5 W at six, 87.5–90.5 W at eight, 95.98 W adding a 1 GiB write.** Suspend cuts idle draw by
-  83 %. RAPL caps the package at 65 W, so six cores cost no less at the wall than eight — the last two are
+  81–83 %. RAPL caps the package at 65 W, so six cores cost no less at the wall than eight — the last two are
   visible only in package power (61.5 → 65.7 W). No panel-off saving is claimed: the 13.32 W reading is within
   0.2 W of the lowest panel-on idle frame (13.53 W). Method, ranges and the transient readings: C.2
 
@@ -735,7 +735,7 @@ than the spread between wall samples taken in different fan states, so nothing i
 
 **What the numbers support.**
 
-- **Suspend is the whole lever.** 15.12 W awake and idle against 2.59 W suspended, an 83 % cut. At an assumed
+- **Suspend is the whole lever.** 15.12 W awake and idle against 2.59 W suspended, an 81–83 % cut across the idle range. At an assumed
   24.5p/kWh over 24 h that is 0.36 kWh (about 8.9p) awake against 0.06 kWh (about 1.5p) asleep.
 - **Panel-off saving: no claim.** The two panel-off readings are 14.55 and 13.32 W; the second is within 0.2 W of
   the lowest panel-on idle frame (13.53 W), so the difference cannot be separated from the meter's own noise, and
@@ -791,6 +791,7 @@ input (`A game responding to a controller` stays ☐).
 Full reasoning for every version, including the claims withdrawn along the way, is in this
 repository's history (`git log -p docs/gbos86-7070-micro-test-record.md`); below is what changed.
 
+- **7.50 — 8th December 2026.** PL1 averaging explained; audio boots tied to `276.R5`; suspend cut given as 81–83 %.
 - **7.49 — 8th December 2026.** History put in version order; two date ranges corrected against git.
 - **7.48 — 8th December 2026.** History abridged to sixteen lines; the reasoning stays in git.
 - **7.47 — 8th December 2026.** §2 matches C.2 on panel-off; 2.71 W in box time.
