@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.44** · 8th December 2026
+**Document version: 7.45** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -534,32 +534,24 @@ adb shell settings put system screen_off_timeout 2147483647
 
 ### 5.4 What it draws from the wall
 
-Measured at the socket on 8th December 2026 with an in-line meter, the box alone — no monitor on the meter.
-The method, the frames and the caveats are in [the record](gbos86-7070-micro-test-record.html#appendix-c-the-7th-december-build-and-what-was-checked-without-hands) C.2.
+Measured at the socket on 8th December 2026 with an in-line meter, the box alone, fan included. Every figure, the
+ranges behind it and the method are in [the record](gbos86-7070-micro-test-record.html#appendix-c-the-7th-december-build-and-what-was-checked-without-hands) C.2 — this section keeps only what changes a decision:
 
-    suspended, s2idle                       2.59 W
-    idle, panel on                         15.12 W
-    one core busy                          18.83 W   (weak reading, see the record)
-    three cores busy                       56.41 W
-    six cores busy                         88.48 W
-    six cores + a 1 GiB sequential write   95.98 W
+    suspended, s2idle           2.6 W
+    idle, panel on             about 15 W
+    any heavy load             about 90 W   (six or eight cores; PL1 caps the package at 65 W)
+    suspending                 cuts idle draw by 83 % — roughly 9p a day awake, 1.5p suspended at 24.5p/kWh
 
-Three things follow, and they change how you set the machine up:
+Two things follow, and they change how you set the machine up:
 
-- **Sleep is the only big lever.** 15.12 W awake and idle against 2.59 W suspended is an 83 % cut. Everything in
-  section 5.3 about making sure it actually suspends matters far more than any display setting.
-- **The screen going off barely matters on its own.** Dropping the 4K output saves about 1.5 W; the fall to 2.6 W
-  waits for `s2idle` to engage about 25 s later. If the meter still shows 14 W after the panel blanks,
-  nothing is wrong — it has not slept yet.
-- **It flattens as load rises.** The core clock falls from 4159 MHz idle to about 3.5 GHz with six or eight cores
-  busy, because RAPL caps the package at **PL1 65 W** — measurable here, `constraint_0_power_limit_uw` reads
-  65,000,000 and `energy_uj` is world-readable. Six cores sit at 61.5 W of package, eight at 65.7 W: the last two
-  cores cost 4 W of silicon and nothing measurable at the wall, where the eight-core plateaus read 87.5–90.5 W —
-  the same as six. Wall figures here include the fan, so they cannot be used to compare core counts; the package
-  can. Adding a disk write on top costs another 7.5 W, which is the storage controller rather than the CPU.
+- **Sleep is the only big lever.** 15 W awake and idle against 2.6 W suspended. Everything in section 5.3 about
+  making sure it actually suspends matters far more than any display setting.
+- **Expect the fall to take about 20 to 25 seconds after the panel blanks.** The screen going dark is not the same
+  event as sleeping; if the meter still shows 13–14 W in the first seconds after the display goes off, nothing is
+  wrong. The record explains why no panel-off saving is claimed at all: the readings sit inside the idle noise.
 
-At 24.5p/kWh — a tariff assumption, not a measurement — idle-awake is 0.36 kWh/day (about 8.9p) and suspended is
-0.06 kWh/day (about 1.5p).
+Load does not scale the way the core count suggests. Six cores and eight cores both settle around 90 W, because
+PL1 holds the package at 65 W either way; the difference shows in package power, not at the socket.
 
 ## 6. gbos.cfg reference
 

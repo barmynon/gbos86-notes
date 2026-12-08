@@ -102,6 +102,11 @@ build_report "${GBOS_RECORD_SRC:-$HOME/docs/gbos86-7070-record.md}" "$RECORD_SLU
 python3 tools/tally-gate.py pair "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
   || { echo "the guide's summary counts disagree with the record's rows" >&2; exit 1; }
 
+# 6c. figure gate: every watt figure in guide 5.4 must exist in the record's C.2, so a rounded headline number
+#     cannot drift away from the samples it summarises (or be invented).
+python3 tools/tally-gate.py figures "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
+  || { echo "a figure in guide 5.4 does not appear in record C.2" >&2; exit 1; }
+
 # 6. index, then a stub for every retired slug, each pointing at the guide.
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes" \
   "Notes on running gbOS86, a patched build of Google's Googlebook OS, on a Dell OptiPlex 7070 Micro." \

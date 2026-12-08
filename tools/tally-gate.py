@@ -116,11 +116,39 @@ def check_pair(guide, record):
     return errors
 
 
+
+def guide_power_figures(guide, record):
+    """Every watt figure in the guide's power section must exist in the record's C.2 table.
+
+    The guide is deliberately rounded (2.6 W, about 15 W, about 90 W); the record holds the samples. So a match is
+    a record value within 1 W of the guide's rounded figure, which still catches a guide number that was never
+    measured rather than merely re-rounded.
+    """
+    import re as _re
+    gtext = pathlib.Path(guide).read_text(encoding="utf-8")
+    m = _re.search(r"### 5\.4 .*?(?=\n## )", gtext, _re.S)
+    if not m:
+        return ["guide: no section 5.4 to check"]
+    rtext = pathlib.Path(record).read_text(encoding="utf-8")
+    c2 = _re.search(r"### C\.2 .*?(?=\n### )", rtext, _re.S)
+    if not c2:
+        return ["record: no section C.2 to check against"]
+    claimed = [float(x) for x in _re.findall(r"(\d+(?:\.\d+)?)\s*W\b", m.group(0))]
+    measured = [float(x) for x in _re.findall(r"(\d+(?:\.\d+)?)\s*W\b", c2.group(0))]
+    errors = []
+    for v in claimed:
+        if not any(abs(v - x) <= 1.0 for x in measured):
+            errors.append(f"guide 5.4 claims {v:g} W, which no reading in C.2 is within 1 W of")
+    return errors
+
+
 def main(argv):
     if len(argv) >= 3 and argv[1] == "row":
         errors = check_row(argv[2])
     elif len(argv) >= 4 and argv[1] == "pair":
         errors = check_pair(argv[2], argv[3])
+    elif len(argv) >= 4 and argv[1] == "figures":
+        errors = guide_power_figures(argv[2], argv[3])
     else:
         print((__doc__ or "").strip(), file=sys.stderr)
         return 2
