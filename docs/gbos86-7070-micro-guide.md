@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.22** · 8th December 2026
+**Document version: 7.23** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -460,20 +460,23 @@ a second mechanism and no framework path does it after a dream. The only darkeni
 outside the box — a systemd timer on the Linux host firing `keyevent 223` over adb after a dwell — and that
 timer is `disabled; preset: enabled`, `inactive (dead)`.
 
-**While the dream runs, the box leaves the network.** Worth knowing before reaching for adb or VNC: during
-those 31 minutes the link suspended and the adb transport went from answering to hanging and then dead, so a
-screensaver left running is also an unattended box you cannot get into remotely — the opposite of what a
-screensaver is for on a machine behind glass. It came back on a *different* interface once woken, Ethernet
-instead of the Wi-Fi it went to sleep on, which is worth remembering before concluding a box has rebooted.
+**While the dream runs, the box is `Dreaming`: display held, Wi-Fi dozed, Ethernet fine.** `dumpsys power`
+reports `mWakefulness=Dreaming` with `mHoldingDisplaySuspendBlocker=true` and
+`mHoldingWakeLockSuspendBlocker=true` — it holds itself up, so nothing suspends and nothing is saved. The
+keyguard is *occluded* rather than dismissed (`isKeyguardShowing=true` beside `mKeyguardOccluded=true`): the
+photo frame sits on top of a lock screen that is still there, which is what happens when the screensaver
+"kicks in" while a PIN is on screen — one keypress brings it back. On Wi-Fi the link suspends and `adb shell`
+goes from answering to hanging and then dead, while `adb devices` still lists the transport as `device`. On
+**Ethernet it stays reachable** the whole time: a shell answered at `mWakefulness=Dreaming`, with `eth0` and
+`wlan0` both holding leases. A box behind glass that must stay reachable is a box you wire.
 
 **It locks, with a PIN, and it enforces.** `deviceHasKeyguard=true`, `lockscreen.disabled=0`, and a
 credential is set: `locksettings verify --old ""` answers "User has a lock credential, but old credential was
 not provided", which is the read-only way to ask; `dumpsys lock_settings` names it — user 10,
 `CredentialType: PIN`, last changed 11:27 on 8th December. After a wake the keyguard is presented and stays up
 until the PIN is typed — in the measured run the keypress that ended the dream came at 14:24:57 and the
-keyguard went away at 14:25:28. Wrong entries are rejected, and enough of them earn a throttle: the owner,
-typing bad PINs at the box, hit a **one-minute** wait before another attempt was allowed — 60 s, where AOSP's
-own default is 30 s.
+keyguard went away at 14:25:28. Wrong entries are rejected, and enough of them earn a throttle that escalates:
+the first window is **60 s** and the next **5 minutes** (where AOSP's own default is a flat 30 s).
 
 **Do not read a credential's absence out of the log.** This page got that wrong once: no `keyguard_bouncer_*`
 event appeared anywhere in the buffer, and that absence was taken as "no credential", when the box had a PIN

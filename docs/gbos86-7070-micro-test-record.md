@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.24** · 8th December 2026
+**Document version: 7.25** · 8th December 2026
 
 ## 1. How to read this
 
@@ -585,11 +585,16 @@ log: `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task
 14:24:57 on a physical keypress (`input_interaction` against `DreamActivity`, then `wm_finish_activity`), not
 on its own. Panel lit for the whole ~50 minutes; that is the documented failure, confirmed on this build.
 
-**The network goes with it.** From the sleep to the wake the box answered nothing: `adb shell` hung instead of
-returning, `adb disconnect` blocked, and ping to the address it slept on failed outright. `adb devices` kept
-listing the transport as `device` throughout — the phantom-transport symptom already in section 2, now with a
-cause. On wake it was on **Ethernet** instead, a different interface, address and hostname from the Wi-Fi it
-went to sleep on, which is the sort of thing that reads as a reboot if you only look at the address.
+**The network: Wi-Fi dozes, Ethernet does not.** While the dream runs, `dumpsys power` reports
+`mWakefulness=Dreaming` with both `mHoldingDisplaySuspendBlocker=true` and `mHoldingWakeLockSuspendBlocker=true`
+— the dream holds the machine up, which is exactly why nothing suspends and nothing is saved. The keyguard is
+*occluded*, not dismissed: `isKeyguardShowing=true` beside `mKeyguardOccluded=true`, the photo frame sitting on
+top of a lock screen that is still underneath — which is what it looks like when the screensaver "kicks in"
+while a PIN is on screen; one keypress puts the lock screen back. Over Wi-Fi the link suspended, `adb shell`
+went from answering to hanging and then dead, and `adb devices` still listed the transport as `device` (the
+phantom-transport symptom of section 2, now with a cause). Over **Ethernet the box stayed reachable
+throughout** — a shell answered at `mWakefulness=Dreaming`, with `eth0` and `wlan0` both holding leases. So a
+box behind glass that must stay reachable is a box you wire.
 
 **Wake reason.** `mLastWakeReason=13` on this build, with `mWakefulness=Awake`,
 `mHoldingDisplaySuspendBlocker=true`, `mScreenOffTimeoutSetting=1200000`. The numeric enum is not the
@@ -607,14 +612,13 @@ between. That pair of events is the unlock animation, not a self-dismissal. The 
 concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere in the buffer; that
 absence is not evidence of anything, and the credential probe is what answers it.
 
-**Wrong PINs are rejected and throttled** (owner, at the box, †): repeated bad entries on that keyguard were
-each refused, and enough of them produced a **one-minute** wait before another attempt was accepted — sixty
-seconds, not the thirty that AOSP's `FAILED_ATTEMPT_TIMEOUT_MS` default implies, so this build (or the
-Gatekeeper under it) is using a different value. Nothing in `main` or `system` logs the deadline: a 3,000-line
-grep for `lockout`, `attemptdeadline`, `PasswordTextView` and `keyguardsecurity` after the attempts returned
-only adbd's own shell echoes, so the framework is not publishing it here and the screen is the primary
-evidence. Not measured: the failure count that trips it, whether the window grows past a minute, or whether it
-survives a reboot.
+**Wrong PINs are rejected and throttled, and the throttle escalates.** Measured on the screen, †: the first
+lockout window was **60 s** and the next one **5 minutes** — not the 30 s that AOSP's
+`FAILED_ATTEMPT_TIMEOUT_MS` default implies, and a five-fold step rather than a fixed penalty. Nothing in
+`main` or `system` logs the deadline: a 3,000-line grep for `lockout`, `attemptdeadline`, `PasswordTextView`
+and `keyguardsecurity` after the attempts returned only adbd's own shell echoes, so the lock screen is the
+primary evidence here and a photograph beats a grep. Still unmeasured: the failure count that trips each
+window, whether the third step is longer again, and whether any of it survives a reboot.
 
 **What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
 does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
@@ -624,6 +628,13 @@ reboot.
 
 ## Changelog
 
+- **7.25 — 8th December 2026.** Two corrections, both from the box mid-test. The throttle **escalates**: 60 s
+  for the first window, then **5 minutes** — not a flat penalty, and not AOSP's 30 s. And the network claim in
+  7.21 was wrong as stated: while dreaming the box is `mWakefulness=Dreaming` holding *both* suspend blockers,
+  the keyguard is merely occluded (`isKeyguardShowing=true` with `mKeyguardOccluded=true`, the photo frame on
+  top of a live lock screen), Wi-Fi dozes — but **Ethernet stays reachable throughout**, a shell answered while
+  dreaming and both interfaces held leases. So "the box leaves the network" was a Wi-Fi-only observation
+  generalised too far. Guide 7.23 / C.4 corrected.
 - **7.24 — 8th December 2026.** The first lockout window is **60 s**, measured on the screen by the owner —
   not the 30 s AOSP's `FAILED_ATTEMPT_TIMEOUT_MS` implies, which is what this document was quoting as an
   expectation. C.4 corrected to the observation, with the negative evidence recorded too: `main` and `system`
