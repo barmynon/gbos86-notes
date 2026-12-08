@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.15** · 8th December 2026
+**Document version: 7.16** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -203,19 +203,20 @@ that stick and take **Update** on the box. The kernel is the one piece that may 
 shipped `BOOTX64.EFI` was built on 25th November 2026 from `android17-6.18`, so kernel-side fixes in 301.R2
 would have to be worth a separate pass.
 
-**How long that has taken, so far.** Every `lapis` recovery image published to date, with the day it appeared:
+**How long that has taken, so far.** Every `lapis` recovery image published to date, taken from the
+`Last-Modified` header Google serves on the zip itself rather than from a mirror's listing:
 
-| Version | Build | Recovery published |
-| --- | --- | --- |
-| `CL3B.260622.271.R1` | 16452207 | 5th October 2026 |
-| `CL3B.260622.276.R5` | 16693588 | 6th November 2026 |
-| `CL3B.260622.286.R2` | 16833189 | 3rd December 2026 |
+| Version | Build | `recovery.zip` published | Size |
+| --- | --- | --- | --- |
+| `CL3B.260622.271.R1` | 16452207 | Mon 5th October 2026, 14:37 GMT | 7.73 GB |
+| `CL3B.260622.276.R5` | 16693588 | Fri 6th November 2026, 16:50 GMT | 7.73 GB |
+| `CL3B.260622.286.R2` | 16833189 | Thu 3rd December 2026, 17:47 GMT | 7.80 GB |
 
-Roughly one a month, and each one trails the update it belongs to by about a cycle: on 3rd December Google
-started rolling out `301.R2` and the recovery it published that day was `286.R2` — the *previous* build. So
-the honest expectation for `301.R2` is the January slot, not the next few days, and a build only becomes
-buildable here once its own `recovery.zip` appears. Three data points on a platform that shipped in October
-is a cadence, not a promise.
+32 days apart, then 27: one a month, and each one trails the update it belongs to by about a cycle — on
+3rd December Google started rolling out `301.R2` and the recovery it published that day was `286.R2`, the
+*previous* build. So the honest expectation for `301.R2` is the January slot, not the next few days, and a
+build only becomes buildable here once its own `recovery.zip` appears. Three data points on a platform that
+shipped in October is a cadence, not a promise.
 
 **What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
 both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the

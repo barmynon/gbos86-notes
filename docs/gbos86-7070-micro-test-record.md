@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.17** · 8th December 2026
+**Document version: 7.18** · 8th December 2026
 
 ## 1. How to read this
 
@@ -564,6 +564,10 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.18 — 8th December 2026.** The recovery dates in 7.17 are now taken from Google rather than from a mirror:
+  the `Last-Modified` header on each zip gives 5th Oct 2026 14:37:45, 6th Nov 16:50:33 and 3rd Dec 17:47:48
+  GMT (7.73, 7.73, 7.80 GB) — 32 days apart, then 27, which confirms the monthly cadence the mirrors showed and
+  dates it to the minute. Guide 7.16 carries the table with times and sizes. No tally movement.
 - **7.17 — 8th December 2026.** Records the cadence the release question needed: the three `lapis` recovery
   images published so far appeared 5th October, 6th November and 3rd December 2026 (dates read from cros.tech
   listings, the two older ones through archive.org snapshots, since that site is unreachable from this host).
