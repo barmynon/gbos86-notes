@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.55** · 8th December 2026
+**Document version: 6.56** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -87,10 +87,10 @@ What works, what is broken, and what nobody has looked at:
   second monitor, which the box takes over within 27 ms of plug-in — except that two of the four
   attach/detach attempts on 3rd December hung the machine with no reset entry, and the way back was the power
   button.
-- **Not tested** (12): a webcam, printing, FAT32 sticks, a game controller, wall power, the headset
-  mic, Bluetooth audio on 2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (both need a physical swap),
-  a second internal disk and dual boot, Quick Share, and whether the module additions
-  survive an update. Section 1 is the list.
+- **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on 2.4 GHz Wi-Fi,
+  banking apps, 32 GB and 64 GB of memory (both need a physical swap), a second internal disk and dual boot,
+  Quick Share, whether the module additions survive an update, and a valid certification test. Section 1 is
+  the list.
 - **Verdict**: fine as a browser and office-desktop machine. Keep banking and work accounts off it until
   SELinux is enforcing **and** Play Integrity returns a verdict — the certification check alone flips the
   Store's banner and no more, and banking apps read the verdict, not the banner ([section 5](#s5)). Plan for
@@ -386,8 +386,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   source's, so a >4 GiB file was read end to end rather than merely listed. The 14.3 GiB Ventoy stick also
   mounted, appeared in Files, took a folder, unmounted cleanly, kept it across a remount and survived an
   unannounced pull (`usb 1-6: USB disconnect`, nothing left in `/proc/mounts`, `Check OK` again on
-  re-insertion). FAT32 is still untested for want of a FAT32 stick, and the second stick's HFS+ partition
-  was refused (`unsupported filesystem hfsplus`), which is correct: Android mounts no HFS+
+  re-insertion). The second stick's HFS+ partition
+  was refused (`unsupported filesystem hfsplus`), which is correct: Android mounts no HFS+. No FAT32 stick
+  has been available, so FAT32 is outside this verdict rather than passed by it.
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
@@ -520,7 +521,8 @@ the fake pack in [2.2](#s2-2)
   (`boot_progress_enable_screen` 19,859 ms). Stage0 holds 5.0 s on purpose waiting for a GBOS volume
   (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then spends 4.8 s binding a 425-module tree
   with three coldplug passes (15 → 59 → 69 → 71 modules loaded); `hook.sh` takes 4.2 s; Android itself takes
-  5.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). A cold power-on and an `adb reboot` agreed
+  3.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859), with about 1.7 s before `boot_progress_start`
+  that no stage here accounts for. A cold power-on and an `adb reboot` agreed
   within 0.2 s at every checkpoint, so boot conditions barely move it, and the remainder of a ~30 s power-on is
   firmware POST, which the image cannot see or shorten
 - ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
@@ -1048,6 +1050,13 @@ a completed test rather than the steady state. The two attempts during the chang
 right after a mode flip.
 
 ## Changelog
+
+- **6.56 — 8th December 2026.** Mirror of the record's 7.36 review pass, on this page's own copy of the same
+  claims: the boot breakdown said Android took 5.5 s where 19,859 − 16,365 is 3.5 s and left the remaining
+  ~1.7 s unaccounted for; the USB row carried a ✅ over an untested FAT32, which now sits outside the verdict;
+  and the Not-tested list still offered printing and wall power, both measured today, while missing the
+  certification test — 12 becomes 11 and matches the record's ☐ count. Tally unchanged: 44 of 74, 59 %.
+
 
 - **6.55 — 8th December 2026.** Carries the record's 7.34 correction: the CPU is an **i7-9700**, 8 cores, PL1 65 W —
   not the i5-9500T briefly written into the power measurement — and the 88.48 W figure is six of the eight cores,

@@ -3,11 +3,11 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.35** · 8th December 2026
+**Document version: 7.36** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
-This is the guide half of a document that used to be one page. The single-page 6.44 edition at
+This is the guide half of a document that used to be one page. The single-page 6.56 edition at
 [gbos86-dell7070-micro-guide.html](gbos86-dell7070-micro-guide.html) stays online unchanged; the checklist,
 the appendices and the changelog are in the [test record](gbos86-7070-micro-test-record.html). Image credit:
 gbOS86 is the project's build of Google's Googlebook OS — [gbos86.com](https://gbos86.com/) — and this page
@@ -17,7 +17,8 @@ is one machine's record of it, not the project's own documentation.
 
 - **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
-  from sleep with a keypress with Wi-Fi, Bluetooth and the display back within ~10 s of it, clean shutdown,
+  from sleep with a keypress **on the wired keyboard** — Bluetooth comes back with the rest, but it cannot
+  wake the box — with Wi-Fi, Bluetooth and the display back within ~10 s of it, clean shutdown,
   reboot and power-on after a power cut, the Linux terminal's Debian VM, remote desktop over VNC, printing a
   colour A4 page to the LAN printer over IPP, video out
   over USB-C on the rear bay, and a USB stick that mounts as exFAT and reads a 6.25 GiB file back
@@ -35,7 +36,7 @@ is one machine's record of it, not the project's own documentation.
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
-- **Not tested** (13): a webcam, printing, a game controller, wall power, the headset mic, Bluetooth audio on
+- **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on
   2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal disk and dual boot, Quick Share,
   whether module additions survive an update, and a valid certification test.
 - **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
@@ -72,7 +73,8 @@ support tree on the stick.
 
 ## 2. Two ways to get the image
 
-**Download it.** The project's Downloads & Builds page carries prebuilt images; take the one for your
+**Download it.** [The project's site](https://gbos86.com/) carries prebuilt images on its Downloads & Builds
+page; take the one for your
 machine class and skip to section 3. Nothing on this page redistributes an image.
 
 **Or build it.** The project's own source tree assembles the image from Google's public recovery image:
@@ -192,7 +194,8 @@ does not arrive here, for two reasons that are worth keeping apart:
 - **No OTA client.** The image has no `update_engine` config directory and no Omaha URL, so nothing on the box
   asks Google for an update. This is the reason the box cannot self-update, and it is unrelated to the
   fingerprint.
-- **Nothing public to rebuild from.** [lapis/BUILD](https://github.com/linuxkid473/gbos-x86) pins the recovery
+- **Nothing public to rebuild from.** [The gbos-x86 repository](https://github.com/linuxkid473/gbos-x86)
+  (`lapis/BUILD`) pins the recovery
   image the port is derived from: build 16833189, which is `286.R2`. As of 8th December 2026 the only public
   `lapis` recovery is still 286.R2 (the ASUS Googlebook 14 listing shows that build published 3rd December;
   the other mirror is a release behind at 271.R1). With no 301.R2 `recovery.zip` there is no source tree to
@@ -256,7 +259,8 @@ both sides report the same Google build — `stamp_same super.img` in `install.l
 system image did not move. `/data`, accounts, installed apps and settings all survive, which is the whole
 reason to prefer it over Reinstall when only `gbos/` has changed.
 
-**How long, measured.** On 8th December 2026 the 7th-December build went on over the existing install in
+**How long, measured.** On 8th December 2026 the 7th-December build — `gbOS86-20261207.img`, which is Google's
+November `286.R2` rebuilt here, not a new Google release — went on over the existing install in
 **1172 s** (about 20 minutes): every staged file `ok`, no `verify failed`, ending `Update done.` The time is
 dominated by the per-file `cmp` verify rather than by the stick, so it tracks how many files changed, not how
 fast the medium is.
@@ -316,7 +320,7 @@ is *not* the place to look — the virtual lid presents as an input device, not 
 
 The script is one file in three places, which is why the path looks inconsistent: in the project's tree it is
 `usb/audio/lidless_audio.sh`, on the stick it ships as `gbos/audio/lidless_audio.sh`, and at runtime it is
-reachable as `/postinstall/gbos/audio/lidless_audio.sh`. The 7th-December build carries the userspace half
+reachable as `/postinstall/gbos/audio/lidless_audio.sh`. The 7th-December build (`16833189`) carries the userspace half
 and starts it: `gbos/audio/lidless_audio.sh` is in the image, `hook.sh` builds the `gbos_lidless_audio` service, and the installer copies the script to
 `/postinstall/gbos/audio/` with a per-file `ok`, where that service runs it once per boot and logs to
 `logs/boot-N/lidless-audio.txt`. It waits for `sys.boot_completed`, settles 20 s, samples the codec's
@@ -514,7 +518,7 @@ all along. One `locksettings verify --old ""` answers the question that grep can
 
 **Screen saver off is what this box now runs.** `screensaver_enabled=0` set on 8th December, after the dream
 twice occluded the lock screen during the PIN test: with dreams off, `mDreamsEnabledSetting=false` and
-`mCurrentDream=null`, the idle path is the plain one — `screen_off_timeout` (20 min) → screen off → suspend —
+`mCurrentDream=null`, the idle path is the plain one — `screen_off_timeout` (10 min) → screen off → suspend —
 and nothing sits on top of the keyguard. `settings put secure screensaver_enabled 1` puts the photo frame back.
 
 **Stopgap, for older images only.** An image without the USB arming service needs to stay out of sleep on
@@ -529,7 +533,7 @@ adb shell settings put system screen_off_timeout 2147483647
 ### 5.4 What it draws from the wall
 
 Measured at the socket on 8th December 2026 with an in-line meter, the box alone — no monitor on the meter.
-The method, the frames and the caveats are in [the record](gbos86-7070-micro-test-record.html#appendix-c-the-7th-december-build-and-what-) C.5.
+The method, the frames and the caveats are in [the record](gbos86-7070-micro-test-record.html#appendix-c-the-7th-december-build-and-what-was-checked-without-hands) C.2.
 
     suspended, s2idle                       2.59 W
     idle, panel on                         15.12 W
@@ -574,7 +578,7 @@ at the next boot from it.
 | `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
 | `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
 | `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots |
-| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the 7th-December build ships the script and starts the service, and `auto` runs it only where no lid switch exists | partly — the service wiring and the lid decision are checked, audibility on this build is not yet measured ([section 5.1](#s5-1)) |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the 7th-December build (`16833189`) ships the script and starts the service, and `auto` runs it only where no lid switch exists | partly — the service wiring and the lid decision are checked, audibility on this build is not yet measured ([section 5.1](#s5-1)) |
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
 | `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 5.2 |
@@ -635,13 +639,24 @@ a network you trust, because of what is switched on by default:
   exchange, and its noVNC page on 5800 is plain HTTP, so a password crosses the wire unprotected and every
   frame of the session — including anything you type into it — is readable on the path.
 
-Three things worth doing:
+Six things worth doing:
 
 - Turn wireless debugging off when you are not testing; `svc wifi disable` already takes the listener with it.
 - Keep VNC on a trusted VLAN, or tunnel it through the WireGuard split tunnel this machine has proved it can
   run (the rig is in the record). Never expose 5900 or 5800 beyond the LAN.
 - Set `KSU_MANAGER=0` on the stick unless you actually use it, and treat the box as an untrusted device for
   anything you would not put on a shared network.
+- **Revoke a KernelSU grant if one was ever made.** The grant goes to uid 2000, the `shell` user, which means
+  every `adb shell` on the box becomes root — from any machine that can reach the debugging port, not just
+  yours. To take it back: open the KernelSU manager at the box, go to Superuser, delete the `shell` entry, then
+  confirm `adb shell id` reports `uid=2000(shell)` again rather than `uid=0(root)`.
+- **Copy `/data` off before a clean install or a downgrade.** *Update* leaves `/data`, accounts and apps alone;
+  *Reinstall* does not, and moving to an older build is a rebuild rather than an update. `adb pull /sdcard/<dir>`
+  or a stick through Files covers your own files, but app-internal data cannot be extracted without root, so
+  anything that exists only inside an app is lost.
+- **Secure Boot being back on locks this image out.** The EFI binary is unsigned, so with Secure Boot enabled
+  the box refuses to boot it. Re-enable it (Security → Secure Boot → Enabled, then Restore Factory Keys) only
+  once the disk carries a signed system again.
 
 ## 9. Recovery
 

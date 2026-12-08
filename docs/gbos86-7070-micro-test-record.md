@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.35** · 8th December 2026
+**Document version: 7.36** · 8th December 2026
 
 ## 1. How to read this
 
@@ -12,7 +12,7 @@ desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery �
 N/A 4 out of scope · ☐ 11 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Twenty-nine rows carry it; every other tick was read over wireless adb on this machine.
+  Thirty-one rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -227,14 +227,14 @@ documented setting hung the box at the next hotplug.
   the blocker; no camera has been plugged in
 - N/A SD card reader: the chassis has no reader — `lspci -nn` lists no Realtek device at all and
   `/sys/class/mmc_host` is empty even though `rtsx_pci_sdmmc` is loaded. Dropped from the tally at 7.0
-- ✅† USB sticks — exFAT reads a file past the FAT32 ceiling, FAT32 is still untested, HFS+ is not
-  mountable: a 28.9 GB Toshiba stick written as one exFAT partition took the 6.25 GiB gbOS86 image on 6th
+- ✅† USB sticks — exFAT reads a file past the FAT32 ceiling, HFS+ is not mountable: a 28.9 GB Toshiba
+  stick written as one exFAT partition took the 6.25 GiB gbOS86 image on 6th
   December, vold mounted it (`fsck.exfat` `Check OK`), and Files copied the whole file to internal storage
   at ~27 MB/s where its sha256 read back identical to the source's — a >4 GiB file read end to end, not
-  merely listed, which FAT32 cannot even hold. The 14.3 GB Ventoy stick mounted as `exfat`, took a new
+  merely listed, which FAT32 cannot even hold. The 14.3 GiB Ventoy stick mounted as `exfat`, took a new
   folder, unmounted clean, kept it across a remount and survived an unannounced pull; the other stick here
-  is HFS+ (`GALLIUMOS`), which vold refuses as an unsupported filesystem, and no plain FAT32 stick has been
-  available
+  is HFS+ (`GALLIUMOS`), which vold refuses as an unsupported filesystem. No plain FAT32 stick has been
+  available, so FAT32 sits outside this verdict rather than being passed by it
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and the
   image carries no `ntfs-3g`, so the stick cannot mount
 - ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
@@ -333,14 +333,14 @@ modes: … 1000baseT/Full`.
 - ✅ The phantom battery never triggers battery saver or a low-battery warning
 - ⚠ Screensaver starts and keeps running, and while it runs nothing darkens the panel: the dream holds both
   suspend blockers for as long as it is up (~50 minutes measured), so the box neither blanks nor suspends. With
-  `screensaver_enabled=0` the idle path does blank and suspend, and a keypress resumes it — measured, C.4. The
+  `screensaver_enabled=0` the idle path does blank and suspend, and a keypress resumes it — measured, C.1. The
   row stays partial because refusing to blank is what this screensaver *does*, not a missing capability
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
   56.41 W three, 88.48 W with six of the eight, 95.98 W adding a 1 GiB write.** Suspend cuts 83 %; switching the
-  4K output off on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.5
+  4K output off on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.2
 
 ### Linux Terminal VM
 
@@ -372,7 +372,9 @@ modes: … 1000baseT/Full`.
   purpose, waiting for a GBOS volume (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then
   spends 4.8 s binding a 425-module tree and running three coldplug passes (15 → 59 → 69 → 71 modules loaded)
   and writing its report; `hook.sh` takes 4.2 s (FAT check, zram, module masking, five patches, audio config,
-  bootdisk loop); Android itself takes 5.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). A cold
+  bootdisk loop); Android itself takes 3.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). Those
+  stages add to about 14.0 s and `servicemanager` logs at 14.7 s, so roughly 1.7 s between it and
+  `boot_progress_start` is not attributed to any stage listed here. A cold
   power-on and an `adb reboot` agreed within 0.2 s at every checkpoint — 5.42/5.43 s for the settle,
   14.22/14.39 s for switch-root, 14.67/14.85 s for servicemanager — so boot conditions barely move it, and the
   remainder of a ~30 s power-on is firmware POST, which is outside anything the image reads. The `adb reboot`
@@ -524,7 +526,9 @@ client on the box (no `update_engine` config, no Omaha URL), and the public `lap
 gate on the December release, not the installer. The three images published so far appeared on 5th October,
 6th November and 3rd December 2026 — monthly, each trailing its own update by about a cycle, so `301.R2`
 becomes buildable around the January slot. The shipped kernel is its own artefact: `usb/out/BOOTX64.EFI`
-is dated 25th November 2026, built from `android17-6.18` with the local patches.
+is dated 25th November 2026, built from `android17-6.18` with the local patches, and the kernel inside it
+reports itself as `6.18.21-gbos-whl` build #64 compiled on 23rd November 2026 (`/proc/version`) — the image
+was assembled two days after its kernel was compiled, so the two dates describe different things.
 
 **What it adds over that image.** Three scripts that had lived outside the public tree are now staged under
 `GBOS/`, each with the init service that runs it and the `gbos.cfg` keys that gate them:
@@ -541,7 +545,7 @@ contains no `CONFIG_INPUT_GBOS_VIRTUAL_LID` at all, and `CONFIG_SENSORS_CORETEMP
 `CONFIG_SND_HDA_INTEL=y`, `CONFIG_USB_XHCI_HCD=y`, `CONFIG_KVM_INTEL=y`, `CONFIG_PM_SLEEP=y`. So on this
 chassis the userspace HAL restart is the mechanism that runs, and `LIDLESS_AUDIO=auto` is the branch it takes.
 
-**The write and the install.** 29 minutes at ~3 MiB/s over a USB 2.0 hub link (480 Mb/s, a
+**The write and the install.** 29 minutes at ~3.7 MiB/s over a USB 2.0 hub link (480 Mb/s, a
 write-cache-disabled stick doing per-block fsync) — that rate is the link, not the NAND. The first
 6,712,983,552 bytes read back byte-identical, and a 1 MiB random pattern written and re-read at 8, 12, 16,
 20, 24 and 28 GiB matched six times, so the stick is neither short nor wrapping. Installed as **Update**
@@ -569,7 +573,7 @@ service is `running` on the box, or that a suspend really resumes from the keybo
 `/sys/bus/usb/devices/*/power/wakeup` plus `suspend_stats/success` for the wake path, and `dumpsys battery`
 for the pack. The rows in section 2 stay as they are until one of those is read.
 
-### C.4 Screensaver and screen lock, measured on the box
+### C.1 Screensaver and screen lock, measured on the box
 
 Run over wireless adb on 8th December 2026, build `286.R2` / `16833189`, uptime 35,842 s, nothing rebooted
 before or after.
@@ -671,7 +675,7 @@ with `mDreamsEnabledSetting=false` and `mCurrentDream=null`. There is no `lock_s
 build — `settings get secure` returns `null` — so the interval before the keyguard engages is not adjustable
 either way.
 
-### C.5 Wall power, measured at the socket
+### C.2 Wall power, measured at the socket
 
 An in-line plug-in meter, the box alone on it (no monitor), 21 min 17 s of 1080p portrait video, one frame per
 boundary. The meter shows V, A, W and a cumulative kWh that belongs to whatever it was lent from — ignored
@@ -716,8 +720,27 @@ during the idle sample. The three- and six-core plateaus are solid because they 
 At 24.5p/kWh — an assumption about tariff, not something the meter knows — 15.12 W is 0.36 kWh/day, about 8.9p,
 and 2.59 W is 0.06 kWh/day, about 1.5p.
 
+The run began with a reboot, so `suspend_stats/success` reset before it: it read **4** at the end of this session,
+not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
+
 ## Changelog
 
+- **7.36 — 8th December 2026.** Review pass on the published pages, no new measurements and no verdict changes —
+  still 44 of 74. **Arithmetic**: the boot breakdown claimed Android took 5.5 s where `19,859 − 16,365` is 3.5 s,
+  and the stage times were said to add up to the 19.9 s total when they add to about 14.0 s with ~1.7 s
+  unattributed between `servicemanager` and `boot_progress_start`; the stick write is 3.7 MiB/s (6.7 GB in
+  29 minutes), not ~3. **Structure**: Appendix C had started at C.4 with no C.1–C.3 before it, so the two
+  sections are now C.1 and C.2 — entries older than this one refer to the same sections as C.4 and C.5.
+  **Counts**: thirty-one rows carry a dagger, not twenty-nine. **Rows**: the USB row claimed one ✅ over an
+  untested FAT32; that part now sits outside the verdict instead of inside it. **Units**: 14.3 GiB, not 14.3 GB,
+  for the same stick. **Kernel**: `BOOTX64.EFI` is dated 25th November and the kernel inside it reports build #64
+  of 23rd November, so the two dates describe different artefacts rather than contradicting each other.
+  **Suspend counter**: noted that the reboot before the power run reset `suspend_stats`, so its 4 and C.1's 18
+  are not comparable. Guide 7.36 carries the matching half: the 7th-December build is named with its ID where
+  it is used rather than by date alone, the edition it points at is 6.55 not 6.44, §5.3's stale "20 min" is
+  10 min, the wake path says wired keyboard, printing and wall power leave Not tested (13 → 11), the Appendix C
+  anchor is unbroken, and the safety list gains how to revoke the KernelSU grant, why to back up `/data` before
+  a clean install or downgrade, and how to put Secure Boot back on.
 - **7.35 — 8th December 2026.** Ordering fix, no measurement or tally touched. The 7.34 entry was appended to the end
   of the 7.33 text instead of the top of the list, so the changelog read 7.33, 7.34, 7.32; the re-slice meant to
   correct that duplicated the 7.33 block, which is why this version exists. Newest-first order is restored and the
