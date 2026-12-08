@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.45** · 8th December 2026
+**Document version: 7.46** · 8th December 2026
 
 ## 1. How to read this
 
@@ -349,7 +349,7 @@ modes: … 1000baseT/Full`.
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 13.5–15.4 W idle, 56.41 W at three
   cores, 88.5–94.5 W at six, 87.5–90.5 W at eight, 95.98 W adding a 1 GiB write.** Suspend cuts idle draw by
-  83 %. RAPL caps the package at 65 W, so six and eight cores cost the same at the wall and the last two are
+  83 %. RAPL caps the package at 65 W, so six cores cost no less at the wall than eight — the last two are
   visible only in package power (61.5 → 65.7 W). No panel-off saving is claimed: those readings sit inside the
   idle spread. Method, ranges and the transient readings: C.2
 
@@ -697,9 +697,11 @@ was tried and rejected: tesseract returned `16.32` for a true `15.12`.
 
 Two clips, both 8th December 2026, all times on the **box clock** (UTC):
 
-- **Clip 1**, 21 min 17 s. Its 00:00 is taken as the box's power-on, 19:56:43, the only logged instant near the
-  start. Its load steps appear about 12 s earlier than the matching log lines, which is the meter's averaging
-  window, not a different start — the panel-off lands exactly on the logged `KEYCODE_SLEEP` at 20:08:36.
+- **Clip 1**, 21 min 17 s. Its 00:00 is the box's power-on, 19:56:43, the only logged instant near the start, and
+  it is good to about **±15 s**: the load steps appear roughly 12 s *earlier* than the matching log lines, and a
+  meter that averages can only lag, so the recording most likely began just after the button was pressed. With that
+  tolerance, the panel-off landing on the logged `KEYCODE_SLEEP` at 20:08:36 is consistent rather than proof. Every
+  delay measured *inside* the clip is unaffected.
 - **Clip 2**, 7 min 33 s, 22:41:17 to 22:48:50. Its `creation_time` of 22:48:50 is the **stop**: subtracting the
   duration puts the start at 22:41:17, and at that anchor its three loaded stretches match the three runs — 90 s,
   150 s and 25 s, separated by 41 s and 27 s. At an anchor of 22:48:00 all three miss by 50–65 s.
@@ -724,7 +726,7 @@ clips than any difference the earlier drafts were built on:
 |---|---|---|
 | settling after boot, panel on | 30.01 | clip 1, first minute |
 | last seconds of the second eight-core run | 100.79 | clip 2, one frame; cause not identified — a power-limit burst would appear at the start of a run, not the end |
-| 6 s after the wake keypress | 2.71 | still at suspend level; the box is back about 10 s after the keypress |
+| 6 s after the wake keypress (clip 1, 19:50) | 2.71 | still at suspend level; the box is back about 10 s after the keypress |
 
 **Package power**, from RAPL rather than the meter: `constraint_0_power_limit_uw` is 65,000,000 with a 7.995 s
 window (PL1), and `constraint_1` is 100,000,000 `short_term` (PL2). Integrating `energy_uj` over 20 s gives
@@ -735,20 +737,25 @@ than the spread between wall samples taken in different fan states, so nothing i
 
 - **Suspend is the whole lever.** 15.12 W awake and idle against 2.59 W suspended, an 83 % cut. At an assumed
   24.5p/kWh over 24 h that is 0.36 kWh (about 8.9p) awake against 0.06 kWh (about 1.5p) asleep.
-- **Panel-off saving: no claim.** The two panel-off readings, 14.55 and 13.32 W, fall inside the panel-on idle
-  spread of 13.5–15.4 W. With this meter and this camera, that difference cannot be separated from noise, and
+- **Panel-off saving: no claim.** The two panel-off readings are 14.55 and 13.32 W; the second is within 0.2 W of
+  the lowest panel-on idle frame (13.53 W), so the difference cannot be separated from the meter's own noise, and
   earlier drafts that gave 1.2–1.8 W, then 0.6–1.8 W, were reading single frames as if they were states.
-- **Suspend delay: 21 to 25 s after the panel blanks.** The panel went off at 20:08:36; the meter still read
-  13.32 W at 20:08:57 and was at 3.89 W by 20:09:01, reaching 2.73 W by 20:09:05. So `s2idle` engages inside that
-  window, not at the moment the panel goes dark.
+- **Suspend delay: 21 to 25 s after the panel blanks**, on the 19:56:43 anchor — and that is a ±15 s figure for the
+  reason above, so read it as "somewhere in the first half-minute". The transition itself is tight: the meter read
+  13.32 W in one frame and 3.89 W four seconds later (20:08:57 and 20:09:01 by the anchor), reaching 2.73 W by
+  20:09:05. The SoC stops within a few seconds; where that falls relative to the keypress carries the anchor's
+  tolerance.
 - **Disk write: 7.5 W.** 95.98 W against 88.48 W in the same clip. A same-clip delta is the only kind this setup
   supports, because the six-core wall figure itself moves by more than that between clips.
 - **Load plateau: about 90 W for six or eight cores**, because PL1 caps the package at 65 W either way. The wall
   cannot separate the last two cores; the package can.
 
-One independent check on clip 2's anchor, since it is otherwise matched by shape alone: the box's cumulative
-`energy_uj` advanced 12.16 kJ between 22:46:05 and 23:16:40 — an average **package** power of 6.6 W over those
-1,835 s — so nothing drew load after 22:46, and the clip's plateaus cannot sit later than that.
+One check on clip 2's anchor, since it is otherwise matched by shape alone: the box's cumulative `energy_uj`
+advanced 12.16 kJ between 22:46:05 and 23:16:40, an average **package** power of 6.6 W. That window opens while the
+runs are still going — 100.79 W at 22:46:37, then the six-core samples at 22:47:17 and 22:47:37, idle only from
+22:47:57 — so roughly half the total is the tail of the runs themselves. What the figure rules out is a *second*,
+later loaded session: the remaining ~5 kJ spread over the ~1,700 s to 23:16 would need only about 3 W average, which
+is idle. It is package power, not wall.
 The run began with a reboot, so `suspend_stats/success` reset before it: it read **4** at the end of this session,
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
@@ -780,6 +787,19 @@ Still untested here: whether the Bluetooth link survives a suspend, and whether 
 input (`A game responding to a controller` stays ☐).
 
 ## Changelog
+
+- **7.46 — 8th December 2026.** Three corrections to 7.45, two of them to text I took from review. **The panel-off
+  range was wrong**: 13.32 W is below the 13.5 W floor of the idle range, so it cannot be "inside" it — it is within
+  0.2 W of the lowest panel-on frame (13.53 W), which supports the same conclusion for a different reason. **The
+  energy window includes load**: 22:46:05–23:16:40 opens while the runs are still going (100.79 W at 22:46:37, the
+  six-core samples at 22:47:17 and 22:47:37), so roughly half the 12.16 kJ is the tail of the runs and the old
+  "nothing drew load after 22:46" was wrong by the page's own times; it now rules out a later session instead.
+  **And clip 1's anchor cannot be exact**: its load steps appear ~12 s *before* their log lines, and averaging can
+  only lag, so the recording began just after power-on and the anchor is ±15 s — which makes the panel-off match
+  consistent rather than proof, and puts the same tolerance on the 21–25 s suspend delay. Guide 5.4 now says 21 to
+  25 s (it said 20 to 25), explains the 65 W package against the ~90 W socket as PSU, chipset, RAM, SSD and fan, and
+  says six cores are no cheaper than eight rather than the same. The 2.71 W transient carries its frame time.
+
 
 - **7.45 — 8th December 2026.** Power consolidated, no new measurements. **C.2 is now the only place power
   figures live**: steady states as ranges across both clips, transients in their own table, package power kept

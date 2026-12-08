@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.45** · 8th December 2026
+**Document version: 7.46** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -537,21 +537,28 @@ adb shell settings put system screen_off_timeout 2147483647
 Measured at the socket on 8th December 2026 with an in-line meter, the box alone, fan included. Every figure, the
 ranges behind it and the method are in [the record](gbos86-7070-micro-test-record.html#appendix-c-the-7th-december-build-and-what-was-checked-without-hands) C.2 — this section keeps only what changes a decision:
 
-    suspended, s2idle           2.6 W
-    idle, panel on             about 15 W
-    any heavy load             about 90 W   (six or eight cores; PL1 caps the package at 65 W)
-    suspending                 cuts idle draw by 83 % — roughly 9p a day awake, 1.5p suspended at 24.5p/kWh
+| state | wall |
+|---|---|
+| suspended (`s2idle`) | **2.6 W** |
+| idle, panel on | **about 15 W** |
+| any heavy load, six or eight cores | **about 90 W** |
+| suspending | cuts idle draw by **83 %** — roughly 9p a day awake, 1.5p suspended at 24.5p/kWh |
+
+The 90 W is what the whole box pulls; the CPU package inside it is capped at 65 W by RAPL, and the rest is PSU
+losses, chipset, RAM, SSD and fan.
 
 Two things follow, and they change how you set the machine up:
 
 - **Sleep is the only big lever.** 15 W awake and idle against 2.6 W suspended. Everything in section 5.3 about
   making sure it actually suspends matters far more than any display setting.
-- **Expect the fall to take about 20 to 25 seconds after the panel blanks.** The screen going dark is not the same
-  event as sleeping; if the meter still shows 13–14 W in the first seconds after the display goes off, nothing is
-  wrong. The record explains why no panel-off saving is claimed at all: the readings sit inside the idle noise.
+- **Expect the fall to take 21 to 25 seconds after the panel blanks.** The screen going dark is not the same event
+  as sleeping, so if the meter still shows 13–14 W in the first seconds after the display goes off, nothing is
+  wrong. The record gives the frames either side of the drop, and explains why no panel-off saving is claimed at
+  all: the readings sit inside the idle noise.
 
 Load does not scale the way the core count suggests. Six cores and eight cores both settle around 90 W, because
-PL1 holds the package at 65 W either way; the difference shows in package power, not at the socket.
+PL1 holds the package at 65 W either way; six are no cheaper than eight at the wall, and the difference shows in
+package power (61.5 against 65.7 W).
 
 ## 6. gbos.cfg reference
 
