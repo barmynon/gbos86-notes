@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.28** · 8th December 2026
+**Document version: 7.30** · 8th December 2026
 
 ## 1. How to read this
 
@@ -652,6 +652,10 @@ suspend, than a third escalation. Recorded raw rather than fitted to a curve.
 
 ## Changelog
 
+- **7.30 — 8th December 2026.** Version alignment, no measurements changed and no tally movement. The guide and
+  this record now carry the same version number — they had drifted to 7.27 and 7.28 because each was bumped per
+  edit, and 7.29 is skipped rather than used. From here a change to either document bumps both to the same
+  number; the single-page 6.x edition keeps its own scheme.
 - **7.28 — 8th December 2026.** The owner's six photographs read and transcribed. The bouncer's exact words are
   now in C.4 — "Try again in 53 seconds", then "Try again in 5 minutes", both above "Too many attempts with
   incorrect PIN" and "Learn more at g.co/android/unlock", keypad greyed out — and the shots also pin down what
