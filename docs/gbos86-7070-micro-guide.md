@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.48** · 8th December 2026
+**Document version: 7.49** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -329,8 +329,7 @@ and starts it: `gbos/audio/lidless_audio.sh` is in the image, `hook.sh` builds t
 converters and restarts `audioserver` only if none is streaming; when an input device reports `SW_LID` it
 does nothing at all, which is what `auto` means. The kernel half is still absent — the config extracted from
 this image's `BOOTX64.EFI` has no `CONFIG_INPUT_GBOS_VIRTUAL_LID` anywhere in its 9665 symbols — so on a
-machine with no lid switch the userspace restart is the mechanism that runs. Earlier versions of this page
-said the automation was plumbing only; that described the 29th-November image and is not true of this one.
+machine with no lid switch the userspace restart is the mechanism that runs.
 
 **What has been measured here — four boots and no discriminator.** On 2nd December the analog path was silent
 with every converter parked. On 4th December a cold boot came up audible with no manual restart: 49 s in,
@@ -346,12 +345,8 @@ restarted `audioserver` 40 to 43 s in. The mute boot is the other case: on 2nd D
 `audioserver` was still the running instance 26 minutes in (`ps` elapsed equal to `uptime`), so it was never
 replaced. In this sample, then, the restart and audibility did not vary independently — four boots, no
 exception — which is a correlation and not a cause: the start-up death may be what wakes the HAL, or both may
-follow from how start-up was timed that day. An earlier version of this page said the restart happened on
-mute boots too; that generalised from two boots and contradicted the 2nd December capture, and it is
-corrected here. What version 7.1 got wrong is a different matter: it claimed the 5th December boot had
-survived its first `audioserver`, and that boot's log shows one death and an instance up at 40 s. The row
-stays ⚠ on what is not in doubt: one boot in four was mute with media reporting `PLAYING`, and nothing
-readable before boot says which it will be.
+follow from how start-up was timed that day. The row stays ⚠ on what is not in doubt: one boot in four was mute
+with media reporting `PLAYING`, and nothing readable before boot says which it will be.
 
 Two things that do work on a live box, measured the same day: plugging headphones into the front jack moves
 media from `BUILTIN_SPEAKER` to `WIRED_HEADPHONES` (`cmd audio get-current-output-device`, and

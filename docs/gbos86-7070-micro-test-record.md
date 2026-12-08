@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.48** · 8th December 2026
+**Document version: 7.49** · 8th December 2026
 
 ## 1. How to read this
 
@@ -791,24 +791,24 @@ input (`A game responding to a controller` stays ☐).
 Full reasoning for every version, including the claims withdrawn along the way, is in this
 repository's history (`git log -p docs/gbos86-7070-micro-test-record.md`); below is what changed.
 
+- **7.49 — 8th December 2026.** History put in version order; two date ranges corrected against git.
 - **7.48 — 8th December 2026.** History abridged to sixteen lines; the reasoning stays in git.
 - **7.47 — 8th December 2026.** §2 matches C.2 on panel-off; 2.71 W in box time.
 - **7.45–7.46 — 8th December 2026.** Power consolidated in C.2; clip anchor and energy window corrected; guide 5.4 cut to four figures.
 - **7.43–7.44 — 8th December 2026.** Eight-core run read from video: 87.5–90.5 W plateau; the wall cannot compare core counts.
 - **7.42 — 8th December 2026.** Game controller ticked over USB and Bluetooth; app-level use left open as its own row.
 - **7.40–7.41 — 8th December 2026.** Package power measured from RAPL: 61.5 W at six cores, 65.7 W at eight.
+- **7.35–7.39 — 8th December 2026.** Review passes on counts, units, anchors and version drift; no verdict changes.
 - **7.34 — 8th December 2026.** CPU corrected to i7-9700, eight cores, PL1 65 W.
-- **7.33 — 8th December 2026.** Wall power first measured: 2.59 W suspended against 15.12 W idle.
+- **7.33 — 8th December 2026.** First wall-power readings: 2.59 W suspended against 15.12 W idle.
 - **7.32 — 8th December 2026.** Printing ticked: colour A4 job to the LAN printer over IPP.
 - **7.31 — 8th December 2026.** Desktop settings applied: screensaver off, ten-minute timeout.
-- **7.35–7.39 — 8th December 2026.** Review passes on counts, units, anchors and version drift; no verdict changes.
-- **7.21–7.30 — 5th–8th December 2026.** Screensaver, lock and lockout measured; throttle 60 s then 5 min; "nothing locks" withdrawn.
+- **7.21–7.30 — 8th December 2026.** Screensaver, lock and lockout measured; throttle 60 s then 5 min; "nothing locks" withdrawn.
 - **7.19–7.20 — 8th December 2026.** The 8 December update identified as 286.R2, November's release.
 - **7.16–7.18 — 8th December 2026.** Build identity and recovery cadence recorded from the image and Google's own headers.
-- **7.10–7.15 — 6th December 2026.** Wake path, boot timing and the 7 December image installed and verified.
-- **7.0–7.9 — 5th December 2026.** Split into guide and record; USB sticks, background alerts and Wi-Fi checks.
+- **7.10–7.15 — 6th–8th December 2026.** Wake path, boot timing and the 7 December image installed and verified.
+- **7.0–7.9 — 5th–6th December 2026.** Split into guide and record; USB sticks, background alerts and Wi-Fi checks.
 - **6.x and earlier — to 5th December 2026.** Earlier single-page editions: audio, battery, display and certification work.
-
 
 Everything earlier, 6.42 back to 1.0, is in the repository's history:
 [github.com/barmynon/gbos86-notes/commits/main](https://github.com/barmynon/gbos86-notes/commits/main).

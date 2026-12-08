@@ -56,7 +56,7 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 <nav><strong>Contents</strong><ul class="toc"><li><a href="#s1">1. How to read this</a></li><li><a href="#s2">2. The checklist</a></li><li><a href="#appendix-a-device-and-desktop-detail">Appendix A. Device and desktop detail</a></li><li><a href="#appendix-b-measurements-behind-the-checklist">Appendix B. Measurements behind the checklist</a></li><li class="sub"><a href="#b-1-ethernet-to-wi-fi-failover-1st-december-2026">B.1 Ethernet to Wi-Fi failover, 1st December 2026</a></li><li class="sub"><a href="#b-2-multi-user-wi-fi-bluetooth-and-audio-2nd-december-2026">B.2 Multi-user: Wi-Fi, Bluetooth and audio, 2nd December 2026</a></li><li class="sub"><a href="#b-3-wpa3-1st-december-2026">B.3 WPA3, 1st December 2026</a></li><li class="sub"><a href="#b-4-wireguard-what-the-re-test-showed-and-what-it-did-not">B.4 WireGuard: what the re-test showed, and what it did not</a></li><li><a href="#appendix-c-the-7th-december-build-and-what-was-checked-without-hands">Appendix C. The 7th December build, and what was checked without hands</a></li><li class="sub"><a href="#c-1-screensaver-and-screen-lock-measured-on-the-box">C.1 Screensaver and screen lock, measured on the box</a></li><li class="sub"><a href="#c-2-wall-power-measured-at-the-socket">C.2 Wall power, measured at the socket</a></li><li class="sub"><a href="#c-3-controllers-over-usb-and-bluetooth">C.3 Controllers, over USB and Bluetooth</a></li><li><a href="#changelog">Changelog</a></li></ul></nav>
 
 <p>75 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the desktop quirks and their fixes, <code>gbos.cfg</code>, certification, security, recovery — is <a href="gbos86-7070-micro-guide.html">the guide</a>.</p>
-<p><strong>Document version: 7.48</strong> · 8th December 2026</p>
+<p><strong>Document version: 7.49</strong> · 8th December 2026</p>
 <h2 id="s1">1. How to read this</h2>
 <p><strong>45 of 75 checks pass — 60%</strong> · ✅ 45 proved on this box · ⚠ 5 partial · ❌ 10 known failures · N/A 4 out of scope · ☐ 11 not tested</p>
 <ul>
@@ -286,22 +286,23 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 <h2 id="changelog">Changelog</h2>
 <p>Full reasoning for every version, including the claims withdrawn along the way, is in this repository's history (<code>git log -p docs/gbos86-7070-micro-test-record.md</code>); below is what changed.</p>
 <ul>
+<li><strong>7.49 — 8th December 2026.</strong> History put in version order; two date ranges corrected against git.</li>
 <li><strong>7.48 — 8th December 2026.</strong> History abridged to sixteen lines; the reasoning stays in git.</li>
 <li><strong>7.47 — 8th December 2026.</strong> §2 matches C.2 on panel-off; 2.71 W in box time.</li>
 <li><strong>7.45–7.46 — 8th December 2026.</strong> Power consolidated in C.2; clip anchor and energy window corrected; guide 5.4 cut to four figures.</li>
 <li><strong>7.43–7.44 — 8th December 2026.</strong> Eight-core run read from video: 87.5–90.5 W plateau; the wall cannot compare core counts.</li>
 <li><strong>7.42 — 8th December 2026.</strong> Game controller ticked over USB and Bluetooth; app-level use left open as its own row.</li>
 <li><strong>7.40–7.41 — 8th December 2026.</strong> Package power measured from RAPL: 61.5 W at six cores, 65.7 W at eight.</li>
+<li><strong>7.35–7.39 — 8th December 2026.</strong> Review passes on counts, units, anchors and version drift; no verdict changes.</li>
 <li><strong>7.34 — 8th December 2026.</strong> CPU corrected to i7-9700, eight cores, PL1 65 W.</li>
-<li><strong>7.33 — 8th December 2026.</strong> Wall power first measured: 2.59 W suspended against 15.12 W idle.</li>
+<li><strong>7.33 — 8th December 2026.</strong> First wall-power readings: 2.59 W suspended against 15.12 W idle.</li>
 <li><strong>7.32 — 8th December 2026.</strong> Printing ticked: colour A4 job to the LAN printer over IPP.</li>
 <li><strong>7.31 — 8th December 2026.</strong> Desktop settings applied: screensaver off, ten-minute timeout.</li>
-<li><strong>7.35–7.39 — 8th December 2026.</strong> Review passes on counts, units, anchors and version drift; no verdict changes.</li>
-<li><strong>7.21–7.30 — 5th–8th December 2026.</strong> Screensaver, lock and lockout measured; throttle 60 s then 5 min; "nothing locks" withdrawn.</li>
+<li><strong>7.21–7.30 — 8th December 2026.</strong> Screensaver, lock and lockout measured; throttle 60 s then 5 min; "nothing locks" withdrawn.</li>
 <li><strong>7.19–7.20 — 8th December 2026.</strong> The 8 December update identified as 286.R2, November's release.</li>
 <li><strong>7.16–7.18 — 8th December 2026.</strong> Build identity and recovery cadence recorded from the image and Google's own headers.</li>
-<li><strong>7.10–7.15 — 6th December 2026.</strong> Wake path, boot timing and the 7 December image installed and verified.</li>
-<li><strong>7.0–7.9 — 5th December 2026.</strong> Split into guide and record; USB sticks, background alerts and Wi-Fi checks.</li>
+<li><strong>7.10–7.15 — 6th–8th December 2026.</strong> Wake path, boot timing and the 7 December image installed and verified.</li>
+<li><strong>7.0–7.9 — 5th–6th December 2026.</strong> Split into guide and record; USB sticks, background alerts and Wi-Fi checks.</li>
 <li><strong>6.x and earlier — to 5th December 2026.</strong> Earlier single-page editions: audio, battery, display and certification work.</li>
 </ul>
 <p>Everything earlier, 6.42 back to 1.0, is in the repository's history: <a href="https://github.com/barmynon/gbos86-notes/commits/main">github.com/barmynon/gbos86-notes/commits/main</a>.</p>

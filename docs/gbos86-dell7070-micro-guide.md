@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.58** · 8th December 2026
+**Document version: 6.59** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -340,9 +340,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 - ✅† Booting with the monitor on a different port works: the box comes up on the other connector too,
   owner-confirmed at the box on 1st December 2026. One DRM device — `ls /sys/class/drm` lists `card1` and
   `renderD128` only — with six connectors, `card1-DP-1/-2/-3` and `card1-HDMI-A-1/-2/-3`, of which only the
-  port in use reads `connected`: DP-2 at 3840×2160, 60 Hz, density 320, `enabled=enabled`, `dpms=On`. The
-  `card0-DP-*` paths in earlier versions of this page were a stale prefix — the `card0` that some boot
-  captures carry holds only `card0-Unknown-1`, the firmware framebuffer before `i915` binds
+  port in use reads `connected`: DP-2 at 3840×2160, 60 Hz, density 320, `enabled=enabled`, `dpms=On`. A
+  `card0-DP-*` path seen on some boot captures is the firmware framebuffer before `i915` binds — that `card0`
+  holds only `card0-Unknown-1`
 - ✅ Video over USB-C (DP Alt Mode) on the optional rear port: proved on 3rd December 2026 with a native
   USB-C panel, against the criterion this line already carried. `card1-DP-3` flipped from `disconnected`
   to `connected` with modes the moment the cable went in — `3840x2400` and `3840x2160` on offer, EDID
