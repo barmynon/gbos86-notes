@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.11** · 6th December 2026
+**Document version: 7.12** · 8th December 2026
 
 ## 1. How to read this
 
@@ -351,10 +351,13 @@ modes: … 1000baseT/Full`.
   ([guide 6](gbos86-7070-micro-guide.html#s6))
 - ☐ The `kvm_intel` module addition and the `hook.sh` changes survive an update. `coretemp` is not in this
   list: the kernel has no coretemp at all (`CONFIG_SENSORS_CORETEMP` unset), so there is no addition to
-  survive
+  survive. The file half is now proved — the 8th December update listed `ok` for `hook.sh`,
+  `wake_on_suspend.sh`, `fake_battery.sh` and all fifteen `gbos/audio/` files (Appendix C) — but whether
+  `kvm_intel` still loads after an update needs a booted box, so the row stays open
 - ✅† Updating works, and only by stick: a re-install, not a download. Virtual A/B is on disk and an
   `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
-  Omaha URL
+  Omaha URL. A second instance on 8th December: the 7th-December build, mode 1 (Update) on the install
+  already there, 1172 s, every file `ok` in `install.log`, no `verify failed`, ending `Update done.`
 - ✅† Where the boot time goes — there is no ~30 s stall in the image: a boot reaches the desktop at 19.9 s
   (`boot_progress_enable_screen` 19,859 ms), and the pieces are fixed and reproducible. Stage0 holds 5.0 s on
   purpose, waiting for a GBOS volume (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then
@@ -491,8 +494,71 @@ Why the split tunnel also leaves the debug transport alone: the framework regist
 nothing else, and `ip rule` sends only `uidrange 1000000-1099999` into it, so an app cannot drag `adb` — a
 native daemon on uid 2000 — into the tunnel.
 
+## Appendix C. The 7th December build, and what was checked without hands
+
+**The image.** `gbOS86-20261207.img`, 6,712,983,552 bytes, sha256 `a6f41746…4768d44e5`: GPT with a 256 MB
+EFI system partition carrying `EFI/BOOT/BOOTX64.EFI` (33,547,264 bytes) and a 6 GB FAT32 partition labelled
+GBOS holding `GBOS/super.img` (3,785,359,360 bytes). `fsck.fat -n` on the second partition is clean — 7299
+files, 1,138,520 of 1,569,788 clusters used, no chain-length errors, which is the failure mode that killed
+the 29th-November stick.
+
+**What it adds over that image.** Three scripts that had lived outside the public tree are now staged under
+`GBOS/`, each with the init service that runs it and the `gbos.cfg` keys that gate them:
+
+| File | Service (`hook.sh`) | Keys | What it does |
+| --- | --- | --- | --- |
+| `gbos/audio/lidless_audio.sh` | `gbos_lidless_audio` | `LIDLESS_AUDIO` | waits for `sys.boot_completed`, settles 20 s, then restarts `audioserver` once if no codec converter is streaming; skips itself when an input device reports `SW_LID` |
+| `gbos/wake_on_suspend.sh` | `gbos_usb_wake` | `USB_WAKE`, `USB_WAKE_ALARM` | sets `power/wakeup=enabled` on every USB device and interface and on the xHCI controllers, and `power/control=on` on the devices, so a keypress reaches the kernel in s2idle |
+| `gbos/fake_battery.sh` | `gbos_fake_battery` | `FAKE_BATTERY`, `_LEVEL`, `_STATUS`, `_AC` | bind-mounts a tmpfs pack and AC supply over `/sys/class/power_supply`, seeded 90 % / Charging / AC online |
+
+**The kernel carries none of the driver half.** The config extracted from `BOOTX64.EFI` — 9665 symbols —
+contains no `CONFIG_INPUT_GBOS_VIRTUAL_LID` at all, and `CONFIG_SENSORS_CORETEMP`, `CONFIG_X86_MSR` and
+`CONFIG_TEST_POWER` are `not set`; `CONFIG_DRM_I915=m`, `CONFIG_E1000E=m`, `CONFIG_IWLWIFI=m`,
+`CONFIG_SND_HDA_INTEL=y`, `CONFIG_USB_XHCI_HCD=y`, `CONFIG_KVM_INTEL=y`, `CONFIG_PM_SLEEP=y`. So on this
+chassis the userspace HAL restart is the mechanism that runs, and `LIDLESS_AUDIO=auto` is the branch it takes.
+
+**The write and the install.** 29 minutes at ~3 MiB/s over a USB 2.0 hub link (480 Mb/s, a
+write-cache-disabled stick doing per-block fsync) — that rate is the link, not the NAND. The first
+6,712,983,552 bytes read back byte-identical, and a 1 MiB random pattern written and re-read at 8, 12, 16,
+20, 24 and 28 GiB matched six times, so the stick is neither short nor wrapping. Installed as **Update**
+(mode 1) over the install already on the box: 1172 s, every staged file `ok`, no `verify failed`,
+`Update done.`
+
+**The checks that ran on the build host, with nothing at the box.** Android-side commands were stubbed and
+the sysfs paths redirected into fixtures, so these grade the scripts' logic and their writes, not the HAL:
+
+| Check | Method | Result |
+| --- | --- | --- |
+| Image and stick agree | sha256 of the image against its `.sha256`, then a raw read-back of the first 6,712,983,552 bytes off the device | identical, `a6f41746…4768d44e5` |
+| The FAT is complete | `fsck.fat -n` on partition 2 | 7299 files, 1,138,520/1,569,788 clusters, no chain-length errors |
+| Capacity is real | 1 MiB random write and read-back at 8, 12, 16, 20, 24, 28 GiB | six of six identical |
+| The build carries the local fixes | sha256 of `audio/lidless_audio.sh`, `wake_on_suspend.sh`, `fake_battery.sh`, `hook.sh`, `gbos.cfg`, `install.sh` in the tree, in the image and on the stick | all six equal in all three places |
+| Every staged script parses | `sh -n` over the 30 `*.sh` files in `GBOS/` | 30 of 30 |
+| `hook.sh` wires the services | the three `gbos_configure_*` functions extracted verbatim and run against a fake `$G`, each key set and unset — 8 cases | 8 of 8: stanza emitted with the boot-`N` path and the cfg values passed through; nothing emitted for `0`/`off` or a missing script |
+| Lid detection picks the right branch | the shipped `lidless_audio.sh` run unmodified in a private mount namespace against two input-device fixtures | 3 of 3: no `SW_LID` → "restarting audioserver"; `SW=1` → "a lid switch is present"; `LIDLESS_AUDIO=0` → disabled |
+| The fake pack is readable | the shipped `fake_battery.sh` with a tmpfs `/dev`, seeded 55 % / Discharging / AC 0 | `capacity=55`, `status=Discharging`, `charge_now=2750000`, `AC/online=0`; `auto` leaves a machine that already has a battery alone |
+| USB wake arms what it should | the shipped `wake_on_suspend.sh` against a fixture USB and PCI tree | device and interface `wakeup=enabled`, device `control=on`, xHCI matched by class `0x0c0330` and armed |
+
+**What none of that proves.** Nine checks on a build host cannot say that a word is audible, that the
+service is `running` on the box, or that a suspend really resumes from the keyboard. Those need the box:
+`getprop init.svc.gbos_lidless_audio` and `logs/boot-N/lidless-audio.txt` for the audio path,
+`/sys/bus/usb/devices/*/power/wakeup` plus `suspend_stats/success` for the wake path, and `dumpsys battery`
+for the pack. The rows in section 2 stay as they are until one of those is read.
+
 ## Changelog
 
+- **7.12 — 8th December 2026.** No verdict moves; this entry records a build and the checks that need no
+  hands. The 7th-December image went onto the 28.9 GB stick — 29 minutes at ~3 MiB/s on a USB 2.0 hub link —
+  read back byte-identical, and installed as an **Update** on this box in 1172 s with every file `ok` and no
+  `verify failed`. What is new in it: `audio/lidless_audio.sh` and its `gbos_lidless_audio` service,
+  `wake_on_suspend.sh` and `gbos_usb_wake`, `fake_battery.sh` and `gbos_fake_battery`, plus the
+  `LIDLESS_AUDIO`, `USB_WAKE*` and `FAKE_BATTERY*` keys that gate them. Appendix C lists nine host-side
+  checks — image hash, FAT, capacity, source-versus-image parity, `sh -n` over 30 scripts, the three
+  `hook.sh` gates, lid detection, the fake pack, the wake arming — and all nine pass. The kernel still has no
+  `CONFIG_INPUT_GBOS_VIRTUAL_LID` (zero occurrences in the extracted config), so the userspace restart is
+  what runs here. The `Updating works` row gains the second instance; the module-survival row stays ☐ with
+  its file-level half now proved. Tally unchanged: ✅ 42 · ⚠ 5 · ❌ 10 · N/A 4 · ☐ 13 — 42 of 74 pass.
+  Guide 7.10 carries the same build facts.
 - **7.11 — 6th December 2026.** `Where the ~30 s boot stall comes from` ☐ → ✅, with a dagger: there is no stall
   in the image. Two boots (a cold power-on and an `adb reboot`) were traced through stage0, hwdetect, `hook.sh`
   and Android, and reached `boot_progress_enable_screen` at 19.9 s with every checkpoint within 0.2 s of the

@@ -6,14 +6,14 @@ the evidence looks like, and which of the published fixes an image actually carr
 ## 1. Reports
 
 Each report is one machine. From 5th December 2026 the 7070 Micro is published as two pages — a guide and
-the test record behind it — and the earlier single-page edition stays online, unchanged, where links already
-point at it.
+the test record behind it — and the earlier single-page edition stays online, kept level with the pair,
+where links already point at it.
 
 | Report | Machine | Contents | Date |
 |---|---|---|---|
-| [Install guide](gbos86-7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | BIOS, the installer, the three desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery | 5th December 2026 |
-| [Test record](gbos86-7070-micro-test-record.html) | Dell OptiPlex 7070 Micro (1L) | 74 graded checks, the evidence behind them, two appendices, changelog | 5th December 2026 |
-| [Single-page edition (6.45, superseded)](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | The one-page install guide and test record — superseded by the pair above, but kept current with it | 5th December 2026 |
+| [Install guide](gbos86-7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | BIOS, the installer, the three desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery | 8th December 2026 |
+| [Test record](gbos86-7070-micro-test-record.html) | Dell OptiPlex 7070 Micro (1L) | 74 graded checks, the evidence behind them, three appendices, changelog | 8th December 2026 |
+| [Single-page edition (6.48, superseded)](gbos86-dell7070-micro-guide.html) | Dell OptiPlex 7070 Micro (1L) | The one-page install guide and test record — superseded by the pair above, but kept current with it | 8th December 2026 |
 
 ## 2. How these are built
 

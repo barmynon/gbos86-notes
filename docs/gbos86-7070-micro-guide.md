@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.9** · 6th December 2026
+**Document version: 7.10** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -185,9 +185,15 @@ is *not* the place to look — the virtual lid presents as an input device, not 
 
 The script is one file in three places, which is why the path looks inconsistent: in the project's tree it is
 `usb/audio/lidless_audio.sh`, on the stick it ships as `gbos/audio/lidless_audio.sh`, and at runtime it is
-reachable as `/postinstall/gbos/audio/lidless_audio.sh`. This image has `LIDLESS_AUDIO=auto` in `gbos.cfg`
-and `hook.sh` builds a `gbos_lidless_audio` service for it, but the script is not in this image's `audio/`
-directory and `init.svc.gbos_lidless_audio` reads `stopped`. The automation is plumbing only.
+reachable as `/postinstall/gbos/audio/lidless_audio.sh`. The 7th-December build carries the userspace half
+and starts it: `gbos/audio/lidless_audio.sh` is in the image, `hook.sh` builds the `gbos_lidless_audio` service, and the installer copies the script to
+`/postinstall/gbos/audio/` with a per-file `ok`, where that service runs it once per boot and logs to
+`logs/boot-N/lidless-audio.txt`. It waits for `sys.boot_completed`, settles 20 s, samples the codec's
+converters and restarts `audioserver` only if none is streaming; when an input device reports `SW_LID` it
+does nothing at all, which is what `auto` means. The kernel half is still absent — the config extracted from
+this image's `BOOTX64.EFI` has no `CONFIG_INPUT_GBOS_VIRTUAL_LID` anywhere in its 9665 symbols — so on a
+machine with no lid switch the userspace restart is the mechanism that runs. Earlier versions of this page
+said the automation was plumbing only; that described the 29th-November image and is not true of this one.
 
 **What has been measured here — four boots and no discriminator.** On 2nd December the analog path was silent
 with every converter parked. On 4th December a cold boot came up audible with no manual restart: 49 s in,
@@ -350,7 +356,7 @@ at the next boot from it.
 | `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
 | `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
 | `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots |
-| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, section 5.1** |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the 7th-December build ships the script and starts the service, and `auto` runs it only where no lid switch exists | partly — the service wiring and the lid decision are checked, audibility on this build is not yet measured ([section 5.1](#s5-1)) |
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
 | `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — section 5.2 |

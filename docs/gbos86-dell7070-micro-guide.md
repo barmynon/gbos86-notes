@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.47** · 6th December 2026
+**Document version: 6.48** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -684,10 +684,14 @@ and not the cause — or nothing at all, if init restarts `audioserver` by itsel
 adb shell 'su -c killall audioserver'
 ```
 
-**The image does not automate it, despite the config.** `gbos.cfg` carries `LIDLESS_AUDIO=auto` and
-`hook.sh` builds a `gbos_lidless_audio` service that would run `gbos/audio/lidless_audio.sh`, but that
-script is not in this image's `audio/` directory and `init.svc.gbos_lidless_audio` reads `stopped`. The
-automation exists as plumbing only.
+**The 29th-November image did not automate it; the 7th-December build does.** `gbos.cfg` carries
+`LIDLESS_AUDIO=auto` and `hook.sh` builds a `gbos_lidless_audio` service, and this build also ships the
+script that service runs: `gbos/audio/lidless_audio.sh` is in the image, the installer copies it to
+`/postinstall/gbos/audio/` with a per-file `ok`, and the service runs it once per boot — waiting for
+`sys.boot_completed`, settling 20 s, and restarting `audioserver` only if no converter is streaming, which
+is what `auto` means on a machine with no lid switch. The kernel half is still missing (the extracted config
+has no `CONFIG_INPUT_GBOS_VIRTUAL_LID`), so the restart is the mechanism that runs. Earlier versions of this
+edition said the automation existed as plumbing only; that described the previous build.
 
 **On a fixed image** — kernel with `CONFIG_INPUT_GBOS_VIRTUAL_LID`, `audio/lidless_audio.sh`,
 `LIDLESS_AUDIO=auto` — nothing needs doing. To check a stick: `/sys/class/switch/` should list a lid,
@@ -852,7 +856,7 @@ here is edited on the stick and takes effect at the next boot from it.
 | `GPU_VULKAN` | `auto` | pick RADV or SwiftShader on an AMD GPU | n/a |
 | `HWDETECT` | `1` | detect the machine at boot and load matching drivers from `gbos/modules` | yes — `hwdetect.txt` every boot |
 | `DEBUG_LOGS` | `0` | rotating logcat, KMS debug and delayed audio/display/AI diagnostics | yes — 1 on the diagnostic boots, which is why boot 8 is the one with counters |
-| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the script is absent from this image, so nothing runs | **no — plumbing only, [section 2.1](#s2-1)** |
+| `LIDLESS_AUDIO` | `auto` | restart the audio HAL once the boot settles; the 7th-December build ships the script, and `auto` runs it only where no lid switch exists | partly — wiring and the lid decision checked, audibility not yet measured ([section 2.1](#s2-1)) |
 | `USB_WAKE` | `auto` | wake-enable every USB device and interface plus the xHCI controllers | yes — keypress wakes the box |
 | `USB_WAKE_ALARM` | `0` | also arm an RTC wakealarm so a suspend test cannot strand the machine | no |
 | `FAKE_BATTERY` | `auto` | bind-mount a tmpfs battery and AC supply over `/sys/class/power_supply` | yes — [section 2.2](#s2-2) |
@@ -1014,6 +1018,18 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.48 — 8th December 2026.** Brings this edition level with the 7.12 record and 7.10 guide, and corrects a
+  sentence that had gone false. The lid-less audio automation stops being "plumbing only": the 7th-December
+  build ships `gbos/audio/lidless_audio.sh` (3638 bytes), the installer copies it to
+  `/postinstall/gbos/audio/` with a per-file `ok`, and `hook.sh`'s `gbos_lidless_audio` service runs it once
+  per boot — waits for `sys.boot_completed`, settles 20 s, restarts `audioserver` only when no converter is
+  streaming — so on a machine with no lid switch the HAL restart now happens unattended. The kernel still has
+  no `CONFIG_INPUT_GBOS_VIRTUAL_LID` (zero occurrences in the config extracted from `BOOTX64.EFI`), so
+  `auto` is the branch that fires. That build also carries `wake_on_suspend.sh` and `fake_battery.sh`, both
+  already described here. No verdict changes, so the tally stands: ✅ 42 proved · ⚠ 5 partial · ❌ 15 known
+  failures · ☐ 12 not tested — 42 of 74 pass, 57%. The host-side checks that back the wiring (image hash,
+  FAT, source-versus-image parity, `sh -n` over 30 scripts, the three `hook.sh` gates, lid detection, the
+  fake pack, USB wake arming) are tabulated in Appendix C of [the test record](gbos86-7070-micro-test-record.html).
 - **6.47 — 6th December 2026.** `Where the ~30 s boot stall comes from` ☐ → ✅: there is no stall in the image.
   Two boots — a cold power-on and an `adb reboot` — were traced through stage0, hwdetect, `hook.sh` and
   Android, both reaching `boot_progress_enable_screen` at 19.9 s with every checkpoint within 0.2 s. The 5.0 s
