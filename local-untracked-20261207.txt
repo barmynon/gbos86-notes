@@ -1,0 +1,17 @@
+hmp.py
+live1.png
+live2.png
+qemu-bg.sh
+qemu-run.sh
+shot.ppm
+shot.py
+shot1.png
+shot2.png
+uefi1.png
+uefi2.png
+uefi3.png
+uefi4.png
+uefi5.png
+usb/audio/lidless_audio.sh
+usb/fake_battery.sh
+usb/wake_on_suspend.sh

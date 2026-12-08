@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.18** · 8th December 2026
+**Document version: 7.19** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -450,12 +450,27 @@ machine still saying `Disconnect ACL on suspend=true` means Bluetooth has not be
 setting failed. Treat Bluetooth as a wake source that does not exist.
 
 **The screensaver starts; the panel going dark is a separate thing, and nothing here does it.** With
-`screensaver_enabled=1` the idle timeout enters `Dreaming` and runs the photo dream — that works, and
-PowerManagerService holds the display for as long as the dream runs. When the dream finishes the box returns
-`AWAKE` with `WAKE_REASON_DREAM_FINISHED`, so the sequence is photos, desktop, photos, panel lit all night.
-Darkening is a second mechanism and no framework path does it after a dream. The only darkening measured here
-came from outside the box — a systemd timer on the Linux host firing `keyevent 223` over adb after a dwell —
-and that timer is `disabled; preset: enabled`, `inactive (dead)`.
+`screensaver_enabled=1` and `screensaver_activate_on_sleep=1` the idle timeout enters `Dreaming` and runs the
+photo dream. Measured on the 7th-December build, `screensaver_components` is unset and the dream resolves to
+the default `com.google.assistant.hubui/com.google.assistant.hubui.dream.CuratedPhotoDreamService` — the "Art
+gallery" curated photo frame, per `dumpsys dreams`. Left alone after a screen-off it ran for at least 31
+minutes without finishing, PowerManagerService holding the display the whole time: photos, desktop, photos,
+panel lit all night. Its exit was a keypress, not the dream (`mLastWakeReason=13` on this build). Darkening is
+a second mechanism and no framework path does it after a dream. The only darkening measured here came from
+outside the box — a systemd timer on the Linux host firing `keyevent 223` over adb after a dwell — and that
+timer is `disabled; preset: enabled`, `inactive (dead)`.
+
+**While the dream runs, the box leaves the network.** Worth knowing before reaching for adb or VNC: during
+those 31 minutes the link suspended and the adb transport went from answering to hanging and then dead, so a
+screensaver left running is also an unattended box you cannot get into remotely — the opposite of what a
+screensaver is for on a machine behind glass. It came back on a *different* interface once woken, Ethernet
+instead of the Wi-Fi it went to sleep on, which is worth remembering before concluding a box has rebooted.
+
+**Nothing locks.** `deviceHasKeyguard=true` and `lockscreen.disabled=0`, so a keyguard exists, but nothing
+challenges a wake: the keyguard is shown and goes away in the same second (`wm_set_keyguard_shown …
+keyguardGoingAway`), and a keypress on the desk lands on the desktop. Treat physical access as unrestricted.
+Setting a credential is the owner's job at the box — doing it over adb on a machine that drops its own
+network connection when the screen goes off is how you lock yourself out of it.
 
 **Stopgap, for older images only.** An image without the USB arming service needs to stay out of sleep on
 mains; this image has the service, so these two are for an image that does not, and both must be undone once

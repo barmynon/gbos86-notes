@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.20** · 8th December 2026
+**Document version: 7.21** · 8th December 2026
 
 ## 1. How to read this
 
@@ -327,9 +327,10 @@ modes: … 1000baseT/Full`.
   reboot (uptime 114,948 → 115,200 s), but adbd did not survive the resume: the wireless-debugging port
   moved 41631 → 34105 and the old transport still listed as `device` while every command hung
 - ✅ The phantom battery never triggers battery saver or a low-battery warning
-- ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream returns the box
-  to `AWAKE` (`WAKE_REASON_DREAM_FINISHED`) and holds the display lit for as long as it runs. The only
-  darkening path measured was a timer outside the box, and it is disabled
+- ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream holds the
+  display lit for as long as it runs, and the only darkening path measured was a timer outside the box, which
+  is disabled. Re-measured 8th December on `286.R2`: at least 31 minutes lit, exited by a keypress rather than
+  by the dream, and the box unreachable over the network for all of it — see C.4
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
@@ -562,8 +563,61 @@ service is `running` on the box, or that a suspend really resumes from the keybo
 `/sys/bus/usb/devices/*/power/wakeup` plus `suspend_stats/success` for the wake path, and `dumpsys battery`
 for the pack. The rows in section 2 stay as they are until one of those is read.
 
+### C.4 Screensaver and screen lock, measured on the box
+
+Run over wireless adb on 8th December 2026, build `286.R2` / `16833189`, uptime 35,842 s, nothing rebooted
+before or after.
+
+**Configuration.** `screensaver_enabled=1`, `screensaver_activate_on_sleep=1`, `screensaver_activate_on_dock=0`,
+`screensaver_components=null`. Unset does not mean absent: `dumpsys dreams` reports
+`getDefaultDreamComponent=ComponentInfo{com.google.assistant.hubui/com.google.assistant.hubui.dream.CuratedPhotoDreamService}`,
+the "Art gallery" curated photo frame, with `mDreamsEnabledSetting=true`,
+`mDreamsActivateOnSleepSetting=true`, `mDreamsEnabledOnBatteryConfig=false`, `mIsCharging=true`, battery 90 %,
+`mHasSystemDreamComponent=false`. The dream service is `dreams`, not `dream` — `dumpsys dream` answers
+"Can't find service: dream", which is a naming error, not a missing manager.
+
+**The run.** `input keyevent KEYCODE_SLEEP` at 13:53. A dream started and the event log shows it as a real
+activity, `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task of `type=dream`. It ran
+until 14:24:57 — 31 minutes — and ended only on a physical keypress (`input_interaction` against
+`DreamActivity`, then `wm_finish_activity`), not on its own. `sysui_multi_action … dreaming_minutes` logged 49
+at the end. Panel lit for the whole window; that is the documented failure, confirmed on this build.
+
+**The network goes with it.** From the sleep to the wake the box answered nothing: `adb shell` hung instead of
+returning, `adb disconnect` blocked, and ping to the address it slept on (`the LAN address (withheld)`, Wi-Fi, randomised
+MAC `d6:0c:15:3f:bc:c5`, RTT 45–65 ms) failed outright. `adb devices` kept listing the transport as `device`
+throughout — the phantom-transport symptom already in section 2, now with a cause. On wake it was on
+**Ethernet** at `the LAN address (withheld)` (`Android_0XSSULHK.local`, MAC `00:4e:01:c0:0f:89`), a different interface and
+hostname from the one it went to sleep on.
+
+**Wake reason.** `mLastWakeReason=13` on this build, with `mWakefulness=Awake`,
+`mHoldingDisplaySuspendBlocker=true`, `mScreenOffTimeoutSetting=1200000`. The numeric enum is not the
+`WAKE_REASON_DREAM_FINISHED` the earlier run recorded — here the dream did not finish by itself, the input
+finished it. The mapping of 13 on this framework build is not established, so it is recorded raw.
+
+**Screen lock.** `deviceHasKeyguard=true`, `lockscreen.disabled=0`, `locksettings get-disabled: false`,
+`screen_off_timeout=1200000`, `stay_on_while_plugged_in=0`. Before the cycle `isKeyguardShowing=false`,
+`mShowingDream=false`, `mAwake=true`. After the wake the keyguard is shown and dismissed inside the same
+second — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]` at 14:25:27.5, then
+`wm_set_keyguard_shown [0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — with no credential bouncer in between, so
+a keypress lands on the desktop. No PIN, pattern or password was set for this test: setting one over adb on a
+box that takes its own network down on screen-off risks locking out the only person who can reach it, and
+that is the owner's decision at the keyboard.
+
+**What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
+does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
+the display, so no suspend was entered and `suspend_stats` was not exercised); and anything behind a
+credential, which needs one set locally first.
+
 ## Changelog
 
+- **7.21 — 8th December 2026.** First hands-off test of the screensaver and the lock screen on the box, after
+  wireless adb was paired: new **C.4**, and the ⚠ row in section 2 re-measured. Findings: the dream is
+  `com.google.assistant.hubui/…CuratedPhotoDreamService` ("Art gallery"), `screensaver_components=null`
+  resolves to that default rather than to nothing; it ran 31 minutes with the panel lit and exited on a
+  keypress, not by itself; throughout that window the box answered nothing on the network while
+  `adb devices` still listed it as `device`; it woke on Ethernet instead of the Wi-Fi it slept on; and the
+  keyguard appears and dismisses in the same second with no credential bouncer. `dumpsys dream` is the wrong
+  service name — it is `dreams`. No tally movement: the ⚠ stays a ⚠, now with a measured cause.
 - **7.20 — 8th December 2026.** Corrects 7.19, which took its fix list from press summaries of Google's
   November thread instead of the thread itself. Read directly (the page is JS-rendered, so it takes a browser,
   not curl), Google tags most items to specific models `[1]`–`[5]`: the Bluetooth lip-sync fix, the DRM-video

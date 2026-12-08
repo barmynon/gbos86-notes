@@ -1,0 +1,239 @@
+diff --git a/build.sh b/build.sh
+index 01b1487..b7b4438 100755
+--- a/build.sh
++++ b/build.sh
+@@ -240,6 +240,7 @@ else echo "Latitude 7320 cameras: off (GBOS_IPU6_CAMERA_BRIDGE=0)."; fi
+ 
+ FREE_KB=$(df -k . | awk 'NR==2{print $4}'); [ "$FREE_KB" -gt 36000000 ] || printf '\nWARNING: only %d GB free here; about 35 GB are needed.\n' $((FREE_KB / 1000000))
+ [ $DRY = 1 ] && { echo "(dry run: nothing changed)"; exit 0; }
++if [ "$GBOS_IPU6_CAMERA_BRIDGE" = 1 ]; then
+ (
+   CAMERA_CONFIG=$(mktemp)
+   trap 'rm -f "$CAMERA_CONFIG"' EXIT HUP INT TERM
+@@ -247,6 +248,7 @@ FREE_KB=$(df -k . | awk 'NR==2{print $4}'); [ "$FREE_KB" -gt 36000000 ] || print
+     die "could not extract the current kernel config; rebuild it with kernel/build_kernel.sh"
+   sh tools/check_camera_payload.sh "$CAMERA_CONFIG" "$KREL" usb
+ )
++fi
+ if [ -n "$NEED" ] && [ $YES = 0 ]; then printf '\nContinue? [y/N] '; read -r a; case $a in y|Y|yes) ;; *) exit 1;; esac; fi
+ 
+ if ! have_parts; then
+@@ -293,8 +295,12 @@ if [ -n "${GBOS_SENSOR_BUILD_INPUTS:-}" ]; then
+   sh sensors/trogdor/image_payload.sh build-docker "$GBOS_SENSOR_BUILD_INPUTS" "$SENSOR_PAYLOAD" "${GBOS_SENSOR_BUILD_CLANG:-}"
+ fi
+ 
+-say "Building Goodix 27c6:6384 fingerprint HAL"
+-sh fingerprint/build_image.sh lapis/parts
++if [ "${GBOS_FP_HAL:-1}" = 1 ]; then
++  say "Building Goodix 27c6:6384 fingerprint HAL"
++  sh fingerprint/build_image.sh lapis/parts
++else
++  say "Goodix fingerprint HAL: using the committed usb/gbos_fp (rebuild skipped)"
++fi
+ 
+ if [ "$BUILD_TYPE" = "dualboot" ]; then
+   [ -n "$TARGET_DISK" ] || die "Target disk required for dualboot. Pass --target /dev/sdX"
+diff --git a/tools/make_gbos86_image.sh b/tools/make_gbos86_image.sh
+index 0c6e53a..e4002dc 100755
+--- a/tools/make_gbos86_image.sh
++++ b/tools/make_gbos86_image.sh
+@@ -49,6 +49,7 @@ esac
+ 
+ U=${GBOS_USB_SOURCE:-$ROOT/usb}
+ P=$ROOT/lapis/parts
++if [ "${GBOS_IPU6_CAMERA_BRIDGE:-0}" = 1 ]; then
+ (
+   CAMERA_CONFIG=$(mktemp)
+   trap 'rm -f "$CAMERA_CONFIG"' EXIT HUP INT TERM
+@@ -57,6 +58,7 @@ P=$ROOT/lapis/parts
+     { echo "camera payload: cannot read the kernel config; rebuild with kernel/build_kernel.sh" >&2; exit 1; }
+   sh "$ROOT/tools/check_camera_payload.sh" "$CAMERA_CONFIG" "$KREL" "$U"
+ )
++fi
+ if [ "$BUILD_TYPE" = "looper" ]; then
+   NAME="gbOS86-looper-$(date +%Y%m%d)"
+ else
+@@ -89,7 +91,7 @@ echo "== assembling files ($BUILD_TYPE mode)"
+ cp "$U/out/BOOTX64.EFI" "$STAGE/efi/EFI/BOOT/BOOTX64.EFI"
+ cp "$U/out/BOOTX64.EFI" "$STAGE/gbos/EFI/BOOT/BOOTX64.EFI"
+ G="$STAGE/gbos/gbos"
+-for f in hook.sh stick_fat.sh aidiag.sh native_zygote.sh early_patch.sh sensor_vendor_overlay.sh sensor_trial_diag.sh tablet_mode.sh hwdetect.sh sensordiag.sh mask_vendor_modules.sh install.sh apex_patch.sh gbos.cfg crossystem bootdisk.img libkm_compat.so system_ext_manifest.xml soft_gk gbos_fp sysupdate.sh sysupdate.pub gbos86-updater.apk Add-gbOS-to-Windows-BootMenu.bat; do
++for f in hook.sh stick_fat.sh aidiag.sh native_zygote.sh early_patch.sh sensor_vendor_overlay.sh sensor_trial_diag.sh tablet_mode.sh hwdetect.sh sensordiag.sh mask_vendor_modules.sh install.sh apex_patch.sh gbos.cfg crossystem wake_on_suspend.sh fake_battery.sh bootdisk.img libkm_compat.so system_ext_manifest.xml soft_gk gbos_fp sysupdate.sh sysupdate.pub gbos86-updater.apk Add-gbOS-to-Windows-BootMenu.bat; do
+   [ -f "$U/$f" ] && cp "$U/$f" "$G/$f"
+ done
+ if [ -n "${GBOS_SENSOR_PAYLOAD:-}" ]; then
+diff --git a/usb/firmware/FIRMWARE_SOURCE.txt b/usb/firmware/FIRMWARE_SOURCE.txt
+index 0f37faa..c5ef3f0 100644
+--- a/usb/firmware/FIRMWARE_SOURCE.txt
++++ b/usb/firmware/FIRMWARE_SOURCE.txt
+@@ -1,3 +1,2 @@
+ linux-firmware commit: 12dfe670ce7c5987a60fab36d974c4a7d2a6eeeb
+ sof-bin: v2026.09.2
+-ipu6-camera-bins: commit 30e87664829782811a765b0ca9eea3a878a7ff29, ipu6_fw.bin sha256 70cbe88d075dc03938a94a897912409c5fdd56dc987b3db2a9a2a867bb2f5f99
+diff --git a/usb/gbos.cfg b/usb/gbos.cfg
+index 1eab604..d77a0d0 100644
+--- a/usb/gbos.cfg
++++ b/usb/gbos.cfg
+@@ -94,6 +94,31 @@ OV5678_WINDOWS_ISP=0
+ # DEBUG_LOGS=1 enables rotating full logcat, KMS debug, and delayed audio/display/AI diagnostics.
+ # Crash logs, kernel logs, and focused camera/sensor diagnostics remain enabled when this is 0.
+ DEBUG_LOGS=0
++# LIDLESS_AUDIO: sound on machines with no lid switch (desktops, mini PCs, AIO panels). No SW_LID device
++# means Android reports LID_ABSENT, DesktopPowerService treats it as "lid closed" and suspends + mutes the
++# dras audio HAL, so every output is silent (analogue, DP/HDMI, Bluetooth) while the card and mixer look
++# healthy. gbos/audio/lidless_audio.sh restarts audioserver once the boot has settled, which lifts it for
++# that session; the log is logs/boot-N/lidless-audio.txt. auto = only when no lid switch is present
++# (a kernel with CONFIG_INPUT_GBOS_VIRTUAL_LID reports one, so auto then does nothing), 1 = always,
++# 0 = never.
++LIDLESS_AUDIO=auto
++# USB_WAKE: make USB input able to wake the machine from s2idle. On a desktop/mini-PC the display-off
++# suspend powers the xHCI ports down a moment after it settles, so a keypress never reaches the kernel
++# and only the chassis power button wakes it (measured on an OptiPlex 7070). gbos/wake_on_suspend.sh
++# wake-enables every USB device/interface and keeps the input devices and xHCI controllers out of
++# autosuspend, logging to logs/boot-N/usb-wake.txt. auto/1 = on, 0 = off. USB_WAKE_ALARM=<seconds>
++# also arms an RTC wakealarm at boot, so a suspend test cannot strand the machine (0 = off).
++USB_WAKE=auto
++USB_WAKE_ALARM=0
++# FAKE_BATTERY: present a battery on a machine that has none (desktops/mini PCs read present:false,
++# level 0, because there is no ACPI battery and no CONFIG_TEST_POWER). gbos/fake_battery.sh builds a
++# tmpfs battery + AC supply and bind-mounts it over /sys/class/power_supply on post-fs; the log is
++# logs/boot-N/fake-battery.txt. Keep the seeded level high, a battery reading 0 makes the health HAL
++# shut the box down (boot reason "shutdown,battery"). auto/1 = on, 0 = off.
++FAKE_BATTERY=auto
++FAKE_BATTERY_LEVEL=90
++FAKE_BATTERY_STATUS=Charging
++FAKE_BATTERY_AC=1
+ # drm_hwcomposer logs are capped at WARN (it logs a VERBOSE line per frame on i915). DRMHWC_VERBOSE=1 keeps the vendor level.
+ #DRMHWC_VERBOSE=1
+ # The power HAL's GPU interrupt hint: on i915, /dev/power/irq-by-name/xe is linked to i915's interrupt (vendor links it only for xe).
+diff --git a/usb/hook.sh b/usb/hook.sh
+index 223c8dc..b99c13f 100644
+--- a/usb/hook.sh
++++ b/usb/hook.sh
+@@ -329,6 +329,77 @@ gbos_configure_boot_debug() {
+   fi
+ }
+ 
++# Lid-less machines (desktops, mini PCs, AIO panels): with no SW_LID device Android reports LID_ABSENT,
++# Google's DesktopPowerService reads that as "lid closed" and sends notifySuspend(true) plus master mute
++# to the dras HAL, which then never opens the ALSA card: every converter stays stream=0, no PCM is
++# RUNNING and every output is silent, analogue, DP/HDMI and A2DP alike. usb/audio/lidless_audio.sh
++# restarts audioserver once the boot has settled, which lifts it for the session (verified on an
++# OptiPlex 7070/ALC3234). A kernel with CONFIG_INPUT_GBOS_VIRTUAL_LID reports a lid that is always open,
++# so "auto" leaves a machine that reports a lid switch alone. gbos.cfg LIDLESS_AUDIO=auto|1|0.
++gbos_configure_lidless_audio() {
++  GBOS_LIDLESS_AUDIO_SERVICE=
++  GBOS_LIDLESS_AUDIO_START=
++  case ${LIDLESS_AUDIO:-auto} in 0|no|off) return 0;; esac
++  [ -f $G/audio/lidless_audio.sh ] || return 0
++  GBOS_LIDLESS_AUDIO_SERVICE="
++# Lid-less desktop: restart the audio HAL once the boot has settled (LIDLESS_AUDIO=${LIDLESS_AUDIO:-auto} in gbos.cfg).
++service gbos_lidless_audio /system/bin/sh /postinstall/gbos/audio/lidless_audio.sh /postinstall/gbos/logs/boot-$N ${LIDLESS_AUDIO:-auto}
++    user root
++    group root audio
++    seclabel u:r:shell:s0
++    oneshot
++    disabled"
++  GBOS_LIDLESS_AUDIO_START='    start gbos_lidless_audio'
++}
++
++# Desktops and mini PCs: s2idle powers the xHCI ports down a moment after the display goes off, so a
++# keypress never reaches the kernel and the machine can only be woken by the chassis power button
++# (measured on an OptiPlex 7070: the Caps-Lock LED answered for ~30 s after screen-off, then died;
++# /proc/acpi/wakeup XHC *enabled and 0000:00:14.0/power/wakeup=enabled were both set). usb/wake_on_suspend.sh
++# runs as root once the boot has settled, wake-enables every USB device and interface, keeps the input
++# devices and the xHCI controllers out of autosuspend, and logs the result to logs/boot-N/usb-wake.txt.
++# USB_WAKE_ALARM=<seconds> additionally arms an RTC wakealarm so a suspend test cannot strand the
++# machine. gbos.cfg USB_WAKE=auto|1|0, USB_WAKE_ALARM=<s>.
++gbos_configure_usb_wake() {
++  GBOS_USB_WAKE_SERVICE=
++  GBOS_USB_WAKE_START=
++  case ${USB_WAKE:-auto} in 0|no|off) return 0;; esac
++  [ -f $G/wake_on_suspend.sh ] || return 0
++  GBOS_USB_WAKE_SERVICE="
++# Arm USB input as a wake source before the first suspend (USB_WAKE=${USB_WAKE:-auto} in gbos.cfg).
++service gbos_usb_wake /system/bin/sh /postinstall/gbos/wake_on_suspend.sh /postinstall/gbos/logs/boot-$N ${USB_WAKE_ALARM:-0}
++    user root
++    group root
++    seclabel u:r:shell:s0
++    oneshot
++    disabled"
++  GBOS_USB_WAKE_START='    start gbos_usb_wake'
++}
++
++# Machines with no battery (desktops, mini PCs): vendor.google.desktop.health reads
++# /sys/class/power_supply and finds nothing named "battery", so Android reports present:false, level 0.
++# This kernel has no CONFIG_TEST_POWER and there is no ACPI battery, so usb/fake_battery.sh builds a
++# tmpfs holding a battery + AC supply and bind-mounts it over /sys/class/power_supply on post-fs —
++# after init has mounted /sys and before the health HAL starts. Seeded high capacity on purpose: a
++# battery reading 0 makes the HAL shut the box down (boot reason "shutdown,battery"). gbos.cfg
++# FAKE_BATTERY=auto|1|0, FAKE_BATTERY_LEVEL=<pct>, FAKE_BATTERY_STATUS=Charging|Discharging|Full,
++# FAKE_BATTERY_AC=1|0.
++gbos_configure_fake_battery() {
++  GBOS_FAKE_BATTERY_SERVICE=
++  GBOS_FAKE_BATTERY_START=
++  case ${FAKE_BATTERY:-auto} in 0|no|off) return 0;; esac
++  [ -f $G/fake_battery.sh ] || return 0
++  GBOS_FAKE_BATTERY_SERVICE="
++# Present a battery on a machine that has none (FAKE_BATTERY=${FAKE_BATTERY:-auto} in gbos.cfg).
++service gbos_fake_battery /system/bin/sh /postinstall/gbos/fake_battery.sh /postinstall/gbos/logs/boot-$N ${FAKE_BATTERY_LEVEL:-90} ${FAKE_BATTERY_STATUS:-Charging} ${FAKE_BATTERY_AC:-1} ${FAKE_BATTERY:-auto}
++    user root
++    group root
++    seclabel u:r:shell:s0
++    oneshot
++    disabled"
++  GBOS_FAKE_BATTERY_START='    start gbos_fake_battery'
++}
++
+ # Google's init.lapis.rc writes its own laptop's CPU power limits on every boot ("on init": PL1 25 W and
+ # PL2 55 W to intel-rapl:0 and intel-rapl-mmio:0, plus a TCC offset). gbOS never runs on a Lapis: on the
+ # Latitude 7320 (a 7-15 W i7-1180G7) those writes landed after the RAPL drivers loaded (boot-8), and on
+@@ -556,6 +627,9 @@ done
+ 
+ gbos_configure_boot_debug
+ gbos_configure_kvm_trace
++gbos_configure_lidless_audio
++gbos_configure_usb_wake
++gbos_configure_fake_battery
+ if [ "${DEBUG_LOGS:-0}" = 1 ]; then
+   # KMS-only diagnostics during initial modesets; disabled again at boot_completed.
+   echo 0x04 > /sys/module/drm/parameters/debug 2>/dev/null && log "hook: drm.debug=0x04 (KMS) until boot_completed"
+@@ -970,6 +1044,12 @@ service gbos_sensor_trial /system/bin/sh /postinstall/gbos/sensor_trial_diag.sh
+ 
+ $GBOS_TABLET_MODE_SERVICE
+ 
++$GBOS_LIDLESS_AUDIO_SERVICE
++
++$GBOS_USB_WAKE_SERVICE
++
++$GBOS_FAKE_BATTERY_SERVICE
++
+ $GBOS_SYSUPDATE_RC
+ 
+ # Capture camera probe state as soon as Android finishes booting.
+@@ -1200,9 +1280,12 @@ $GBOS_KVM_TRACE_SETUP
+ $GBOS_KVM_TRACE_ON
+ 
+ on post-fs
++$GBOS_FAKE_BATTERY_START
+ $GBOS_LOGCAT_START
+     start gbos_sync
+     start gbos_crashlog
++$GBOS_LIDLESS_AUDIO_START
++$GBOS_USB_WAKE_START
+ on post-fs-data
+ $GBOS_LOGCAT_START
+     start gbos_sync
+diff --git a/usb/install.sh b/usb/install.sh
+index 2622a9e..44f0d7d 100644
+--- a/usb/install.sh
++++ b/usb/install.sh
+@@ -110,7 +110,7 @@ done
+ # Cache the kernel in RAM and unmount the EFI partition so it does not keep the target disk busy
+ mkdir -p /tmp && cp "$KERNEL" /tmp/BOOTX64.EFI && KERNEL=/tmp/BOOTX64.EFI
+ umount /mnt/stickefi 2>/dev/null || true
+-FILES="super.img super.layout hook.sh stick_fat.sh aidiag.sh native_zygote.sh early_patch.sh sensor_vendor_overlay.sh sensor_trial_diag.sh tablet_mode.sh hwdetect.sh sensordiag.sh mask_vendor_modules.sh apex_patch.sh crossystem bootdisk.img libkm_compat.so system_ext_manifest.xml soft_gk sysupdate.sh sysupdate.pub"
++FILES="super.img super.layout hook.sh wake_on_suspend.sh fake_battery.sh stick_fat.sh aidiag.sh native_zygote.sh early_patch.sh sensor_vendor_overlay.sh sensor_trial_diag.sh tablet_mode.sh hwdetect.sh sensordiag.sh mask_vendor_modules.sh apex_patch.sh crossystem bootdisk.img libkm_compat.so system_ext_manifest.xml soft_gk sysupdate.sh sysupdate.pub"
+ [ -f "$G/gbos_fp" ] && FILES="$FILES gbos_fp"
+ # The gbOS86 Updater app (updater-app/, docs/system-update.md): optional, installed by hook.sh at boot when present.
+ [ -f "$G/gbos86-updater.apk" ] && FILES="$FILES gbos86-updater.apk"
