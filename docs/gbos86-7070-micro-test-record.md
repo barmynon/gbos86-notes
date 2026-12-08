@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.22** · 8th December 2026
+**Document version: 7.23** · 8th December 2026
 
 ## 1. How to read this
 
@@ -598,21 +598,35 @@ finished it. The mapping of 13 on this framework build is not established, so it
 
 **Screen lock.** `deviceHasKeyguard=true`, `lockscreen.disabled=0`, `locksettings get-disabled: false`,
 `screen_off_timeout=1200000`, `stay_on_while_plugged_in=0`, and **a credential is set**:
-`locksettings verify --old ""` returns "User has a lock credential, but old credential was not provided".
-Downstream of the keypress the keyguard went away at 14:25:28 — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]`
-at 14:25:27.5 then `[0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — thirty seconds after the wake, with the PIN
-typed at the box in between. That pair of events is the unlock animation, not a self-dismissal. The earlier
-draft of this section concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere
-in the buffer; that absence is not evidence of anything, and the credential probe is what answers it.
+`locksettings verify --old ""` returns "User has a lock credential, but old credential was not provided", and
+`dumpsys lock_settings` gives the detail — user 10, `CredentialType: PIN`, `LSKF last changed: 2026-12-08
+11:27:44` (user 0 is still `CredentialType: NONE`). Downstream of the keypress the keyguard went away at
+14:25:28 — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]` at 14:25:27.5 then
+`[0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — thirty seconds after the wake, with the PIN typed at the box in
+between. That pair of events is the unlock animation, not a self-dismissal. The earlier draft of this section
+concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere in the buffer; that
+absence is not evidence of anything, and the credential probe is what answers it.
+
+**Wrong PINs are rejected and throttled** (owner, at the box, †): repeated bad entries on that keyguard were
+each refused, and enough of them produced a **one-minute** wait before another attempt was accepted. Not
+measured: the failure count that trips it, whether the delay escalates past a minute on further rounds, or
+whether it survives a reboot — so the shape of the schedule is the operator's account, not a read-out.
 
 **What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
 does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
-the display, so no suspend was entered and `suspend_stats` was not exercised); and wrong-PIN rejection with the
-throttle counter, which needs a deliberate bad attempt at the keyboard now that the credential is known to
-exist.
+the display, so no suspend was entered and `suspend_stats` was not exercised); and the throttle's shape —
+which failure count trips it, whether it escalates beyond the one minute observed, and whether it survives a
+reboot.
 
 ## Changelog
 
+- **7.23 — 8th December 2026.** The lock's enforcement half, from the owner at the box: repeated wrong PINs
+  were each rejected and enough of them produced a **one-minute** throttle before the next attempt was taken.
+  Recorded in C.4 as a † observation, with what it does *not* establish — the failure count, whether the delay
+  grows past a minute, and whether it survives a reboot. Also nails the credential down from the service
+  itself: `dumpsys lock_settings` shows user 10 at `CredentialType: PIN`, `LSKF last changed 2026-12-08
+  11:27:44`, which is what proves the PIN predates the 13:53 test. No tally movement — the lock never had a
+  row to tick.
 - **7.22 — 8th December 2026.** Withdraws the screen-lock conclusion in 7.21. A PIN *is* set:
   `locksettings verify --old ""` answers "User has a lock credential, but old credential was not provided",
   and the unlock at 14:25:28 was the owner typing it thirty seconds after the keypress — not a keyguard
