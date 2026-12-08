@@ -53,10 +53,10 @@ footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-
 </style></head>
 <body><main>
 <h1>gbOS86 on a Dell OptiPlex 7070 Micro: the install guide</h1>
-<nav><strong>Contents</strong><ul class="toc"><li><a href="#the-short-version">The short version</a></li><li><a href="#s1">1. The machine</a></li><li><a href="#s2">2. Two ways to get the image</a></li><li><a href="#s3">3. BIOS, in one list</a></li><li><a href="#s4">4. Install and first boot</a></li><li><a href="#s5">5. Desktop quirks: no lid, no battery</a></li><li class="sub"><a href="#s5-1">5.1 No lid, so the audio HAL can stay suspended</a></li><li class="sub"><a href="#s5-2">5.2 No battery, so Android reads 0% and unplugged</a></li><li class="sub"><a href="#s5-3">5.3 Sleep and wake assume a laptop</a></li><li><a href="#s6">6. gbos.cfg reference</a></li><li><a href="#s7">7. Certification, the GSF ID, and what it buys</a></li><li><a href="#s8">8. Security and exposure</a></li><li><a href="#s9">9. Recovery</a></li><li><a href="#s10">10. Where else to look</a></li></ul></nav>
+<nav><strong>Contents</strong><ul class="toc"><li><a href="#the-short-version">The short version</a></li><li><a href="#s1">1. The machine</a></li><li><a href="#s2">2. Two ways to get the image</a></li><li><a href="#s3">3. BIOS, in one list</a></li><li><a href="#s4">4. Install and first boot</a></li><li class="sub"><a href="#s4-1">4.1 Upgrading a box that already runs gbOS86</a></li><li><a href="#s5">5. Desktop quirks: no lid, no battery</a></li><li class="sub"><a href="#s5-1">5.1 No lid, so the audio HAL can stay suspended</a></li><li class="sub"><a href="#s5-2">5.2 No battery, so Android reads 0% and unplugged</a></li><li class="sub"><a href="#s5-3">5.3 Sleep and wake assume a laptop</a></li><li><a href="#s6">6. gbos.cfg reference</a></li><li><a href="#s7">7. Certification, the GSF ID, and what it buys</a></li><li><a href="#s8">8. Security and exposure</a></li><li><a href="#s9">9. Recovery</a></li><li><a href="#s10">10. Where else to look</a></li></ul></nav>
 
 <p>Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter. The measurements behind every claim here are in the <a href="gbos86-7070-micro-test-record.html">test record</a>.</p>
-<p><strong>Document version: 7.10</strong> · 8th December 2026</p>
+<p><strong>Document version: 7.11</strong> · 8th December 2026</p>
 <figure><img src="assets/7070-front-rear.jpg" alt="OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs." loading="lazy"><figcaption>The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.</figcaption></figure>
 <p>This is the guide half of a document that used to be one page. The single-page 6.44 edition at <a href="gbos86-dell7070-micro-guide.html">gbos86-dell7070-micro-guide.html</a> stays online unchanged; the checklist, the appendices and the changelog are in the <a href="gbos86-7070-micro-test-record.html">test record</a>. Image credit: gbOS86 is the project's build of Google's Googlebook OS — <a href="https://gbos86.com/">gbos86.com</a> — and this page is one machine's record of it, not the project's own documentation.</p>
 <h2 id="the-short-version">The short version</h2>
@@ -110,6 +110,30 @@ adb connect &lt;ip&gt;:&lt;connect port&gt;</code></pre>
 <li>There is no USB cable route and a cable is not what is missing: the box has no USB device controller (<code>/sys/class/udc</code> is empty, no gadget module, no <code>IUsbGadget</code> in the VINTF manifest), so its ports are host-only. An A-to-A cable produces no kernel event on either end.</li>
 <li><code>adb root</code> is refused on this production build and there is no <code>su</code> on <code>PATH</code>. The kernel carries KernelSU and the manager app is installed (<code>KSU_MANAGER=1</code>), but <code>gbos_ksu</code> is stopped and no grant has been made here — see <a href="#s5-1">section 5.1</a> for what that costs and what it would take.</li>
 </ul>
+<h3 id="s4-1">4.1 Upgrading a box that already runs gbOS86</h3>
+<p>There is no over-the-air path: the image carries no <code>update_engine</code> config directory and no Omaha URL, so a stick is the only way to move a box to a newer build. Everything below is the same installer as a first install, taking its second branch.</p>
+<pre><code>1. Write the new image to a stick and prove the write before booting it
+   (the five gates are in Appendix C of the test record).
+2. Boot the box from the stick and pick the install-or-update entry.
+3. The installer finds the existing install by its GBOSSYS and GBOS_DATA labels and offers
+   1) Update — keep apps, accounts and settings — or 2) Reinstall, which ERASES the disk.
+4. Choose 1. It copies the kernel, both boot slots and the whole gbos/ tree (firmware,
+   patched, audio, installer, kmod, modules, surface, ksu), verifying each file as it goes,
+   and leaves /data untouched.
+5. It ends by powering off: "Update done. Remove the USB stick and turn the box back on."</code></pre>
+<p><strong>What moves and what does not.</strong> An update re-copies only what differs, and skips <code>super.img</code> entirely when both sides report the same Google build — <code>stamp_same super.img</code> in <code>install.log</code> is the line that says the system image did not move. <code>/data</code>, accounts, installed apps and settings all survive, which is the whole reason to prefer it over Reinstall when only <code>gbos/</code> has changed.</p>
+<p><strong>How long, measured.</strong> On 8th December 2026 the 7th-December build went on over the existing install in <strong>1172 s</strong> (about 20 minutes): every staged file <code>ok</code>, no <code>verify failed</code>, ending <code>Update done.</code> The time is dominated by the per-file <code>cmp</code> verify rather than by the stick, so it tracks how many files changed, not how fast the medium is.</p>
+<p><strong>Three strings that look like a refusal and are not.</strong></p>
+<ul>
+<li><code>The stick has an OLDER Google build … Type DOWNGRADE</code> — the installed build's sequence is newer than the stick's and <code>/data</code> has already been upgraded. Update cannot go back; a full clean, which wipes <code>/data</code>, is the way down.</li>
+<li><code>a gbOS86 install already exists on this machine: choose Update … never a second dual-boot</code> — you picked Dual-Boot on a disk that already holds gbOS86. Re-run and pick Update or Full clean.</li>
+<li><code>Cancelled. Nothing was written to &lt;disk&gt;.</code> — the serial or <code>yes</code> confirmation was answered wrongly. Nothing happened to the disk; run it again with the serial typed exactly as the prompt prints it.</li>
+</ul>
+<p><strong>Three reads that say the new tree landed.</strong> An update that "finished" over the wrong stick is a real failure mode, so check the payload rather than the closing message:</p>
+<pre><code>ls /postinstall/gbos/audio                # the new scripts, e.g. lidless_audio.sh
+getprop init.svc.gbos_lidless_audio       # running, not stopped (7th-December build onward)
+ls /postinstall/gbos/logs/ | tail -2      # a fresh boot-N written by the new boot</code></pre>
+<p>Keep the previous stick until the new build has booted cleanly at least once — it is the only rollback image the box has (<a href="#s9">section 9</a>). Remove the stick before powering the box back on: the firmware may put it first again, and entry 3 of its own menu (<code>boot the installed system</code>) is the way round that.</p>
 <h2 id="s5">5. Desktop quirks: no lid, no battery</h2>
 <p>Googlebook OS targets the laptop class: Google builds the OS experience, the OEMs build the machines. It expects a lid switch, an ACPI battery, and a sleep model driven by closing that lid. This box is a desktop with none of the three. Every fault in this chapter is that one mismatch seen from a different subsystem — the audio HAL is told the lid is closed, the health HAL reads a flat unplugged battery, and sleep has no lid to close. The same three will meet anyone running this image on another mini PC, which is why this chapter, not the checklist, is the part that carries over to other machines.</p>
 <h3 id="s5-1">5.1 No lid, so the audio HAL can stay suspended</h3>

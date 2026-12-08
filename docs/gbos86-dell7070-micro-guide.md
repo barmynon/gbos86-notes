@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.48** · 8th December 2026
+**Document version: 6.49** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -154,6 +154,21 @@ number typed. On this machine:
   when both sides report the same Google build and the stamps are trusted — the log then says
   `stamp_same super.img` and the whole run only replaced the wrapper and component directories. If you
   expected the system image to move, check for that line before believing it did.
+
+**Upgrading an existing box, in short.** There is no OTA path — no `update_engine` config directory, no Omaha
+URL — so the stick is the only way to a newer build. Boot it, pick the install-or-update entry, and choose
+**1) Update**: it copies the kernel, both boot slots and the whole `gbos/` tree (`firmware`, `patched`,
+`audio`, `installer`, `kmod`, `modules`, `surface`, `ksu`), verifying each file, and leaves `/data`, accounts
+and apps alone. Measured on 8th December 2026 with the 7th-December build: **1172 s**, every file `ok`, no
+`verify failed`, ending `Update done.` — the per-file `cmp` verify is what the time goes on, not the stick.
+Three strings that look like refusals are not: `The stick has an OLDER Google build … Type DOWNGRADE` (the
+installed build is newer and `/data` already upgraded — only a full clean goes back down),
+`choose Update … never a second dual-boot` (you picked Dual-Boot on a disk that already holds gbOS86), and
+`Cancelled. Nothing was written to <disk>.` (the serial prompt was answered wrongly; nothing happened).
+Then check the payload rather than the closing message: `ls /postinstall/gbos/audio` should show the new
+scripts, `getprop init.svc.gbos_lidless_audio` should read `running` on the 7th-December build onward, and
+`/postinstall/gbos/logs/` should hold a fresh `boot-N`. Keep the old stick until the new build has booted
+cleanly once — it is the only rollback image there is.
 
 ### 0.4 adb over the network
 
@@ -1018,6 +1033,12 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.49 — 8th December 2026.** Adds the upgrade path as its own block in 0.3: the stick-only route, what mode
+  1 copies (`kernel`, both boot slots, all nine `gbos/` directories) and what it leaves alone (`/data`,
+  accounts, apps), the 1172 s measured on 8th December with the 7th-December build, the three strings that
+  look like refusals, and the three reads (`ls /postinstall/gbos/audio`, `getprop init.svc.gbos_lidless_audio`,
+  a fresh `boot-N`) that show the new tree landed. The guide grows the same material as section 4.1. No
+  verdict changes: ✅ 42 proved · ⚠ 5 partial · ❌ 15 known failures · ☐ 12 not tested — 42 of 74 pass, 57%.
 - **6.48 — 8th December 2026.** Brings this edition level with the 7.12 record and 7.10 guide, and corrects a
   sentence that had gone false. The lid-less audio automation stops being "plumbing only": the 7th-December
   build ships `gbos/audio/lidless_audio.sh` (3638 bytes), the installer copies it to

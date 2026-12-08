@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.12** · 8th December 2026
+**Document version: 7.13** · 8th December 2026
 
 ## 1. How to read this
 
@@ -357,7 +357,9 @@ modes: … 1000baseT/Full`.
 - ✅† Updating works, and only by stick: a re-install, not a download. Virtual A/B is on disk and an
   `update_engine` service runs, but no OTA source is configured — no `update_engine` config directory, no
   Omaha URL. A second instance on 8th December: the 7th-December build, mode 1 (Update) on the install
-  already there, 1172 s, every file `ok` in `install.log`, no `verify failed`, ending `Update done.`
+  already there, 1172 s, every file `ok` in `install.log`, no `verify failed`, ending `Update done.` The
+  procedure, the three refusal strings and the three reads that confirm the tree landed are
+  [guide 4.1](gbos86-7070-micro-guide.html#s4-1)
 - ✅† Where the boot time goes — there is no ~30 s stall in the image: a boot reaches the desktop at 19.9 s
   (`boot_progress_enable_screen` 19,859 ms), and the pieces are fixed and reproducible. Stage0 holds 5.0 s on
   purpose, waiting for a GBOS volume (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then
@@ -547,6 +549,12 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.13 — 8th December 2026.** No tally movement. Guide 7.11 gains the section it was missing: **4.1,
+  upgrading a box that already runs gbOS86** — the stick-only route (no `update_engine` config, no Omaha
+  URL), what mode 1 copies and what it leaves alone, the 1172 s this box took on 8th December, the three
+  strings that read as refusals but are not, and the three reads that show the new `gbos/` tree landed. The
+  `Updating works` row now links it. Nothing on this page changed except that link and the guide version it
+  points at.
 - **7.12 — 8th December 2026.** No verdict moves; this entry records a build and the checks that need no
   hands. The 7th-December image went onto the 28.9 GB stick — 29 minutes at ~3 MiB/s on a USB 2.0 hub link —
   read back byte-identical, and installed as an **Update** on this box in 1172 s with every file `ok` and no

@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.10** · 8th December 2026
+**Document version: 7.11** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -153,6 +153,57 @@ adb connect <ip>:<connect port>
 - `adb root` is refused on this production build and there is no `su` on `PATH`. The kernel carries
   KernelSU and the manager app is installed (`KSU_MANAGER=1`), but `gbos_ksu` is stopped and no grant has
   been made here — see [section 5.1](#s5-1) for what that costs and what it would take.
+
+### 4.1 Upgrading a box that already runs gbOS86
+
+There is no over-the-air path: the image carries no `update_engine` config directory and no Omaha URL, so a
+stick is the only way to move a box to a newer build. Everything below is the same installer as a first
+install, taking its second branch.
+
+```
+1. Write the new image to a stick and prove the write before booting it
+   (the five gates are in Appendix C of the test record).
+2. Boot the box from the stick and pick the install-or-update entry.
+3. The installer finds the existing install by its GBOSSYS and GBOS_DATA labels and offers
+   1) Update — keep apps, accounts and settings — or 2) Reinstall, which ERASES the disk.
+4. Choose 1. It copies the kernel, both boot slots and the whole gbos/ tree (firmware,
+   patched, audio, installer, kmod, modules, surface, ksu), verifying each file as it goes,
+   and leaves /data untouched.
+5. It ends by powering off: "Update done. Remove the USB stick and turn the box back on."
+```
+
+**What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
+both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the
+system image did not move. `/data`, accounts, installed apps and settings all survive, which is the whole
+reason to prefer it over Reinstall when only `gbos/` has changed.
+
+**How long, measured.** On 8th December 2026 the 7th-December build went on over the existing install in
+**1172 s** (about 20 minutes): every staged file `ok`, no `verify failed`, ending `Update done.` The time is
+dominated by the per-file `cmp` verify rather than by the stick, so it tracks how many files changed, not how
+fast the medium is.
+
+**Three strings that look like a refusal and are not.**
+
+- `The stick has an OLDER Google build … Type DOWNGRADE` — the installed build's sequence is newer than the
+  stick's and `/data` has already been upgraded. Update cannot go back; a full clean, which wipes `/data`, is
+  the way down.
+- `a gbOS86 install already exists on this machine: choose Update … never a second dual-boot` — you picked
+  Dual-Boot on a disk that already holds gbOS86. Re-run and pick Update or Full clean.
+- `Cancelled. Nothing was written to <disk>.` — the serial or `yes` confirmation was answered wrongly.
+  Nothing happened to the disk; run it again with the serial typed exactly as the prompt prints it.
+
+**Three reads that say the new tree landed.** An update that "finished" over the wrong stick is a real
+failure mode, so check the payload rather than the closing message:
+
+```
+ls /postinstall/gbos/audio                # the new scripts, e.g. lidless_audio.sh
+getprop init.svc.gbos_lidless_audio       # running, not stopped (7th-December build onward)
+ls /postinstall/gbos/logs/ | tail -2      # a fresh boot-N written by the new boot
+```
+
+Keep the previous stick until the new build has booted cleanly at least once — it is the only rollback image
+the box has ([section 9](#s9)). Remove the stick before powering the box back on: the firmware may put it
+first again, and entry 3 of its own menu (`boot the installed system`) is the way round that.
 
 ## 5. Desktop quirks: no lid, no battery
 
