@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.13** · 8th December 2026
+**Document version: 7.14** · 8th December 2026
 
 ## 1. How to read this
 
@@ -549,6 +549,11 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.14 — 8th December 2026.** No tally movement. Guide 7.12 gains the photograph of the installer mid-update
+  in 4.1 — the only place the two build numbers are shown side by side (`Installed: 16693580`, `stick:
+  16633189`) — and its copy list is corrected to what that screen prints: the previous boot logs first, then
+  `super.img`, `super.layout` and ten component directories, `thermal/` and `display/` among them. Edition
+  6.50 carries the same picture.
 - **7.13 — 8th December 2026.** No tally movement. Guide 7.11 gains the section it was missing: **4.1,
   upgrading a box that already runs gbOS86** — the stick-only route (no `update_engine` config, no Omaha
   URL), what mode 1 copies and what it leaves alone, the 1172 s this box took on 8th December, the three

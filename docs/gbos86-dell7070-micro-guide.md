@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.49** · 8th December 2026
+**Document version: 6.50** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -156,9 +156,15 @@ number typed. On this machine:
   expected the system image to move, check for that line before believing it did.
 
 **Upgrading an existing box, in short.** There is no OTA path — no `update_engine` config directory, no Omaha
-URL — so the stick is the only way to a newer build. Boot it, pick the install-or-update entry, and choose
-**1) Update**: it copies the kernel, both boot slots and the whole `gbos/` tree (`firmware`, `patched`,
-`audio`, `installer`, `kmod`, `modules`, `surface`, `ksu`), verifying each file, and leaves `/data`, accounts
+URL — so the stick is the only way to a newer build.
+
+![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693580) and the stick's (16633189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
+
+Boot the stick, pick the install-or-update entry, and choose
+**1) Update**: it copies the installed system's previous boot logs onto the stick, then the kernel, both boot
+slots and the components the screen lists (`super.img`, `super.layout`, `firmware/`, `patched/`, `audio/`,
+`installer/`, `kmod/`, `modules/`, `surface/`, `ksu/`, `thermal/`, `display/`), verifying each file, and
+leaves `/data`, accounts
 and apps alone. Measured on 8th December 2026 with the 7th-December build: **1172 s**, every file `ok`, no
 `verify failed`, ending `Update done.` — the per-file `cmp` verify is what the time goes on, not the stick.
 Three strings that look like refusals are not: `The stick has an OLDER Google build … Type DOWNGRADE` (the
@@ -1033,6 +1039,11 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.50 — 8th December 2026.** The upgrade block gains the photograph of the installer mid-update — choice 1
+  taken, `Installed: 16693580` against `stick: 16633189`, and the component list — and the copy sentence now
+  matches that screen: the previous boot logs come across first, then `super.img`, `super.layout` and the ten
+  component directories including `thermal/` and `display/`. No verdict changes: ✅ 42 proved · ⚠ 5 partial ·
+  ❌ 15 known failures · ☐ 12 not tested — 42 of 74 pass, 57%.
 - **6.49 — 8th December 2026.** Adds the upgrade path as its own block in 0.3: the stick-only route, what mode
   1 copies (`kernel`, both boot slots, all nine `gbos/` directories) and what it leaves alone (`/data`,
   accounts, apps), the 1172 s measured on 8th December with the 7th-December build, the three strings that

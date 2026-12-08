@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.11** · 8th December 2026
+**Document version: 7.12** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -160,17 +160,24 @@ There is no over-the-air path: the image carries no `update_engine` config direc
 stick is the only way to move a box to a newer build. Everything below is the same installer as a first
 install, taking its second branch.
 
+![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693580) and the stick's (16633189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
+
 ```
 1. Write the new image to a stick and prove the write before booting it
    (the five gates are in Appendix C of the test record).
 2. Boot the box from the stick and pick the install-or-update entry.
 3. The installer finds the existing install by its GBOSSYS and GBOS_DATA labels and offers
    1) Update — keep apps, accounts and settings — or 2) Reinstall, which ERASES the disk.
-4. Choose 1. It copies the kernel, both boot slots and the whole gbos/ tree (firmware,
-   patched, audio, installer, kmod, modules, surface, ksu), verifying each file as it goes,
-   and leaves /data untouched.
+4. Choose 1. It copies the installed system's previous boot logs onto the stick first
+   (gbos/logs/boot-1/nvme-logs/), then the kernel, both boot slots and the components the
+   screen lists — super.img, super.layout, firmware/, patched/, audio/, installer/, kmod/,
+   modules/, surface/, ksu/, thermal/, display/ — verifying each file as it goes.
 5. It ends by powering off: "Update done. Remove the USB stick and turn the box back on."
 ```
+
+The screen prints both build numbers before it starts, so the row that reads `Installed:` against `stick:`
+is the one to photograph when a build question comes up later — it is the only place the two are shown side
+by side. `data is not touched` on the line below is the promise Reinstall does not make.
 
 **What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
 both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the
