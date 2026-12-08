@@ -84,7 +84,7 @@ build_report() {
 # The previous edition is retired as of 5.3: everything it held now lives in the guide, which is the
 # only report. Its URL stays in the build as a stub so bookmarks and inbound links still resolve.
 build_report "${GBOS_GUIDE_SRC:-$HOME/docs/gbos86-dell7070-guide.md}" "$GUIDE_SLUG" \
-  "One OptiPlex 7070 Micro running gbOS86, a third-party Googlebook OS build: 74 measured checks, the audio and battery workarounds, and what stays broken." \
+  "One OptiPlex 7070 Micro running gbOS86, a third-party Googlebook OS build: 75 measured checks, the audio and battery workarounds, and what stays broken." \
   "https://barmynon.github.io/gbos86-notes/$GUIDE_SLUG.html"
 
 # 7.0 split: the guide and the test record, built from their own masters, beside the unchanged 6.44 page.
@@ -93,7 +93,7 @@ build_report "${GBOS_GUIDE2_SRC:-$HOME/docs/gbos86-7070-guide.md}" "$GUIDE2_SLUG
   "https://barmynon.github.io/gbos86-notes/$GUIDE2_SLUG.html" \
   "gbOS86 on a Dell OptiPlex 7070 Micro: the install guide"
 build_report "${GBOS_RECORD_SRC:-$HOME/docs/gbos86-7070-record.md}" "$RECORD_SLUG" \
-  "The 74-check test record behind the 7070 Micro install guide: what passed, what failed, what the hardware cannot do, and the measurements." \
+  "The 75-check test record behind the 7070 Micro install guide: what passed, what failed, what the hardware cannot do, and the measurements." \
   "https://barmynon.github.io/gbos86-notes/$RECORD_SLUG.html" \
   "gbOS86 on a Dell OptiPlex 7070 Micro: the test record"
 

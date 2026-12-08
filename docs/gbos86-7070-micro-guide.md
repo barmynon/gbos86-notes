@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.41** · 8th December 2026
+**Document version: 7.42** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -20,7 +20,8 @@ is one machine's record of it, not the project's own documentation.
   from sleep with a keypress **on the wired keyboard** — Bluetooth comes back with the rest, but it cannot
   wake the box — with Wi-Fi, Bluetooth and the display back within ~10 s of it, clean shutdown,
   reboot and power-on after a power cut, the Linux terminal's Debian VM, remote desktop over VNC, printing a
-  colour A4 page to the LAN printer over IPP, video out
+  colour A4 page to the LAN printer over IPP, a wired Xbox 360 pad and a Bluetooth Pro Controller both
+  delivering input, video out
   over USB-C on the rear bay, and a USB stick that mounts as exFAT and reads a 6.25 GiB file back
   byte-identical.
 - **Broken** (10): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;
@@ -36,7 +37,7 @@ is one machine's record of it, not the project's own documentation.
 - **N/A** (4): AV1 hardware decode, ADB over a USB cable, a Chrome Remote Desktop host and an SD card
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
-- **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on
+- **Not tested** (11): a webcam, whether a game responds to a controller, the headset mic, Bluetooth audio on
   2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory on gbOS86 — both need a physical swap, and the 64 GB
   question is about the image rather than the chassis, since 2 × 32 GB already ran here under CachyOS and
   Windows 11 — a second internal disk and dual

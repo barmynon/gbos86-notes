@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.57** · 8th December 2026
+**Document version: 6.58** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -87,7 +87,7 @@ What works, what is broken, and what nobody has looked at:
   second monitor, which the box takes over within 27 ms of plug-in — except that two of the four
   attach/detach attempts on 3rd December hung the machine with no reset entry, and the way back was the power
   button.
-- **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on 2.4 GHz Wi-Fi,
+- **Not tested** (11): a webcam, whether a game responds to a controller, the headset mic, Bluetooth audio on 2.4 GHz Wi-Fi,
   banking apps, 32 GB and 64 GB of memory (both need a physical swap), a second internal disk and dual boot,
   Quick Share, whether the module additions survive an update, and a valid certification test. Section 1 is
   the list.
@@ -217,7 +217,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**44 of 74 checks pass — 59%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**45 of 75 checks pass — 60%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -391,7 +391,9 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   has been available, so FAT32 is outside this verdict rather than passed by it.
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and
   the image carries no `ntfs-3g`, so the stick cannot mount
-- ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
+- ✅† Game controller detected and delivering input over USB (`xpad`, 11 buttons, 8 axes) and Bluetooth
+  (a Pro Controller, bonded and encrypted, 140 key events from 12 buttons in 50 s)
+- ☐ A game responding to a controller
 - ☐ Second internal disk, and dual boot: both bays work together, so with the M.2 2280 slot and the 2.5-inch
   bay populated, does gbOS86 enumerate the second drive and expose it as storage? The boot does not care
   which disk answers — `gbos-stage0` finds `LABEL=GBOSSYS` — and `nvme` is built into this kernel beside four

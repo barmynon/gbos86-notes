@@ -1,18 +1,18 @@
 # gbOS86 on a Dell OptiPlex 7070 Micro: the test record
 
-74 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the
+75 checks, one line each, with the measurements behind the awkward ones. The install guide — BIOS, the
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.41** · 8th December 2026
+**Document version: 7.42** · 8th December 2026
 
 ## 1. How to read this
 
-**44 of 74 checks pass — 59%** · ✅ 44 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
+**45 of 75 checks pass — 60%** · ✅ 45 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
 N/A 4 out of scope · ☐ 11 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
-  Thirty-one rows carry it; every other tick was read over wireless adb on this machine.
+  Thirty-two rows carry it; every other tick was read over wireless adb on this machine.
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
@@ -239,7 +239,14 @@ documented setting hung the box at the next hotplug.
   available, so FAT32 sits outside this verdict rather than being passed by it
 - ❌ USB sticks formatted NTFS: no driver at all — `/proc/filesystems` lists no `ntfs` or `ntfs3`, and the
   image carries no `ntfs-3g`, so the stick cannot mount
-- ☐ Game controller: `xpad` is registered for USB pads; USB and Bluetooth both untested
+- ✅† Game controller detected and delivering input, both ways. **USB**: a wired Xbox 360 pad (`045e:028e`)
+  bound by `xpad` to event17, 11 buttons — A/B/X/Y, both bumpers, Select, Start, Mode, both stick clicks — and
+  8 axes (sticks ±32767, triggers 0–255, d-pad), every one of them exercised. **Bluetooth**: a Switch Pro
+  Controller bonded over BR/EDR (ACL up, encrypted, keySize 16) delivered 140 key events from 12 buttons in 50 s,
+  with sticks, d-pad and an IMU node; its triggers arrive as digital `BTN_TL2`/`BTN_TR2` rather than analogue.
+  Android classified both as `GAMEPAD|JOYSTICK`, controller number 1. Captures in C.3
+- ☐ A game responding to a controller: detection and event delivery are proved above, but nothing here has run a
+  game or launcher that consumes them
 - ☐ Second internal disk, and dual boot: both bays can be populated, and the boot does not care which disk
   answers (`gbos-stage0` finds `LABEL=GBOSSYS`), but whether Android surfaces a second disk as storage is
   untested — the 512 GB drive this unit shipped with is not fitted. A Linux install on that disk is the
@@ -739,7 +746,47 @@ and 2.59 W is 0.06 kWh/day, about 1.5p.
 The run began with a reboot, so `suspend_stats/success` reset before it: it read **4** at the end of this session,
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
+### C.3 Controllers, over USB and Bluetooth
+
+Both captures were taken on 8th December 2026 on the running box, with the owner pressing every control while
+`getevent -lt` recorded the node. Nothing was inferred from a driver being present.
+
+**USB — a wired Xbox 360 pad.** `045e:028e` ("XBOX 360 For Windows"), claimed by `xpad` at
+`usb-0000:00:14.0-6/input0` as `/dev/input/event17`, with `KEY=7cdb000000000000` and `ABS=3003f`. Over two
+captures every one of its 11 buttons reported DOWN/UP — `BTN_GAMEPAD` 9 presses, `BTN_NORTH` 10, `BTN_WEST` 5,
+`BTN_EAST` 4, `BTN_TL` 14, `BTN_TR` 15, `BTN_START` 1, `BTN_MODE` 1, `BTN_THUMBL` 1, `BTN_THUMBR` 1 and
+`BTN_SELECT` 9 — with the sticks sweeping the full ±32767, the triggers the full 0–255 and the d-pad both
+directions.
+
+**Bluetooth — a Switch Pro Controller.** Bonded BR/EDR with the ACL up and `EncryptionStatus{keySize=16,
+algorithm=1}`. It produced its own `Pro Controller` node plus a `Pro Controller (IMU)` node, and 140 key events
+in 50 s from 12 buttons: `BTN_TL2` 8, `BTN_TR2` 8, `BTN_TL` 13, `BTN_TR` 15, `BTN_GAMEPAD` 2, `BTN_MODE` 5,
+`BTN_Z` 8, `BTN_START` 4, `BTN_SELECT` 4 and one each of `BTN_WEST`/`BTN_EAST`/`BTN_NORTH`. Its triggers are
+**digital** (`BTN_TL2`/`BTN_TR2`), not the analogue axes the 360 pad reports — that is the Switch HID mapping,
+not a fault. Android gave it `KEYBOARD|GAMEPAD|JOYSTICK|BATTERY|LIGHT|EXTERNAL` with `Sources` including
+`SENSOR`, so motion reaches apps as well.
+
+One thing that looks like a fault and is not: when the Bluetooth controller connected, the wired pad vanished
+from `/proc/bus/input/devices` and the Pro Controller took `event17`. Node numbers are allocated per connection,
+so reuse is expected — the wired pad was simply unplugged for the Bluetooth test.
+
+Still untested here: whether the Bluetooth link survives a suspend, and whether any application consumes the
+input (`A game responding to a controller` stays ☐).
+
 ## Changelog
+
+- **7.42 — 8th December 2026.** **Third tick of the day and one new row: 44 of 74 becomes 45 of 75 (60 %).** The
+  game controller row was one ☐ doing two jobs, so it is split. Detection and event delivery are now proved both
+  ways and ticked with a dagger: a wired Xbox 360 pad through `xpad` (11 buttons, 8 axes, all exercised) and a
+  Switch Pro Controller over BR/EDR (bonded, encrypted, 140 key events from 12 buttons in 50 s, sticks, d-pad and
+  an IMU node). The new ☐ is the part neither proves — *a game responding to a controller*. New section C.3 holds
+  the captures, including the two things that look like faults and are not: the Pro Controller's triggers arrive
+  as digital buttons rather than analogue axes, and the event node number was reused when the wired pad was
+  unplugged. The checklist is now 75 rows — the guide, the edition and the index all say 75, and the dagger count
+  moves to thirty-two. Corrects an earlier guess too: I had suggested Bluetooth input was the doubtful half,
+  reasoning from A2DP misbehaving and Bluetooth not waking the box. It is not — BT HID input bonds and delivers,
+  and the untested parts are surviving suspend and app-level use.
+
 
 - **7.41 — 8th December 2026.** Provenance fix, no number changed. 7.40 published the eight-core wall figure
   (~100 W) as though it sat beside the frame-read 88.48 W, when it is the owner's call-out during an unrecorded
