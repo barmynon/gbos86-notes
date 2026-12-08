@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.39** · 8th December 2026
+**Document version: 7.40** · 8th December 2026
 
 ## 1. How to read this
 
@@ -341,8 +341,9 @@ modes: … 1000baseT/Full`.
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
-  56.41 W three, 88.48 W with six of the eight, 95.98 W adding a 1 GiB write.** Suspend cuts 83 %; switching the
-  4K output off on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.2
+  56.41 W three, 88.48 W six of the eight, ~100 W all eight, 95.98 W adding a 1 GiB write.** The package is
+  capped by RAPL at 65 W (61.5 W at six cores, 65.7 W at eight), so the last two cores cost 4 W of silicon and
+  12 W at the wall. Suspend cuts 83 %; the 4K output alone is worth under 2 W. Method and frames: C.2
 
 ### Linux Terminal VM
 
@@ -711,11 +712,20 @@ What is left is the Ethernet PHY, the USB wake controller and the power supply's
 did not arrive until `s2idle` engaged at about 12:16, roughly 25 s after the panel went off at 11:53. "Screen off"
 and "asleep" are two separate steps on this box, and the panel is not where the watts were.
 
-**Load flattens at the top.** One, three and six busy cores read 18.83, 56.41 and 88.48 W while the reported core
-clock *fell* from 4159 MHz idle to 3532 MHz under six-core load. That is the i7-9700 sitting on its RAPL power
-limit — PL1 65 W, PL2 100 W, from Appendix A — rather than on a thermal limit. Note this is **six of the eight**
-cores: the ladder never spun the last two, so 88.48 W is not the all-core ceiling, and with PL1 at 65 W a full
-eight would land close to it rather than far above. A 1 GiB sequential write on top of six cores adds 7.5 W.
+**Load flattens at the top.** One, three, six and eight busy cores read 18.83, 56.41, 88.48 and about 100 W at
+the wall, while the reported core clock *fell* from 4159 MHz idle to about 3.5 GHz under full load. The
+eight-core figure is the owner's own meter reading, taken during the run that proved eight cores were busy
+rather than read off a frame by eye.
+
+**The limit is RAPL, and RAPL is readable here.** `constraint_0_power_limit_uw` reads exactly 65,000,000
+(`long_term`, PL1), and `/sys/class/powercap/intel-rapl:0/energy_uj` is world-readable, so package power can be
+integrated without a plug meter at all. Sampling it over a 20 s window with all eight cores spinning gives
+**65.7 W**; six cores the same way gives **61.5 W**. So six of the eight were already at 94 % of PL1 and the last
+two cores buy only 4.2 W of package. The wall tells a different story — 88 W at six, about 100 W at eight — and
+that 12 W gap is not silicon: the extra ~8 W is VRM, fan and supply losses once the fan ramps. Two cores cost
+4 W in the socket and 12 W at the socket's wall.
+
+A 1 GiB sequential write on top of the load adds 7.5 W, which is the storage controller rather than the CPU.
 
 **The one-core figure is the weak one.** 18.83 W is only 3.7 W above idle, less than a boosted core should cost;
 either the shell's `while :; do :; done` loop was not saturating it or background work was already holding a core
@@ -728,6 +738,19 @@ The run began with a reboot, so `suspend_stats/success` reset before it: it read
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
 ## Changelog
+
+- **7.40 — 8th December 2026.** The all-core figure, and the reason there is no all-core cliff. Eight spinners on
+  this i7-9700 run for 150 s: `/proc/stat` shows every one of the eight CPUs at 75.6 % over a window that was 30 s
+  idle and 90 s loaded, i.e. 100 % each while loaded — the load average's 6.31 was the one-minute average catching
+  up, not a count of busy threads. At the wall the owner read **about 100 W**, against 88.48 W at six. The package
+  tells the real story: `/sys/class/powercap/intel-rapl:0/energy_uj` is world-readable here and
+  `constraint_0_power_limit_uw` is exactly 65,000,000, so sampling energy over 20 s gives **61.5 W at six cores and
+  65.7 W at eight** — PL1 reached at six, the last two cores worth 4.2 W of silicon and the rest of the 12 W wall
+  delta being fan and VRM. Two consequences for the page: the "eight cores never tested" caveat is gone from C.2
+  and guide 5.4, and package power can now be measured without a plug meter, which makes the next run cheaper.
+  Guide 5.4 also drops the stale "forty seconds" for the `s2idle` drop in favour of the ~25 s measured. Tally
+  unchanged: 44 of 74.
+
 
 - **7.39 — 8th December 2026.** Three text corrections and a build gate that makes the fourth unnecessary. C.2
   gave the panel-off saving as 1.2–1.8 W where its own readings run 15.12 → 14.55 → 13.32 W, so it is **0.6–1.8 W**;
