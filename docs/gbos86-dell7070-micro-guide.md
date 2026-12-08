@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.53** · 8th December 2026
+**Document version: 6.54** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -217,7 +217,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**43 of 74 checks pass — 58%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**44 of 74 checks pass — 59%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -494,7 +494,8 @@ the fake pack in [2.2](#s2-2)
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
-- ☐ Wall power at idle, during sleep and under load, using the smart plug
+- ✅† Wall power, at the socket with an in-line meter: 2.59 W suspended, 15.12 W idle awake, 56.41 W at three cores,
+  88.48 W at six, 95.98 W with a 1 GiB write on top. Suspend cuts 83 %; the 4K output alone is worth about 1.5 W
 
 **Linux Terminal VM**
 

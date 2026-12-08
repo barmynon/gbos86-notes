@@ -4,12 +4,12 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.32** · 8th December 2026
+**Document version: 7.33** · 8th December 2026
 
 ## 1. How to read this
 
-**43 of 74 checks pass — 58%** · ✅ 43 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
-N/A 4 out of scope · ☐ 12 not tested
+**44 of 74 checks pass — 59%** · ✅ 44 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
+N/A 4 out of scope · ☐ 11 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
   Twenty-nine rows carry it; every other tick was read over wireless adb on this machine.
@@ -338,7 +338,9 @@ modes: … 1000baseT/Full`.
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
-- ☐ Wall power at idle, during sleep and under load, using the smart plug
+- ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
+  56.41 W three, 88.48 W six, 95.98 W six plus a 1 GiB write.** Suspend cuts 83 %; switching the 4K output off
+  on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.5
 
 ### Linux Terminal VM
 
@@ -669,8 +671,60 @@ with `mDreamsEnabledSetting=false` and `mCurrentDream=null`. There is no `lock_s
 build — `settings get secure` returns `null` — so the interval before the keyguard engages is not adjustable
 either way.
 
+### C.5 Wall power, measured at the socket
+
+An in-line plug-in meter, the box alone on it (no monitor), 21 min 17 s of 1080p portrait video, one frame per
+boundary. The meter shows V, A, W and a cumulative kWh that belongs to whatever it was lent from — ignored
+throughout. Frames were read at 3× magnification by eye. tesseract was tried and abandoned: on a 450-pixel-wide
+blurred LCD it returned `16.32` for a true `15.12`, so every number below came from looking, not OCR.
+
+Correlating the video to the box took two passes. Duration alone put video 00:00 at power-on, 19:56:43; but the
+3→6-core step sat at 06:15 in the video against 06:32 in the box's own log, so the recording actually begins about
+17 s after the power-on, at ≈19:57:00 UTC. With that correction every sample lands in the state the log names.
+
+| state | W | V | A | PF (derived) |
+|---|---|---|---|---|
+| suspended (`s2idle`) | **2.59** | 241.36 | 0.046 | 0.23 |
+| idle, panel on | **15.12** | 238.22 | 0.099 | 0.64 |
+| idle, panel on, still settling after boot | 30.01 | 237.07 | 0.155 | 0.82 |
+| one core busy | 18.83 | 240.58 | 0.115 | 0.68 |
+| three cores busy | 56.41 | 240.46 | 0.278 | 0.84 |
+| six cores busy | 88.48 | 237.49 | 0.380 | 0.98 |
+| six cores + 1 GiB sequential write | 95.98 | 240.25 | 0.412 | 0.97 |
+| six seconds after wake | 2.71 | 240.61 | 0.043 | 0.26 |
+
+PF is `W ÷ (V × A)`, so it is arithmetic on the meter's own readings, not a separate measurement.
+
+**Suspend is where the power is.** Awake and idle the box draws 15.12 W; suspended it draws 2.59 W, an 83 % cut.
+What is left is the Ethernet PHY, the USB wake controller and the power supply's own losses — the SoC is frozen.
+
+**Switching the panel off saves almost nothing on its own.** After `KEYCODE_SLEEP` at 20:08:36 the meter still read
+14.55 W at 12:10 in the video and 13.32 W at 12:14 — 1.2 to 1.8 W for losing a 4K output — and the drop to 2.6 W
+did not arrive until `s2idle` engaged at about 12:19, some 40 s later. "Screen off" and "asleep" are two separate
+steps on this box, and the panel is not where the watts were.
+
+**Load flattens at the top.** One, three and six cores read 18.83, 56.41 and 88.48 W while the reported core clock
+*fell* from 4159 MHz idle to 3532 MHz under six-core load — the 9500T reaching its power limit before its thermal
+one. A 1 GiB sequential write on top of six cores adds 7.5 W.
+
+**The one-core figure is the weak one.** 18.83 W is only 3.7 W above idle, less than a boosted core should cost;
+either the shell's `while :; do :; done` loop was not saturating it or background work was already holding a core
+during the idle sample. The three- and six-core plateaus are solid because they sit far above that noise.
+
+At 24.5p/kWh — an assumption about tariff, not something the meter knows — 15.12 W is 0.36 kWh/day, about 8.9p,
+and 2.59 W is 0.06 kWh/day, about 1.5p.
+
 ## Changelog
 
+- **7.33 — 8th December 2026.** **Wall power measured: second tick of the day, 43 of 74 becomes 44 of 74 (59%).**
+  A borrowed in-line meter and 21 minutes of video, correlated against the box's own load ladder and suspend
+  log: 2.59 W suspended, 15.12 W idle awake, 56.41 W at three cores, 88.48 W at six, 95.98 W adding a 1 GiB
+  write. Two things fell out of it that were not known — losing the 4K output saves only 1.2–1.8 W and the real
+  drop waits ~40 s for `s2idle` to engage, so "screen off" and "asleep" are separate steps; and the core clock
+  *falls* under load (4159 → 3532 MHz), so the 9500T hits its power limit before its thermal one. The
+  one-core figure (18.83 W, only 3.7 W over idle) is recorded as weak rather than explained. Guide 7.33 gains
+  section 5.4 with the practical numbers; C.5 carries the method, including that tesseract misread the LCD and
+  every figure came from reading frames by eye.
 - **7.32 — 8th December 2026.** **First new tick since the checklist was fixed: printing moves ☐ → ✅†, 42 of 74
   becomes 43 of 74 (58%).** The LAN's Canon TR4600 was already advertising IPP over Bonjour at
   `_ipp._tcp`/`_ipps._tcp` — the earlier note that "this LAN advertises no printer" was simply wrong, or was
