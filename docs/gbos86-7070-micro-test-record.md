@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.30** · 8th December 2026
+**Document version: 7.31** · 8th December 2026
 
 ## 1. How to read this
 
@@ -650,8 +650,32 @@ deadline is persisted, not held in RAM by the bouncer process. Note the reading 
 seen (2 min) is more likely the tail of the 5-minute window, since wall-clock time keeps running through
 suspend, than a third escalation. Recorded raw rather than fitted to a curve.
 
+**The ambient timeout is not a dream duration.** `ambient_plugged_timeout_min` looks like the knob nobody could
+find: a minutes-based timeout for ambient while on mains, stock `-1` (never). Tested on 8th December 2026 with
+`screensaver_enabled=1` and `mDreamsEnabledSetting=true`: set it to `1`, sent `KEYCODE_SLEEP`, and **no
+`DreamActivity` was created at all** — the event log's last dream ends at 16:06:55, and the screen-off entries
+afterwards (16:22:25, 16:25:11, both `power_screen_state [0,2,…]`) have no dream beside them. The panel blanked
+and the box suspended (`suspend_stats/success` 13 → 18) within a hundred seconds. So the setting suppresses the
+dream rather than bounding a running one at a minute, and it cannot be used to get "art for a while, then
+sleep". Reverted to `-1`.
+
+**The configuration this box now runs.** `screensaver_enabled=0`, `screen_off_timeout=600000` (10 min),
+`stay_on_while_plugged_in=0`, `ambient_enabled=1`, `ambient_plugged_timeout_min=-1`; read back and confirmed,
+with `mDreamsEnabledSetting=false` and `mCurrentDream=null`. There is no `lock_screen_lock_after_timeout` on this
+build — `settings get secure` returns `null` — so the interval before the keyguard engages is not adjustable
+either way.
+
 ## Changelog
 
+- **7.31 — 8th December 2026.** Desktop settings applied to the box and documented: `screensaver_enabled=0`,
+  `screen_off_timeout=600000`, `stay_on_while_plugged_in=0`, `ambient_enabled=1`,
+  `ambient_plugged_timeout_min=-1`, all read back. The hunt for a dream duration found one candidate and killed
+  it: `ambient_plugged_timeout_min=1` with the screensaver enabled produces **no `DreamActivity` at all** — no
+  dream task anywhere in the event log, just screen-off and `suspend_stats` 13 → 18 — so it suppresses the
+  screensaver instead of bounding it, and cannot deliver "art for a while, then sleep". Also established that
+  `lock_screen_lock_after_timeout` does not exist here (`null`), so the keyguard delay is not configurable.
+  Guide 7.31 carries the settings table and the reasoning. Tally unchanged at 42 of 74: the ⚠ screensaver row
+  still stands, because the only way to make the panel dark is still to give up the screensaver.
 - **7.30 — 8th December 2026.** Version alignment, no measurements changed and no tally movement. The guide and
   this record now carry the same version number — they had drifted to 7.27 and 7.28 because each was bumped per
   edit, and 7.29 is skipped rather than used. From here a change to either document bumps both to the same

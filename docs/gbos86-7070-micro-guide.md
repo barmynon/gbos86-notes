@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.30** · 8th December 2026
+**Document version: 7.31** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -468,6 +468,24 @@ keypress on the wired keyboard brings it back: `mWakefulness=Awake`, `mLastWakeR
 `/sys/power/suspend_stats/success` at **9**, uptime continuous, keyguard up and asking for the PIN. That is
 `gbos_usb_wake` doing the thing it exists for, and it is the first time this page has been able to say so from
 a real suspend rather than from a dream wake.
+
+**Settings that suit a desktop.** What this box runs as of 8th December 2026, and what it is for:
+
+```
+screensaver_enabled         0          no photo dream: it holds both suspend blockers, so nothing sleeps
+screen_off_timeout          600000     10 minutes; the stock 20 is long for a machine showing nothing
+stay_on_while_plugged_in    0          mains is not a reason to stay awake
+ambient_enabled             1          inert with the screensaver off; no effect on sleep either way
+ambient_plugged_timeout_min -1         stock; see below, it is not the duration knob it looks like
+```
+
+`ambient_plugged_timeout_min` reads like the missing duration setting and is not one. Set to `1` with
+`screensaver_enabled=1`, the dream does not run at all — no `DreamActivity` is ever created, the panel blanks
+and the box suspends, which is the right outcome by the wrong route and says nothing about bounding a running
+dream. There is also no `lock_screen_lock_after_timeout` on this build (`settings get secure` returns `null`),
+so the delay before the keyguard engages is not adjustable: the PIN comes up on wake, full stop. On hardware
+with no lid, no accelerometer and no battery, the rest of the `ambient_*` family (`ambient_offwrist_timeout_min`,
+`ambient_tilt_to_wake`, `ambient_force_when_docked`) is Wear OS leftovers that does nothing here.
 
 **While the dream runs, the box is `Dreaming`: display held, Wi-Fi dozed, Ethernet fine.** `dumpsys power`
 reports `mWakefulness=Dreaming` with `mHoldingDisplaySuspendBlocker=true` and
