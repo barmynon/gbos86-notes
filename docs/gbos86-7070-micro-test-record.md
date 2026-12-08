@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.34** · 8th December 2026
+**Document version: 7.35** · 8th December 2026
 
 ## 1. How to read this
 
@@ -718,6 +718,15 @@ and 2.59 W is 0.06 kWh/day, about 1.5p.
 
 ## Changelog
 
+- **7.35 — 8th December 2026.** Ordering fix, no measurement or tally touched. The 7.34 entry was appended to the end
+  of the 7.33 text instead of the top of the list, so the changelog read 7.33, 7.34, 7.32; the re-slice meant to
+  correct that duplicated the 7.33 block, which is why this version exists. Newest-first order is restored and the
+  7.33 entry appears once. Still 44 of 74.
+- **7.34 — 8th December 2026.** Correction to 7.33, caught by the owner: the CPU is an **i7-9700** — 8 cores,
+  PL1 65 W — not the i5-9500T written into C.5 from nowhere; Appendix A has had it right since the first edition.
+  Two consequences, both fixed: the 88.48 W figure is **six of the eight cores**, not all of them, and the
+  flattening under load is the RAPL limit (PL1 65 W) doing its job, which is a better explanation than the one it
+  replaced. An eight-spinner run would settle the all-core number and is still untested.
 - **7.33 — 8th December 2026.** **Wall power measured: second tick of the day, 43 of 74 becomes 44 of 74 (59%).**
   A borrowed in-line meter and 21 minutes of video, correlated against the box's own load ladder and suspend
   log: 2.59 W suspended, 15.12 W idle awake, 56.41 W at three cores, 88.48 W at six, 95.98 W adding a 1 GiB
@@ -727,11 +736,6 @@ and 2.59 W is 0.06 kWh/day, about 1.5p.
   thermal one. The one-core figure (18.83 W, only 3.7 W over idle) is recorded as weak rather than explained.
   Guide 7.33 gains section 5.4 with the practical numbers; C.5 carries the method, including that tesseract
   misread the LCD and every figure came from reading frames by eye.
-- **7.34 — 8th December 2026.** Correction to 7.33, caught by the owner: the CPU is an **i7-9700** — 8 cores,
-  PL1 65 W — not the i5-9500T written into C.5 from nowhere; Appendix A has had it right since the first edition.
-  Two consequences, both fixed: the 88.48 W figure is **six of the eight cores**, not all of them, and the
-  flattening under load is the RAPL limit (PL1 65 W) doing its job, which is a better explanation than the one it
-  replaced. An eight-spinner run would settle the all-core number and is still untested.
 - **7.32 — 8th December 2026.** **First new tick since the checklist was fixed: printing moves ☐ → ✅†, 42 of 74
   becomes 43 of 74 (58%).** The LAN's Canon TR4600 was already advertising IPP over Bonjour at
   `_ipp._tcp`/`_ipps._tcp` — the earlier note that "this LAN advertises no printer" was simply wrong, or was

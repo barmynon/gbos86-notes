@@ -1049,6 +1049,14 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.55 — 8th December 2026.** Carries the record's 7.34 correction: the CPU is an **i7-9700**, 8 cores, PL1 65 W —
+  not the i5-9500T briefly written into the power measurement — and the 88.48 W figure is six of the eight cores,
+  with the flattening under load being the RAPL limit rather than a thermal one. ✅ 44 proved · ⚠ 5 partial ·
+  ❌ 10 known failures · ☐ 11 not tested — 44 of 74 pass, 59 %.
+- **6.54 — 8th December 2026.** Two ticks in one evening. Printing to the LAN's Canon TR4600 over IPP — discovered
+  by the desktop print service, one colour A4 page, `state=3` to `state=5`, confirmed on paper. And wall power
+  measured with an in-line meter: 2.59 W suspended, 15.12 W idle awake, 56.41 W at three cores, 88.48 W at six of
+  the eight, 95.98 W with a 1 GiB write on top. 43 of 74 becomes 44 of 74, 58 % → 59 %.
 - **6.52 — 8th December 2026.** Adds the cadence to the upgrade ceiling: the three `lapis` recovery images so far
   appeared 5th October, 6th November and 3rd December 2026 — monthly, each about a cycle behind the update it
   belongs to — so `301.R2` is a January prospect rather than something to wait on this week. The guide carries
