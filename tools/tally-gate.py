@@ -142,6 +142,41 @@ def guide_power_figures(guide, record):
     return errors
 
 
+
+def changelog_length(path, limit=25):
+    """Fail if any changelog entry exceeds the word limit.
+
+    The history grew back once already: eleven review passes each appended a paragraph of reasoning that belongs
+    in git, not on the page. One line per version is the rule, and this is what enforces it. Entries are the
+    "- **" line plus its indented continuation; trailing prose (the footer) is not part of the last entry.
+    """
+    import re as _re
+    lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
+    try:
+        start = next(i for i, l in enumerate(lines) if l.strip() == "## Changelog")
+    except StopIteration:
+        return ["no changelog section found"]
+    errors = []
+    cur_label, cur_words = None, 0
+
+    def close():
+        if cur_label and cur_words > limit:
+            errors.append(f"changelog {cur_label}: {cur_words} words, limit {limit}")
+
+    for line in lines[start + 1:]:
+        if line.startswith("- **"):
+            close()
+            m = _re.match(r"- \*\*([^*]+)\*\*\s*(.*)", line)
+            cur_label = m.group(1).strip() if m else "?"
+            cur_words = len(m.group(2).split()) if m else 0
+        elif line.startswith("  ") and cur_label:
+            cur_words += len(line.split())
+        else:
+            close()
+            cur_label, cur_words = None, 0
+    close()
+    return errors
+
 def main(argv):
     if len(argv) >= 3 and argv[1] == "row":
         errors = check_row(argv[2])
@@ -149,6 +184,8 @@ def main(argv):
         errors = check_pair(argv[2], argv[3])
     elif len(argv) >= 4 and argv[1] == "figures":
         errors = guide_power_figures(argv[2], argv[3])
+    elif len(argv) >= 3 and argv[1] == "changelog":
+        errors = changelog_length(argv[2])
     else:
         print((__doc__ or "").strip(), file=sys.stderr)
         return 2

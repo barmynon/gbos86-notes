@@ -107,6 +107,11 @@ python3 tools/tally-gate.py pair "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
 python3 tools/tally-gate.py figures "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
   || { echo "a figure in guide 5.4 does not appear in record C.2" >&2; exit 1; }
 
+# 6d. changelog gate: one line per version, 25 words at most. The history grew back once already — eleven review
+#     passes each appended a paragraph of reasoning that belongs in git, not on the page.
+python3 tools/tally-gate.py changelog "docs/$RECORD_SLUG.md" \
+  || { echo "a changelog entry is longer than 25 words" >&2; exit 1; }
+
 # 6. index, then a stub for every retired slug, each pointing at the guide.
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes" \
   "Notes on running gbOS86, a patched build of Google's Googlebook OS, on a Dell OptiPlex 7070 Micro." \
