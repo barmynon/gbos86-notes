@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.14** · 8th December 2026
+**Document version: 7.15** · 8th December 2026
 
 ## 1. How to read this
 
@@ -549,6 +549,10 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.15 — 8th December 2026.** No tally movement. Guide 7.13 gains the one sentence the new photograph makes
+  necessary: the downgrade gate reads the build **sequence**, not the build id, which is why a screen showing
+  `Installed: 16693580` against `stick: 16633189` still updated — both sides reported `seq=0`. Without it the
+  page's own picture appears to contradict its own refusal string.
 - **7.14 — 8th December 2026.** No tally movement. Guide 7.12 gains the photograph of the installer mid-update
   in 4.1 — the only place the two build numbers are shown side by side (`Installed: 16693580`, `stick:
   16633189`) — and its copy list is corrected to what that screen prints: the previous boot logs first, then
