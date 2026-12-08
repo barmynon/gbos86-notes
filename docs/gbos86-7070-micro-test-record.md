@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.40** · 8th December 2026
+**Document version: 7.41** · 8th December 2026
 
 ## 1. How to read this
 
@@ -341,7 +341,8 @@ modes: … 1000baseT/Full`.
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
-  56.41 W three, 88.48 W six of the eight, ~100 W all eight, 95.98 W adding a 1 GiB write.** The package is
+  56.41 W three, 88.48 W six of the eight, ~100 W all eight (owner-reported, no recording), 95.98 W adding a
+  1 GiB write.** The package is
   capped by RAPL at 65 W (61.5 W at six cores, 65.7 W at eight), so the last two cores cost 4 W of silicon and
   12 W at the wall. Suspend cuts 83 %; the 4K output alone is worth under 2 W. Method and frames: C.2
 
@@ -713,9 +714,10 @@ did not arrive until `s2idle` engaged at about 12:16, roughly 25 s after the pan
 and "asleep" are two separate steps on this box, and the panel is not where the watts were.
 
 **Load flattens at the top.** One, three, six and eight busy cores read 18.83, 56.41, 88.48 and about 100 W at
-the wall, while the reported core clock *fell* from 4159 MHz idle to about 3.5 GHz under full load. The
-eight-core figure is the owner's own meter reading, taken during the run that proved eight cores were busy
-rather than read off a frame by eye.
+the wall, while the reported core clock *fell* from 4159 MHz idle to about 3.5 GHz under full load. Only the
+first three of those have a frame behind them: the eight-core ★100 W is the owner's reading called out during the
+run, and **no recording of that run exists** — so it is the weakest number in this section and is marked as such
+in the row. The package figures below are not affected; they come from `energy_uj`, not from the meter.
 
 **The limit is RAPL, and RAPL is readable here.** `constraint_0_power_limit_uw` reads exactly 65,000,000
 (`long_term`, PL1), and `/sys/class/powercap/intel-rapl:0/energy_uj` is world-readable, so package power can be
@@ -738,6 +740,14 @@ The run began with a reboot, so `suspend_stats/success` reset before it: it read
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
 ## Changelog
+
+- **7.41 — 8th December 2026.** Provenance fix, no number changed. 7.40 published the eight-core wall figure
+  (~100 W) as though it sat beside the frame-read 88.48 W, when it is the owner's call-out during an unrecorded
+  run — the weakest kind of number this record carries. It is now labelled that way in the row, in C.2 and in
+  guide 5.4, and C.2 says outright that no recording of that run exists. The package measurements are unaffected:
+  61.5 W and 65.7 W come from `energy_uj` sampled over time, not from the meter, and are as solid as anything
+  else in the section. When a recording exists, the wall figure gets frame-read and the caveat comes off.
+
 
 - **7.40 — 8th December 2026.** The all-core figure, and the reason there is no all-core cliff. Eight spinners on
   this i7-9700 run for 150 s: `/proc/stat` shows every one of the eight CPUs at 75.6 % over a window that was 30 s
