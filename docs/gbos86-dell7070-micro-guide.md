@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.56** · 8th December 2026
+**Document version: 6.57** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -380,7 +380,7 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
   the image is not the blocker; no camera has been plugged in
 - ❌ SD card reader: no MMC host controller ever registers — `/sys/class/mmc_host` is empty although
   `rtsx_pci_sdmmc` is loaded — so there is no reader on this box to test
-- ✅† USB sticks: exFAT reads a file past the FAT32 ceiling — a 28.9 GB Toshiba stick written as one exFAT
+- ✅† USB sticks: exFAT reads a file past the FAT32 ceiling — a 28.9 GiB Toshiba stick written as one exFAT
   partition took the 6.25 GiB gbOS86 image on 6th December, vold mounted it (`fsck.exfat` `Check OK`), and
   Files copied the whole file to internal storage at ~27 MB/s where its sha256 read back identical to the
   source's, so a >4 GiB file was read end to end rather than merely listed. The 14.3 GiB Ventoy stick also
@@ -521,8 +521,9 @@ the fake pack in [2.2](#s2-2)
   (`boot_progress_enable_screen` 19,859 ms). Stage0 holds 5.0 s on purpose waiting for a GBOS volume
   (`USB settled (17 devices, no GBOS stick) after 5 s`); hwdetect then spends 4.8 s binding a 425-module tree
   with three coldplug passes (15 → 59 → 69 → 71 modules loaded); `hook.sh` takes 4.2 s; Android itself takes
-  3.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859), with about 1.7 s before `boot_progress_start`
-  that no stage here accounts for. A cold power-on and an `adb reboot` agreed
+  3.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859), leaving 2.4 s between the stages' 17.5 s and
+  the 19.9 s total — most of it between `hook.sh` and `boot_progress_start`, where `servicemanager` at 14.7 s
+  accounts for about 0.7 s. A cold power-on and an `adb reboot` agreed
   within 0.2 s at every checkpoint, so boot conditions barely move it, and the remainder of a ~30 s power-on is
   firmware POST, which the image cannot see or shorten
 - ❌ Root from adb: `adb root` is refused, there is no `su`, and KernelSU needs a manual grant in its
@@ -1050,6 +1051,11 @@ a completed test rather than the steady state. The two attempts during the chang
 right after a mode flip.
 
 ## Changelog
+
+- **6.57 — 8th December 2026.** Mirrors the record's 7.37: the boot gap is stated as 2.4 s (the stages leave that
+  much of the 19.9 s total) rather than 1.7 s, and the Toshiba stick is 28.9 GiB to match the table. Tally
+  unchanged: 44 of 74, 59 %.
+
 
 - **6.56 — 8th December 2026.** Mirror of the record's 7.36 review pass, on this page's own copy of the same
   claims: the boot breakdown said Android took 5.5 s where 19,859 − 16,365 is 3.5 s and left the remaining

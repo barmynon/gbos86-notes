@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.36** · 8th December 2026
+**Document version: 7.37** · 8th December 2026
 
 ## 1. How to read this
 
@@ -16,6 +16,8 @@ N/A 4 out of scope · ☐ 11 not tested
 - **N/A** rows are listed but not held against gbOS86: they describe something this chassis or the Android
   platform cannot do at all, so no image could pass them. Counting them as failures would misprice the image.
 - Long evidence sits in a `<details>` block under its group or in Appendix B, so a row stays a row.
+- Section references: the two measured sections of Appendix C are **C.1** (screensaver and lock) and **C.2**
+  (wall power). Changelog entries written before 7.36 call the same two sections C.4 and C.5.
 - Counters behind the ticks: `dumpsys display` (mode, density), `dumpsys audio` and
   `dumpsys media.audio_policy`, `cmd wifi status` / `list-scan-results`, `iw dev wlan0 link`,
   `dumpsys connectivity` for `ValidatedPrivateDnsAddresses`, `dumpsys
@@ -227,7 +229,7 @@ documented setting hung the box at the next hotplug.
   the blocker; no camera has been plugged in
 - N/A SD card reader: the chassis has no reader — `lspci -nn` lists no Realtek device at all and
   `/sys/class/mmc_host` is empty even though `rtsx_pci_sdmmc` is loaded. Dropped from the tally at 7.0
-- ✅† USB sticks — exFAT reads a file past the FAT32 ceiling, HFS+ is not mountable: a 28.9 GB Toshiba
+- ✅† USB sticks — exFAT reads a file past the FAT32 ceiling, HFS+ is not mountable: a 28.9 GiB Toshiba
   stick written as one exFAT partition took the 6.25 GiB gbOS86 image on 6th
   December, vold mounted it (`fsck.exfat` `Check OK`), and Files copied the whole file to internal storage
   at ~27 MB/s where its sha256 read back identical to the source's — a >4 GiB file read end to end, not
@@ -373,8 +375,9 @@ modes: … 1000baseT/Full`.
   spends 4.8 s binding a 425-module tree and running three coldplug passes (15 → 59 → 69 → 71 modules loaded)
   and writing its report; `hook.sh` takes 4.2 s (FAT check, zram, module masking, five patches, audio config,
   bootdisk loop); Android itself takes 3.5 s (`boot_progress_start` 16,365 → `enable_screen` 19,859). Those
-  stages add to about 14.0 s and `servicemanager` logs at 14.7 s, so roughly 1.7 s between it and
-  `boot_progress_start` is not attributed to any stage listed here. A cold
+  stages add to 17.5 s against the 19.9 s total, so 2.4 s is missing: it lies between `hook.sh` finishing at
+  about 14.0 s and `boot_progress_start` at 16.4 s, and `servicemanager` logging at 14.7 s accounts for roughly
+  0.7 s of it. A cold
   power-on and an `adb reboot` agreed within 0.2 s at every checkpoint — 5.42/5.43 s for the settle,
   14.22/14.39 s for switch-root, 14.67/14.85 s for servicemanager — so boot conditions barely move it, and the
   remainder of a ~30 s power-on is firmware POST, which is outside anything the image reads. The `adb reboot`
@@ -724,6 +727,16 @@ The run began with a reboot, so `suspend_stats/success` reset before it: it read
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
 ## Changelog
+
+- **7.37 — 8th December 2026.** Second review pass, all small. The Not-tested line said 11 and listed 10, because
+  32 GB and 64 GB are two rows in the checklist and one phrase in the prose — it now says so. The boot gap was
+  quoted as 1.7 s where the stages (5.0 + 4.8 + 4.2 + 3.5 = 17.5 s) leave **2.4 s** to the 19.9 s total; the
+  sentence now says where that time sits rather than approximating it. The stick is 28.9 **GiB** in the prose to
+  match the table. The gbos-x86 link no longer implies it points at the BUILD file. Section 1 gains a line saying
+  that C.1 and C.2 were C.4 and C.5 before 7.36 — the only surviving mentions of the old numbers are in changelog
+  entries, which are left as written. Guide 7.37 adds which way each remote-access listener defaults: wireless
+  debugging off until you pair, droidVNC-NG up from first boot without asking.
+
 
 - **7.36 — 8th December 2026.** Review pass on the published pages, no new measurements and no verdict changes —
   still 44 of 74. **Arithmetic**: the boot breakdown claimed Android took 5.5 s where `19,859 − 16,365` is 3.5 s,

@@ -3,11 +3,11 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.36** · 8th December 2026
+**Document version: 7.37** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
-This is the guide half of a document that used to be one page. The single-page 6.56 edition at
+This is the guide half of a document that used to be one page. The single-page 6.57 edition at
 [gbos86-dell7070-micro-guide.html](gbos86-dell7070-micro-guide.html) stays online unchanged; the checklist,
 the appendices and the changelog are in the [test record](gbos86-7070-micro-test-record.html). Image credit:
 gbOS86 is the project's build of Google's Googlebook OS — [gbos86.com](https://gbos86.com/) — and this page
@@ -37,8 +37,8 @@ is one machine's record of it, not the project's own documentation.
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
 - **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on
-  2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory, a second internal disk and dual boot, Quick Share,
-  whether module additions survive an update, and a valid certification test.
+  2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (two separate rows), a second internal disk and dual
+  boot, Quick Share, whether module additions survive an update, and a valid certification test.
 - **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
   [section 8](#s8). Keep banking and work accounts off it until SELinux is enforcing **and** Play Integrity
   returns a verdict — certification alone flips the Store's banner and no more.
@@ -194,9 +194,8 @@ does not arrive here, for two reasons that are worth keeping apart:
 - **No OTA client.** The image has no `update_engine` config directory and no Omaha URL, so nothing on the box
   asks Google for an update. This is the reason the box cannot self-update, and it is unrelated to the
   fingerprint.
-- **Nothing public to rebuild from.** [The gbos-x86 repository](https://github.com/linuxkid473/gbos-x86)
-  (`lapis/BUILD`) pins the recovery
-  image the port is derived from: build 16833189, which is `286.R2`. As of 8th December 2026 the only public
+- **Nothing public to rebuild from.** [The gbos-x86 repository](https://github.com/linuxkid473/gbos-x86) pins
+  the recovery image in its `lapis/BUILD` file: build 16833189, which is `286.R2`. As of 8th December 2026 the only public
   `lapis` recovery is still 286.R2 (the ASUS Googlebook 14 listing shows that build published 3rd December;
   the other mirror is a release behind at 271.R1). With no 301.R2 `recovery.zip` there is no source tree to
   port, so the December release cannot be built, let alone flashed.
@@ -642,6 +641,9 @@ a network you trust, because of what is switched on by default:
 Six things worth doing:
 
 - Turn wireless debugging off when you are not testing; `svc wifi disable` already takes the listener with it.
+  Neither listener starts by itself: **wireless debugging is off until you enable it in Developer options and
+  pair**, then it survives reboots until switched off. **droidVNC-NG is the opposite** — it starts at boot with
+  no consent tap, so RFB and its noVNC page are up from the first boot whether anyone uses them or not.
 - Keep VNC on a trusted VLAN, or tunnel it through the WireGuard split tunnel this machine has proved it can
   run (the rig is in the record). Never expose 5900 or 5800 beyond the LAN.
 - Set `KSU_MANAGER=0` on the stick unless you actually use it, and treat the box as an untrusted device for
