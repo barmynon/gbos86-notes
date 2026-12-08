@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.43** · 8th December 2026
+**Document version: 7.44** · 8th December 2026
 
 ## 1. How to read this
 
@@ -806,10 +806,18 @@ input (`A game responding to a controller` stays ☐).
 
 ## Changelog
 
+- **7.44 — 8th December 2026.** Wording, and one false statement removed. 7.43 credited the 100.79 W as something
+  "I was told about", which reads as though the meter call-out were the uncertainty — it was not. The reading was
+  true when it was made; the error was mine in publishing a live peak as a steady-state figure, and the frames
+  confirm the plateau it was called against. 7.41 is likewise corrected in place: it said no recording of that run
+  existed, when the run was filmed start to finish and 7.43 reads that clip. No numbers change; the record still
+  says 87.5–90.5 W at eight cores and 45 of 75.
+
+
 - **7.43 — 8th December 2026.** The power-meter video, read and correlated. Two corrections to 7.40, both mine.
   **The eight-core wall figure is 87.5–90.5 W, not "about 100 W"** — the plateau is the same as six cores, and the
-  100.79 W I was told about is a single sample in the last seconds of the second run, which is a ramp, not a
-  plateau. **And the wall cannot compare core counts at all**: the six-core sample read 93.5–94.5 W, *higher* than
+  100.79 W read off the meter during the run is a true reading of the second run's last seconds — a ramp, not a
+  plateau. The owner's first call-out, "peaking at 88", was the plateau exactly. **And the wall cannot compare core counts at all**: the six-core sample read 93.5–94.5 W, *higher* than
   eight cores, because it ran with the fan still at high duty from five minutes of preceding load and the fan is on
   the same meter. So the "last two cores cost 4 W of silicon and 12 W at the wall" sentence is wrong twice over; the
   wall shows nothing for the last two cores, and what does move it is the fan. The package numbers stand unchanged
@@ -834,12 +842,11 @@ input (`A game responding to a controller` stays ☐).
 
 
 - **7.41 — 8th December 2026.** Provenance fix, no number changed. 7.40 published the eight-core wall figure
-  (~100 W) as though it sat beside the frame-read 88.48 W, when it is the owner's call-out during an unrecorded
-  run — the weakest kind of number this record carries. It is now labelled that way in the row, in C.2 and in
-  guide 5.4, and C.2 says outright that no recording of that run exists. The package measurements are unaffected:
-  61.5 W and 65.7 W come from `energy_uj` sampled over time, not from the meter, and are as solid as anything
-  else in the section. When a recording exists, the wall figure gets frame-read and the caveat comes off.
-
+  (~100 W) as though it sat beside the frame-read 88.48 W, when it was a meter reading called out live while the run
+  was being filmed. It is now labelled that way in the row, in C.2 and in guide 5.4. The package measurements are
+  unaffected: 61.5 W and 65.7 W come from `energy_uj` sampled over time, not from the meter.
+  *Corrected in 7.43: this entry originally said no recording of that run existed. That was wrong — the run was
+  filmed throughout, and 7.43 reads that clip, which is what corrected the ~100 W figure to 87.5–90.5 W.*
 
 - **7.40 — 8th December 2026.** The all-core figure, and the reason there is no all-core cliff. Eight spinners on
   this i7-9700 run for 150 s: `/proc/stat` shows every one of the eight CPUs at 75.6 % over a window that was 30 s
