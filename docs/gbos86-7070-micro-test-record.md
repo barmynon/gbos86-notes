@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.26** · 8th December 2026
+**Document version: 7.27** · 8th December 2026
 
 ## 1. How to read this
 
@@ -620,6 +620,10 @@ and `keyguardsecurity` after the attempts returned only adbd's own shell echoes,
 primary evidence here and a photograph beats a grep. Still unmeasured: the failure count that trips each
 window, whether the third step is longer again, and whether any of it survives a reboot.
 
+**The right PIN clears it.** The successful entry ended the sequence cleanly: `deviceLocked=0`,
+`strongAuthRequired=0x0`, `isKeyguardShowing=false` — no residual throttle, no delay on the next wake. So the
+counter is failure-scoped and self-clearing, which is why the box looks untouched minutes later.
+
 **Real suspend, and a keypress resumes it.** With `screensaver_enabled=0` set mid-test, the idle path reached
 the state the dream had been blocking: the panel blanked, both `eth0` and `wlan0` went from the LAN (no ping,
 no ARP reply, adb `offline`), and a keypress on the wired keyboard brought the box back —
@@ -629,6 +633,10 @@ counter has been readable in a run, since `/sys/power/state` is denied to shell)
 claims, from a genuine `s2idle` entry rather than a dream, which is what the ✅† wake row was always claiming
 on weaker evidence.
 
+**And it repeats.** By the end of the session the same counter read **13** — nine at the first resume, then
+four more idle cycles of blank-and-suspend — with uptime unbroken at 46,653 s. A clean 20-minute idle timeout
+now costs no more than the panel and the CPU, which is the whole point of the setting.
+
 **The lockout deadline survives suspend.** On resuming, the keyguard was still refusing entry and displaying
 "try again in 2 mins" — the throttle set before the box slept was still in force after it woke, so the
 deadline is persisted, not held in RAM by the bouncer process. Note the reading is ambiguous: the third number
@@ -637,6 +645,13 @@ suspend, than a third escalation. Recorded raw rather than fitted to a curve.
 
 ## Changelog
 
+- **7.27 — 8th December 2026.** The loop closes. The correct PIN cleared everything — `deviceLocked=0`,
+  `strongAuthRequired=0x0`, `isKeyguardShowing=false`, no residual throttle — so the counter is
+  failure-scoped and self-clearing. And the suspend cycle repeats rather than firing once:
+  `suspend_stats/success` went 9 → **13** across four further idle cycles with uptime unbroken at 46,653 s.
+  C.4 now documents the whole chain end to end, measured: idle → blank → `s2idle` → keypress → keyguard → bad
+  PINs throttled 60 s then 5 min → right PIN clears it. Tally unchanged; the ⚠ screensaver row keeps its
+  partial status with the cause named.
 - **7.26 — 8th December 2026.** The suspend path, finally measured rather than blocked. With the screensaver
   off, the panel blanked, both interfaces left the LAN, and a keypress resumed the box from a real `s2idle`:
   `mLastWakeReason=6`, `suspend_stats/success` = 9, uptime continuous, keyguard up. That retires the ✅† wake
