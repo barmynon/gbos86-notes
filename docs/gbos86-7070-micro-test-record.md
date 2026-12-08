@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.46** · 8th December 2026
+**Document version: 7.47** · 8th December 2026
 
 ## 1. How to read this
 
@@ -350,8 +350,8 @@ modes: … 1000baseT/Full`.
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 13.5–15.4 W idle, 56.41 W at three
   cores, 88.5–94.5 W at six, 87.5–90.5 W at eight, 95.98 W adding a 1 GiB write.** Suspend cuts idle draw by
   83 %. RAPL caps the package at 65 W, so six cores cost no less at the wall than eight — the last two are
-  visible only in package power (61.5 → 65.7 W). No panel-off saving is claimed: those readings sit inside the
-  idle spread. Method, ranges and the transient readings: C.2
+  visible only in package power (61.5 → 65.7 W). No panel-off saving is claimed: the 13.32 W reading is within
+  0.2 W of the lowest panel-on idle frame (13.53 W). Method, ranges and the transient readings: C.2
 
 ### Linux Terminal VM
 
@@ -726,7 +726,7 @@ clips than any difference the earlier drafts were built on:
 |---|---|---|
 | settling after boot, panel on | 30.01 | clip 1, first minute |
 | last seconds of the second eight-core run | 100.79 | clip 2, one frame; cause not identified — a power-limit burst would appear at the start of a run, not the end |
-| 6 s after the wake keypress (clip 1, 19:50) | 2.71 | still at suspend level; the box is back about 10 s after the keypress |
+| 6 s after the wake keypress (20:16:33, clip 1 offset 19:50) | 2.71 | still at suspend level; the box is back about 10 s after the keypress |
 
 **Package power**, from RAPL rather than the meter: `constraint_0_power_limit_uw` is 65,000,000 with a 7.995 s
 window (PL1), and `constraint_1` is 100,000,000 `short_term` (PL2). Integrating `energy_uj` over 20 s gives
@@ -787,6 +787,9 @@ Still untested here: whether the Bluetooth link survives a suspend, and whether 
 input (`A game responding to a controller` stays ☐).
 
 ## Changelog
+
+- **7.47 — 8th December 2026.** §2 now matches C.2 on panel-off; the 2.71 W transient carries box time.
+
 
 - **7.46 — 8th December 2026.** Three corrections to 7.45, two of them to text I took from review. **The panel-off
   range was wrong**: 13.32 W is below the 13.5 W floor of the idle range, so it cannot be "inside" it — it is within
