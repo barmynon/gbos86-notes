@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.18** · 8th December 2026
+**Document version: 7.19** · 8th December 2026
 
 ## 1. How to read this
 
@@ -564,6 +564,13 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
+- **7.19 — 8th December 2026.** Names what the 8th December update actually installed. The box was on `276.R5`
+  (the ~35 MB October patch) and the Update took it to `286.R2`, Google's **November 2026** release — the
+  December one is `301.R2` and is still unbuilt. Guide 7.17 lists the November items from Google's own thread
+  (lock-screen keystrokes after wake, the Files copy pop-up, `Wallpaper & Style`, Tips → Help Center, keyboard
+  naming, Zoom with background blur, Bluetooth audio lip-sync, external-monitor black screen, reboot loop) and
+  says which of them cannot travel to this chassis: the model-specific lines, and the 3–6 GB AICore/NPU memory
+  claim, since an OptiPlex 7070 has neither. No tally movement.
 - **7.18 — 8th December 2026.** The recovery dates in 7.17 are now taken from Google rather than from a mirror:
   the `Last-Modified` header on each zip gives 5th Oct 2026 14:37:45, 6th Nov 16:50:33 and 3rd Dec 17:47:48
   GMT (7.73, 7.73, 7.80 GB) — 32 days apart, then 27, which confirms the monthly cadence the mirrors showed and

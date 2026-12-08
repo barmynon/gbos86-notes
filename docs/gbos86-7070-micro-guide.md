@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.16** · 8th December 2026
+**Document version: 7.17** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -217,6 +217,20 @@ would have to be worth a separate pass.
 *previous* build. So the honest expectation for `301.R2` is the January slot, not the next few days, and a
 build only becomes buildable here once its own `recovery.zip` appears. Three data points on a platform that
 shipped in October is a cadence, not a promise.
+
+**What that upgrade actually delivered.** The box was on `276.R5` — a ~35 MB October patch — and the Update
+above put it on `286.R2`, Google's **November 2026** release. The security patch moved from 1st October to
+1st November 2026 (about 60 CVEs), with roughly thirty fixes and the November memory work: an updated NPU
+driver plus AICore memory management, which Google reported as freeing 3–6 GB of RAM on its own machines. The
+user-visible items in Google's November thread are lock-screen keystrokes registering immediately after wake,
+no extra pop-up when copying in Files, a `Wallpaper & Style` hang fixed, Tips opening the Help Center, the
+physical keyboard properly named "Built in Keyboard", Zoom stable with background blur and virtual
+backgrounds, Bluetooth audio lip-sync, an external-monitor black screen, and a reboot loop.
+
+Two of those do not travel to this chassis: the model-specific lines (Acer tablet-mode keyboard, Dell XPS
+touch, HP, Lenovo) describe machines this is not, and the AI-memory saving is an AICore/NPU claim — an
+OptiPlex 7070 has no NPU and runs no AICore. What this box actually gained is the security patch, the
+system-level fixes, and the vendor blobs that came with the build.
 
 **What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
 both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the
