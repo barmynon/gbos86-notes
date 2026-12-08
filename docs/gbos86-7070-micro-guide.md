@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.24** · 8th December 2026
+**Document version: 7.25** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -449,16 +449,20 @@ the next boot, and the stack reads them when Bluetooth starts — so a `getprop`
 machine still saying `Disconnect ACL on suspend=true` means Bluetooth has not been restarted, not that the
 setting failed. Treat Bluetooth as a wake source that does not exist.
 
-**The screensaver starts; the panel going dark is a separate thing, and nothing here does it.** With
+**The screensaver is what stops the panel going dark; turn it off and power management works.** With
 `screensaver_enabled=1` and `screensaver_activate_on_sleep=1` the idle timeout enters `Dreaming` and runs the
-photo dream. Measured on the 7th-December build, `screensaver_components` is unset and the dream resolves to
-the default `com.google.assistant.hubui/com.google.assistant.hubui.dream.CuratedPhotoDreamService` — the "Art
-gallery" curated photo frame, per `dumpsys dreams`. Left alone after a screen-off it ran for at least 31
-minutes without finishing, PowerManagerService holding the display the whole time: photos, desktop, photos,
-panel lit all night. Its exit was a keypress, not the dream (`mLastWakeReason=13` on this build). Darkening is
-a second mechanism and no framework path does it after a dream. The only darkening measured here came from
-outside the box — a systemd timer on the Linux host firing `keyevent 223` over adb after a dwell — and that
-timer is `disabled; preset: enabled`, `inactive (dead)`.
+photo dream — on this build the default resolves to
+`com.google.assistant.hubui/com.google.assistant.hubui.dream.CuratedPhotoDreamService`, the "Art gallery"
+frame, per `dumpsys dreams`. Measured: it ran about fifty minutes holding *both*
+`mHoldingDisplaySuspendBlocker` and `mHoldingWakeLockSuspendBlocker`, so nothing suspended, nothing was saved
+and the panel stayed lit; its exit was a keypress, not the dream (`mLastWakeReason=13`).
+
+Set `screensaver_enabled=0` — which is what this box now runs — and the idle path finishes the job:
+`screen_off_timeout` → screen off → **real `s2idle` suspend**, both network interfaces gone from the LAN, and a
+keypress on the wired keyboard brings it back: `mWakefulness=Awake`, `mLastWakeReason=6`,
+`/sys/power/suspend_stats/success` at **9**, uptime continuous, keyguard up and asking for the PIN. That is
+`gbos_usb_wake` doing the thing it exists for, and it is the first time this page has been able to say so from
+a real suspend rather than from a dream wake.
 
 **While the dream runs, the box is `Dreaming`: display held, Wi-Fi dozed, Ethernet fine.** `dumpsys power`
 reports `mWakefulness=Dreaming` with `mHoldingDisplaySuspendBlocker=true` and

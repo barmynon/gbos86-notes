@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.25** · 8th December 2026
+**Document version: 7.26** · 8th December 2026
 
 ## 1. How to read this
 
@@ -327,10 +327,10 @@ modes: … 1000baseT/Full`.
   reboot (uptime 114,948 → 115,200 s), but adbd did not survive the resume: the wireless-debugging port
   moved 41631 → 34105 and the old transport still listed as `device` while every command hung
 - ✅ The phantom battery never triggers battery saver or a low-battery warning
-- ⚠ Screensaver starts and keeps running, but nothing darkens the panel afterwards: the dream holds the
-  display lit for as long as it runs, and the only darkening path measured was a timer outside the box, which
-  is disabled. Re-measured 8th December on `286.R2`: at least 31 minutes lit, exited by a keypress rather than
-  by the dream, and the box unreachable over the network for all of it — see C.4
+- ⚠ Screensaver starts and keeps running, and while it runs nothing darkens the panel: the dream holds both
+  suspend blockers for as long as it is up (~50 minutes measured), so the box neither blanks nor suspends. With
+  `screensaver_enabled=0` the idle path does blank and suspend, and a keypress resumes it — measured, C.4. The
+  row stays partial because refusing to blank is what this screensaver *does*, not a missing capability
 - ✅† Clean shutdown and reboot, and power-on after a power loss
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
@@ -620,14 +620,32 @@ and `keyguardsecurity` after the attempts returned only adbd's own shell echoes,
 primary evidence here and a photograph beats a grep. Still unmeasured: the failure count that trips each
 window, whether the third step is longer again, and whether any of it survives a reboot.
 
-**What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
-does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
-the display, so no suspend was entered and `suspend_stats` was not exercised); and the throttle's shape —
-which failure count trips it, whether it escalates beyond the one minute observed, and whether it survives a
-reboot.
+**Real suspend, and a keypress resumes it.** With `screensaver_enabled=0` set mid-test, the idle path reached
+the state the dream had been blocking: the panel blanked, both `eth0` and `wlan0` went from the LAN (no ping,
+no ARP reply, adb `offline`), and a keypress on the wired keyboard brought the box back —
+`mWakefulness=Awake`, `mLastWakeReason=6`, `/sys/power/suspend_stats/success` = **9** (the first time this
+counter has been readable in a run, since `/sys/power/state` is denied to shell), uptime continuous across it
+(46,514 s, no reboot), `isKeyguardShowing=true` with the PIN barcode up. So `gbos_usb_wake` arms what it
+claims, from a genuine `s2idle` entry rather than a dream, which is what the ✅† wake row was always claiming
+on weaker evidence.
+
+**The lockout deadline survives suspend.** On resuming, the keyguard was still refusing entry and displaying
+"try again in 2 mins" — the throttle set before the box slept was still in force after it woke, so the
+deadline is persisted, not held in RAM by the bouncer process. Note the reading is ambiguous: the third number
+seen (2 min) is more likely the tail of the 5-minute window, since wall-clock time keeps running through
+suspend, than a third escalation. Recorded raw rather than fitted to a curve.
 
 ## Changelog
 
+- **7.26 — 8th December 2026.** The suspend path, finally measured rather than blocked. With the screensaver
+  off, the panel blanked, both interfaces left the LAN, and a keypress resumed the box from a real `s2idle`:
+  `mLastWakeReason=6`, `suspend_stats/success` = 9, uptime continuous, keyguard up. That retires the ✅† wake
+  row's weaker evidence (a dream wake, not a suspend) and rewrites the ⚠ screensaver row: refusing to blank is
+  what the photo dream does — it holds both suspend blockers — not a missing capability, since the same box
+  blanks and suspends fine with `screensaver_enabled=0`. Also recorded: the lockout deadline survives suspend
+  (the keyguard still said "try again in 2 mins" after the resume), and that reading is ambiguous — probably
+  the tail of the 5-minute window rather than a third escalation, so it is logged raw. Tally unchanged at 42 of
+  74: the ⚠ stays partial, it just now says why.
 - **7.25 — 8th December 2026.** Two corrections, both from the box mid-test. The throttle **escalates**: 60 s
   for the first window, then **5 minutes** — not a flat penalty, and not AOSP's 30 s. And the network claim in
   7.21 was wrong as stated: while dreaming the box is `mWakefulness=Dreaming` holding *both* suspend blockers,
