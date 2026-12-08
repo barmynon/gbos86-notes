@@ -4,12 +4,12 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.31** · 8th December 2026
+**Document version: 7.32** · 8th December 2026
 
 ## 1. How to read this
 
-**42 of 74 checks pass — 57%** · ✅ 42 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
-N/A 4 out of scope · ☐ 13 not tested
+**43 of 74 checks pass — 58%** · ✅ 43 proved on this box · ⚠ 5 partial · ❌ 10 known failures ·
+N/A 4 out of scope · ☐ 12 not tested
 
 - **†** marks a result that came from hands, eyes or the installer rather than from an adb read-out.
   Twenty-nine rows carry it; every other tick was read over wireless adb on this machine.
@@ -157,8 +157,12 @@ The table is the whole of what was measured; each row above it carries the verdi
 - ✅† Double-click a caption to maximise it
 - ❌ Meta+arrow snap: not bound, and an injected `META_LEFT`+`DPAD_LEFT` left the focused maximised window's
   frame unchanged at `[0,72][3840,2159]`
-- ☐ Printing to a network printer: both services are bound in `dumpsys print` and discovery works, but this
-  LAN advertises no printer — 40-plus mDNS services and not one `_ipp._tcp` or `_printer._tcp` entry
+- ✅† Printing to a network printer: the desktop IPP service (`com.android.desktop.printservice`) discovered
+  the LAN's Canon TR4600 over Bonjour, bound to it and completed a one-page **colour** A4 job at 600 × 600 —
+  `dumpsys print` moved `state=3` (started) to `state=5` (completed) within a few minutes, job
+  `6c7c5e0a…`, `test_page.pdf`, 47,544 bytes, `color_mode=2` (colour), `duplex_mode=1`, and the owner confirms
+  the sheet came out in colour. `com.android.bips` is installed beside it; the desktop service is the one that
+  ran the job
 
 One trap worth knowing: a drag that lands on the wrong window scrolls that window instead of snapping the one
 you meant. Confirm `mCurrentFocus` names the target package before dragging.
@@ -667,6 +671,14 @@ either way.
 
 ## Changelog
 
+- **7.32 — 8th December 2026.** **First new tick since the checklist was fixed: printing moves ☐ → ✅†, 42 of 74
+  becomes 43 of 74 (58%).** The LAN's Canon TR4600 was already advertising IPP over Bonjour at
+  `_ipp._tcp`/`_ipps._tcp` — the earlier note that "this LAN advertises no printer" was simply wrong, or was
+  written before the printer was on. `com.android.desktop.printservice` bound to it, and a one-page colour A4
+  test job (`test_page.pdf`, 47,544 bytes, 600 × 600, `color_mode=2`, `duplex_mode=1`) went `state=3` started →
+  `state=5` completed with the owner confirming the sheet came out in colour. `com.android.bips` sits beside it
+  and was not the service used. Untested count drops ☐ 13 → 12; guide 7.32 adds printing to the short version's
+  Works list and the 6.53 edition carries the same row.
 - **7.31 — 8th December 2026.** Desktop settings applied to the box and documented: `screensaver_enabled=0`,
   `screen_off_timeout=600000`, `stay_on_while_plugged_in=0`, `ambient_enabled=1`,
   `ambient_plugged_timeout_min=-1`, all read back. The hunt for a dream duration found one candidate and killed

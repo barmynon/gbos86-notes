@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.31** · 8th December 2026
+**Document version: 7.32** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -18,7 +18,8 @@ is one machine's record of it, not the project's own documentation.
 - **Works**: the desktop at 4K/60 with snapping windows and drag-and-drop between them, Play Store installs
   and Google account sync, on-device AI, the Bluetooth keyboard, Wi-Fi at 5 GHz and wired Ethernet, waking
   from sleep with a keypress with Wi-Fi, Bluetooth and the display back within ~10 s of it, clean shutdown,
-  reboot and power-on after a power cut, the Linux terminal's Debian VM, remote desktop over VNC, video out
+  reboot and power-on after a power cut, the Linux terminal's Debian VM, remote desktop over VNC, printing a
+  colour A4 page to the LAN printer over IPP, video out
   over USB-C on the rear bay, and a USB stick that mounts as exFAT and reads a 6.25 GiB file back
   byte-identical.
 - **Broken** (10): Meta+arrow window shortcuts are not bound; there is no CPU die temperature to read;

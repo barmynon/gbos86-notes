@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.52** · 8th December 2026
+**Document version: 6.53** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -217,7 +217,7 @@ adb connect <ip>:<connect port>
 
 ## 1. The test list
 
-**42 of 74 checks pass — 57%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
+**43 of 74 checks pass — 58%** · ✅ proved on this box · ⚠ partial, or works only with a caveat · ❌ known failure · ☐ not tested · † a result that needed hands, eyes or the installer, not adb alone
 
 **Sound** — one line each; symptom, cause and workaround are in [section 2.1](#s2-1)
 
@@ -307,10 +307,10 @@ and 10 is the primary user — the account the desktop hub and the daily-use UI 
 - ✅† Double-click to maximise; two injected taps on the same caption do nothing
 - ❌ Meta+arrow snap: not bound. An injected `META_LEFT`+`DPAD_LEFT` against the focused, maximised Chrome
   window left its frame unchanged at `[0,72][3840,2159]`
-- ☐ Printing to a network printer: both services are bound in `dumpsys print` and discovery works, but this
-  LAN advertises no printer — an mDNS browse returns 40-plus services (`_googlecast`, Sonos, Spotify Connect,
-  the router itself) and not one `_ipp._tcp` or `_printer._tcp` entry — so the item waits on hardware, not on
-  the box
+- ✅† Printing to a network printer: the desktop IPP service discovered the LAN's Canon TR4600 over Bonjour,
+  bound to it and completed a one-page **colour** A4 job at 600 × 600 — `dumpsys print` went `state=3`
+  (started) to `state=5` (completed), `test_page.pdf`, 47,544 bytes, `color_mode=2`, and the owner confirms the
+  sheet came out in colour
 
 **Display and graphics**
 
