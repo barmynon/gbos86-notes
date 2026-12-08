@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.21** · 8th December 2026
+**Document version: 7.22** · 8th December 2026
 
 ## 1. How to read this
 
@@ -576,11 +576,14 @@ the "Art gallery" curated photo frame, with `mDreamsEnabledSetting=true`,
 `mHasSystemDreamComponent=false`. The dream service is `dreams`, not `dream` — `dumpsys dream` answers
 "Can't find service: dream", which is a naming error, not a missing manager.
 
-**The run.** `input keyevent KEYCODE_SLEEP` at 13:53. A dream started and the event log shows it as a real
-activity, `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task of `type=dream`. It ran
-until 14:24:57 — 31 minutes — and ended only on a physical keypress (`input_interaction` against
-`DreamActivity`, then `wm_finish_activity`), not on its own. `sysui_multi_action … dreaming_minutes` logged 49
-at the end. Panel lit for the whole window; that is the documented failure, confirmed on this build.
+**The run.** `input keyevent KEYCODE_SLEEP` was sent at 13:53 — onto a box that was already dreaming.
+`wm_set_keyguard_occluded [1,…]` at 13:35:00 is the dream covering the keyguard, and `dreaming_minutes` logged
+49 at the end, which is 13:35 to 14:24:57: the box had idled into its own dream on `screen_off_timeout` and the
+keyevent was a no-op. That also means the harness's "before" reading (`mAwake=true`, `mShowingDream=false`) was
+wrong — those greps matched unrelated lines in `dumpsys window`. The dream itself is unambiguous in the event
+log: `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task of `type=dream`, ending at
+14:24:57 on a physical keypress (`input_interaction` against `DreamActivity`, then `wm_finish_activity`), not
+on its own. Panel lit for the whole ~50 minutes; that is the documented failure, confirmed on this build.
 
 **The network goes with it.** From the sleep to the wake the box answered nothing: `adb shell` hung instead of
 returning, `adb disconnect` blocked, and ping to the address it slept on failed outright. `adb devices` kept
@@ -594,21 +597,30 @@ went to sleep on, which is the sort of thing that reads as a reboot if you only 
 finished it. The mapping of 13 on this framework build is not established, so it is recorded raw.
 
 **Screen lock.** `deviceHasKeyguard=true`, `lockscreen.disabled=0`, `locksettings get-disabled: false`,
-`screen_off_timeout=1200000`, `stay_on_while_plugged_in=0`. Before the cycle `isKeyguardShowing=false`,
-`mShowingDream=false`, `mAwake=true`. After the wake the keyguard is shown and dismissed inside the same
-second — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]` at 14:25:27.5, then
-`wm_set_keyguard_shown [0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — with no credential bouncer in between, so
-a keypress lands on the desktop. No PIN, pattern or password was set for this test: setting one over adb on a
-box that takes its own network down on screen-off risks locking out the only person who can reach it, and
-that is the owner's decision at the keyboard.
+`screen_off_timeout=1200000`, `stay_on_while_plugged_in=0`, and **a credential is set**:
+`locksettings verify --old ""` returns "User has a lock credential, but old credential was not provided".
+Downstream of the keypress the keyguard went away at 14:25:28 — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]`
+at 14:25:27.5 then `[0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — thirty seconds after the wake, with the PIN
+typed at the box in between. That pair of events is the unlock animation, not a self-dismissal. The earlier
+draft of this section concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere
+in the buffer; that absence is not evidence of anything, and the credential probe is what answers it.
 
 **What this leaves untested.** Whether the dream ever finishes by itself and how the panel behaves when it
 does; whether the USB wake arming survives a real `s2idle` entry rather than the dream path (the dream holds
-the display, so no suspend was entered and `suspend_stats` was not exercised); and anything behind a
-credential, which needs one set locally first.
+the display, so no suspend was entered and `suspend_stats` was not exercised); and wrong-PIN rejection with the
+throttle counter, which needs a deliberate bad attempt at the keyboard now that the credential is known to
+exist.
 
 ## Changelog
 
+- **7.22 — 8th December 2026.** Withdraws the screen-lock conclusion in 7.21. A PIN *is* set:
+  `locksettings verify --old ""` answers "User has a lock credential, but old credential was not provided",
+  and the unlock at 14:25:28 was the owner typing it thirty seconds after the keypress — not a keyguard
+  dismissing itself. The earlier reading rested on the absence of any `keyguard_bouncer_*` event in the log,
+  which proves nothing. C.4 corrected, and one further mistake in it fixed: the box was already dreaming when
+  `KEYCODE_SLEEP` was sent at 13:53 — `wm_set_keyguard_occluded` at 13:35:00 and `dreaming_minutes=49` put the
+  dream start at 13:35 on its own idle timeout, so the keyevent was a no-op and the harness's "before" greps
+  were reading the wrong lines. The duration is ~50 minutes, not 31. No tally movement.
 - **7.21 — 8th December 2026.** First hands-off test of the screensaver and the lock screen on the box, after
   wireless adb was paired: new **C.4**, and the ⚠ row in section 2 re-measured. Findings: the dream is
   `com.google.assistant.hubui/…CuratedPhotoDreamService` ("Art gallery"), `screensaver_components=null`

@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.19** · 8th December 2026
+**Document version: 7.20** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -466,11 +466,17 @@ screensaver left running is also an unattended box you cannot get into remotely 
 screensaver is for on a machine behind glass. It came back on a *different* interface once woken, Ethernet
 instead of the Wi-Fi it went to sleep on, which is worth remembering before concluding a box has rebooted.
 
-**Nothing locks.** `deviceHasKeyguard=true` and `lockscreen.disabled=0`, so a keyguard exists, but nothing
-challenges a wake: the keyguard is shown and goes away in the same second (`wm_set_keyguard_shown …
-keyguardGoingAway`), and a keypress on the desk lands on the desktop. Treat physical access as unrestricted.
-Setting a credential is the owner's job at the box — doing it over adb on a machine that drops its own
-network connection when the screen goes off is how you lock yourself out of it.
+**It locks, with a PIN.** `deviceHasKeyguard=true`, `lockscreen.disabled=0`, and a credential is set:
+`locksettings verify --old ""` answers "User has a lock credential, but old credential was not provided",
+which is the read-only way to ask. After a wake the keyguard is presented and stays up until the PIN is typed —
+in the measured run the keypress that ended the dream came at 14:24:57 and the keyguard went away at 14:25:28,
+thirty seconds of somebody typing, with `wm_set_keyguard_shown … keyguardGoingAway` being the unlock animation
+rather than a door standing open.
+
+**Do not read a credential's absence out of the log.** This page got that wrong once: no `keyguard_bouncer_*`
+event appeared anywhere in the buffer, and that absence was taken as "no credential", when the box had a PIN
+all along. One `locksettings verify --old ""` answers the question that grep cannot. What remains untested is
+wrong-PIN rejection and the throttle counter, which needs a deliberate bad attempt at the keyboard.
 
 **Stopgap, for older images only.** An image without the USB arming service needs to stay out of sleep on
 mains; this image has the service, so these two are for an image that does not, and both must be undone once
