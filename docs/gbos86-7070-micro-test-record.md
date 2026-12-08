@@ -583,11 +583,10 @@ until 14:24:57 — 31 minutes — and ended only on a physical keypress (`input_
 at the end. Panel lit for the whole window; that is the documented failure, confirmed on this build.
 
 **The network goes with it.** From the sleep to the wake the box answered nothing: `adb shell` hung instead of
-returning, `adb disconnect` blocked, and ping to the address it slept on (`the LAN address (withheld)`, Wi-Fi, randomised
-MAC `d6:0c:15:3f:bc:c5`, RTT 45–65 ms) failed outright. `adb devices` kept listing the transport as `device`
-throughout — the phantom-transport symptom already in section 2, now with a cause. On wake it was on
-**Ethernet** at `the LAN address (withheld)` (`Android_0XSSULHK.local`, MAC `00:4e:01:c0:0f:89`), a different interface and
-hostname from the one it went to sleep on.
+returning, `adb disconnect` blocked, and ping to the address it slept on failed outright. `adb devices` kept
+listing the transport as `device` throughout — the phantom-transport symptom already in section 2, now with a
+cause. On wake it was on **Ethernet** instead, a different interface, address and hostname from the Wi-Fi it
+went to sleep on, which is the sort of thing that reads as a reboot if you only look at the address.
 
 **Wake reason.** `mLastWakeReason=13` on this build, with `mWakefulness=Awake`,
 `mHoldingDisplaySuspendBlocker=true`, `mScreenOffTimeoutSetting=1200000`. The numeric enum is not the
