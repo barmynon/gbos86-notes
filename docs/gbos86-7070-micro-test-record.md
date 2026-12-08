@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.42** · 8th December 2026
+**Document version: 7.43** · 8th December 2026
 
 ## 1. How to read this
 
@@ -348,10 +348,11 @@ modes: … 1000baseT/Full`.
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
-  56.41 W three, 88.48 W six of the eight, ~100 W all eight (owner-reported, no recording), 95.98 W adding a
-  1 GiB write.** The package is
-  capped by RAPL at 65 W (61.5 W at six cores, 65.7 W at eight), so the last two cores cost 4 W of silicon and
-  12 W at the wall. Suspend cuts 83 %; the 4K output alone is worth under 2 W. Method and frames: C.2
+  56.41 W three, 88.48 W six of the eight, 87.5–90.5 W all eight (frame read; one 100.79 W sample as the run
+  ended), 95.98 W adding a 1 GiB write.** The package is
+  capped by RAPL at 65 W (61.5 W at six cores, 65.7 W at eight): the last two cores cost 4 W of silicon and
+  nothing measurable at the wall, where the fan is what moves. Suspend cuts 83 %; the 4K output alone is worth
+  under 2 W. Method and frames: C.2
 
 ### Linux Terminal VM
 
@@ -690,14 +691,22 @@ either way.
 
 ### C.2 Wall power, measured at the socket
 
-An in-line plug-in meter, the box alone on it (no monitor), 21 min 17 s of 1080p portrait video, one frame per
-boundary. The meter shows V, A, W and a cumulative kWh that belongs to whatever it was lent from — ignored
-throughout. Frames were read at 3× magnification by eye. tesseract was tried and abandoned: on a 450-pixel-wide
-blurred LCD it returned `16.32` for a true `15.12`, so every number below came from looking, not OCR.
+An in-line plug-in meter, the box alone on it (no monitor), read from two recordings: **21 min 17 s** from
+power-on, covering the load ladder and the suspend bracket, and **7 min 33 s** covering the eight-core runs. The
+meter shows V, A, W and a cumulative kWh that belongs to whatever it was lent from — ignored throughout. Frames
+were read at 3× magnification by eye. tesseract was tried and abandoned: on a 450-pixel-wide blurred LCD it
+returned `16.32` for a true `15.12`, so every number below came from looking, not OCR.
 
-Correlating the video to the box took two passes. Duration alone put video 00:00 at power-on, 19:56:43; but the
-3→6-core step sat at 06:15 in the video against 06:32 in the box's own log, so the recording actually begins about
-17 s after the power-on, at ≈19:57:00 UTC. With that correction every sample lands in the state the log names.
+Correlating a clip to the box is done by shape, not by clock. Duration alone put the first recording's 00:00 at
+power-on, 19:56:43, but the 3→6-core step sat at 06:15 in the video against 06:32 in the box's log, so it begins
+≈19:57:00 UTC. The second clip carries `creation_time 22:48:50`, and that is its **stop**, not its start:
+22:48:50 − 7:33 is 22:41:17, and at that anchor its three loaded stretches land on the three runs — 90 s, 150 s
+and 25 s, separated by 41 s and 27 s — while an anchor of 22:48:00 puts every one of them 50–65 s out and the 25 s
+run in a stretch the clip shows idle. The box settles it independently: its cumulative `energy_uj` advanced
+12.16 kJ in the 1,835 s to 23:16, a 6.6 W average, so nothing drew load after 22:46 and the plateaus cannot sit
+later than that.
+
+**The first clip, one reading per state.**
 
 | state | W | V | A | PF (derived) |
 |---|---|---|---|---|
@@ -712,6 +721,26 @@ Correlating the video to the box took two passes. Duration alone put video 00:00
 
 PF is `W ÷ (V × A)`, so it is arithmetic on the meter's own readings, not a separate measurement.
 
+**The second clip, the eight-core runs, one frame every 20 s.**
+
+```text
+ video   clock     what was running          W
+ 0:40    22:41:57  run A, ramping            87.57
+ 1:20    22:42:37  run A, mid                88.17
+ 1:40    22:42:57  run A, mid                90.49
+ 2:00    22:43:17  run A, late               88.04
+ 2:40    22:43:57  idle after run A          14.98
+ 3:40    22:44:57  run B, mid                87.50
+ 4:00    22:45:17  run B, mid                88.02
+ 4:20    22:45:37  run B, mid                88.21
+ 4:40    22:45:57  run B, late               88.06
+ 5:20    22:46:37  run B, last seconds      100.79
+ 5:40    22:46:57  idle after run B          15.39
+ 6:00    22:47:17  six-core sample           93.50
+ 6:20    22:47:37  six-core sample, late     94.48
+ 6:40    22:47:57  idle                       13.53
+```
+
 **Suspend is where the power is.** Awake and idle the box draws 15.12 W; suspended it draws 2.59 W, an 83 % cut.
 What is left is the Ethernet PHY, the USB wake controller and the power supply's own losses — the SoC is frozen.
 
@@ -720,29 +749,31 @@ What is left is the Ethernet PHY, the USB wake controller and the power supply's
 did not arrive until `s2idle` engaged at about 12:16, roughly 25 s after the panel went off at 11:53. "Screen off"
 and "asleep" are two separate steps on this box, and the panel is not where the watts were.
 
-**Load flattens at the top.** One, three, six and eight busy cores read 18.83, 56.41, 88.48 and about 100 W at
-the wall, while the reported core clock *fell* from 4159 MHz idle to about 3.5 GHz under full load. Only the
-first three of those have a frame behind them: the eight-core ★100 W is the owner's reading called out during the
-run, and **no recording of that run exists** — so it is the weakest number in this section and is marked as such
-in the row. The package figures below are not affected; they come from `energy_uj`, not from the meter.
+**Load flattens at the top.** One, three, six and eight busy cores read 18.83, 56.41, 88.48 and 87.5–90.5 W at the
+wall, while the reported core clock *fell* from 4159 MHz idle to about 3.5 GHz under load. Eight cores draw what
+six draw — the last two are worth nothing measurable at the socket. The one higher reading, 100.79 W, is a single
+sample in the last seconds of the second run, not a plateau.
+
+**The wall cannot compare core counts; the package can.** The six-core sample at 22:47 read 93.5–94.5 W, *above*
+the eight-core plateaus, because it ran with the fan still at high duty from five minutes of preceding load and the
+fan sits on the same meter. A wall figure here is CPU plus fan plus VRM in unknown proportions, so the package
+numbers below are the honest comparison and the wall is only trustworthy where the fan state is settled — idle and
+suspended.
 
 **The limit is RAPL, and RAPL is readable here.** `constraint_0_power_limit_uw` reads exactly 65,000,000
 (`long_term`, PL1), and `/sys/class/powercap/intel-rapl:0/energy_uj` is world-readable, so package power can be
 integrated without a plug meter at all. Sampling it over a 20 s window with all eight cores spinning gives
-**65.7 W**; six cores the same way gives **61.5 W**. So six of the eight were already at 94 % of PL1 and the last
-two cores buy only 4.2 W of package. The wall tells a different story — 88 W at six, about 100 W at eight — and
-that 12 W gap is not silicon: the extra ~8 W is VRM, fan and supply losses once the fan ramps. Two cores cost
-4 W in the socket and 12 W at the socket's wall.
+**65.7 W**; six cores the same way gives **61.5 W**. Six of the eight were already at 94 % of PL1, so the last two
+cores buy 4.2 W of silicon and nothing visible at the wall.
 
 A 1 GiB sequential write on top of the load adds 7.5 W, which is the storage controller rather than the CPU.
 
 **The one-core figure is the weak one.** 18.83 W is only 3.7 W above idle, less than a boosted core should cost;
 either the shell's `while :; do :; done` loop was not saturating it or background work was already holding a core
-during the idle sample. The three- and six-core plateaus are solid because they sit far above that noise.
+during the idle sample. The three-, six- and eight-core plateaus are solid because they sit far above that noise.
 
 At 24.5p/kWh — an assumption about tariff, not something the meter knows — 15.12 W is 0.36 kWh/day, about 8.9p,
 and 2.59 W is 0.06 kWh/day, about 1.5p.
-
 The run began with a reboot, so `suspend_stats/success` reset before it: it read **4** at the end of this session,
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
@@ -774,6 +805,20 @@ Still untested here: whether the Bluetooth link survives a suspend, and whether 
 input (`A game responding to a controller` stays ☐).
 
 ## Changelog
+
+- **7.43 — 8th December 2026.** The power-meter video, read and correlated. Two corrections to 7.40, both mine.
+  **The eight-core wall figure is 87.5–90.5 W, not "about 100 W"** — the plateau is the same as six cores, and the
+  100.79 W I was told about is a single sample in the last seconds of the second run, which is a ramp, not a
+  plateau. **And the wall cannot compare core counts at all**: the six-core sample read 93.5–94.5 W, *higher* than
+  eight cores, because it ran with the fan still at high duty from five minutes of preceding load and the fan is on
+  the same meter. So the "last two cores cost 4 W of silicon and 12 W at the wall" sentence is wrong twice over; the
+  wall shows nothing for the last two cores, and what does move it is the fan. The package numbers stand unchanged
+  (61.5 W at six, 65.7 W at eight, PL1 65 W) and are now the only comparison of core counts this record makes.
+  Method: the clip carries `creation_time 22:48:50`, which is its stop — 22:48:50 − 7:33 is 22:41:17 — and at that
+  anchor its three loaded stretches land on my three runs (90 s, 150 s, 25 s; gaps 41 s and 27 s), where an anchor of
+  22:48:00 puts all three 50–65 s out. The box's cumulative `energy_uj` confirms it independently: 12.16 kJ over the
+  1,835 s to 23:16 is 6.6 W average, so nothing drew load after 22:46.
+
 
 - **7.42 — 8th December 2026.** **Third tick of the day and one new row: 44 of 74 becomes 45 of 75 (60 %).** The
   game controller row was one ☐ doing two jobs, so it is split. Detection and event delivery are now proved both
