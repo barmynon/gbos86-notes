@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.26** · 8th December 2026
+**Document version: 7.27** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -453,9 +453,14 @@ setting failed. Treat Bluetooth as a wake source that does not exist.
 `screensaver_enabled=1` and `screensaver_activate_on_sleep=1` the idle timeout enters `Dreaming` and runs the
 photo dream — on this build the default resolves to
 `com.google.assistant.hubui/com.google.assistant.hubui.dream.CuratedPhotoDreamService`, the "Art gallery"
-frame, per `dumpsys dreams`. Measured: it ran about fifty minutes holding *both*
+frame, which puts curated Google Arts & Culture artwork on the panel with a clock in the lower left and an
+artist credit in the lower right. Measured: it ran about fifty minutes holding *both*
 `mHoldingDisplaySuspendBlocker` and `mHoldingWakeLockSuspendBlocker`, so nothing suspended, nothing was saved
-and the panel stayed lit; its exit was a keypress, not the dream (`mLastWakeReason=13`).
+and the panel stayed lit; its exit was a keypress, not the dream (`mLastWakeReason=13`). There is no duration
+setting anywhere to bound it: `android.settings.SCREEN_SAVER_SETTINGS` does not resolve on this build, no
+`screensaver_*` timeout key exists in secure/system/global, `device_config list dreams` is empty, and the
+package's own settings activity refuses to start. A dream ends on input or by calling `finish()`, and this one
+never does.
 
 Set `screensaver_enabled=0` — which is what this box now runs — and the idle path finishes the job:
 `screen_off_timeout` → screen off → **real `s2idle` suspend**, both network interfaces gone from the LAN, and a
@@ -480,8 +485,9 @@ not provided", which is the read-only way to ask; `dumpsys lock_settings` names 
 `CredentialType: PIN`, last changed 11:27 on 8th December. After a wake the keyguard is presented and stays up
 until the PIN is typed — in the measured run the keypress that ended the dream came at 14:24:57 and the
 keyguard went away at 14:25:28. Wrong entries are rejected, and enough of them earn a throttle that escalates:
-the first window is **60 s** and the next **5 minutes** (where AOSP's own default is a flat 30 s); the right
-PIN clears the counter immediately.
+the screen reads "Try again in 53 seconds", then "Try again in 5 minutes", both over "Too many attempts with
+incorrect PIN" — 60 s and 5 min, where AOSP's own default is a flat 30 s. The right PIN clears the counter
+immediately.
 
 **Do not read a credential's absence out of the log.** This page got that wrong once: no `keyguard_bouncer_*`
 event appeared anywhere in the buffer, and that absence was taken as "no credential", when the box had a PIN

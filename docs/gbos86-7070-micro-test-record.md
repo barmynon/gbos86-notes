@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.27** · 8th December 2026
+**Document version: 7.28** · 8th December 2026
 
 ## 1. How to read this
 
@@ -583,7 +583,9 @@ keyevent was a no-op. That also means the harness's "before" reading (`mAwake=tr
 wrong — those greps matched unrelated lines in `dumpsys window`. The dream itself is unambiguous in the event
 log: `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task of `type=dream`, ending at
 14:24:57 on a physical keypress (`input_interaction` against `DreamActivity`, then `wm_finish_activity`), not
-on its own. Panel lit for the whole ~50 minutes; that is the documented failure, confirmed on this build.
+on its own. Panel lit for the whole ~50 minutes; that is the documented failure, confirmed on this build. What
+it actually puts on the panel is curated artwork — Google Arts & Culture, with a large clock in the lower left
+and an artist credit ("Greg Rosenke · View artist profile") in the lower right — not a blank or a stub.
 
 **The network: Wi-Fi dozes, Ethernet does not.** While the dream runs, `dumpsys power` reports
 `mWakefulness=Dreaming` with both `mHoldingDisplaySuspendBlocker=true` and `mHoldingWakeLockSuspendBlocker=true`
@@ -612,13 +614,18 @@ between. That pair of events is the unlock animation, not a self-dismissal. The 
 concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere in the buffer; that
 absence is not evidence of anything, and the credential probe is what answers it.
 
-**Wrong PINs are rejected and throttled, and the throttle escalates.** Measured on the screen, †: the first
-lockout window was **60 s** and the next one **5 minutes** — not the 30 s that AOSP's
-`FAILED_ATTEMPT_TIMEOUT_MS` default implies, and a five-fold step rather than a fixed penalty. Nothing in
-`main` or `system` logs the deadline: a 3,000-line grep for `lockout`, `attemptdeadline`, `PasswordTextView`
-and `keyguardsecurity` after the attempts returned only adbd's own shell echoes, so the lock screen is the
-primary evidence here and a photograph beats a grep. Still unmeasured: the failure count that trips each
-window, whether the third step is longer again, and whether any of it survives a reboot.
+**Wrong PINs are rejected and throttled, and the throttle escalates.** Measured on the screen and photographed,
+†. The bouncer's words, verbatim: **"Try again in 53 seconds"**, above **"Too many attempts with incorrect
+PIN"** and **"Learn more at g.co/android/unlock"**, with the keypad greyed out; the next window reads **"Try
+again in 5 minutes"** under the same two lines. A third reading showed **"Try again in 2 minutes"** — recorded
+raw rather than fitted, because it is more likely the tail of the 5-minute window (wall-clock time keeps running
+through suspend, and that shot was taken after a resume) than a third escalation; the sequence is 60 s then
+5 min, which is not AOSP's flat 30 s `FAILED_ATTEMPT_TIMEOUT_MS`. Google strips EXIF from the shared copies, so
+ordering comes from the album and from the wall clock visible in the shots: dreams at 16:05 and 16:06, the
+keyguard at 16:07. Nothing in `main` or `system` logs the deadline — a 3,000-line grep for `lockout`,
+`attemptdeadline`, `PasswordTextView` and `keyguardsecurity` returned only adbd's own shell echoes — so the
+screen is the primary evidence and a photograph beats a grep. Still unmeasured: the failure count that trips
+each window, whether the third step is longer again, and whether any of it survives a reboot.
 
 **The right PIN clears it.** The successful entry ended the sequence cleanly: `deviceLocked=0`,
 `strongAuthRequired=0x0`, `isKeyguardShowing=false` — no residual throttle, no delay on the next wake. So the
@@ -645,6 +652,14 @@ suspend, than a third escalation. Recorded raw rather than fitted to a curve.
 
 ## Changelog
 
+- **7.28 — 8th December 2026.** The owner's six photographs read and transcribed. The bouncer's exact words are
+  now in C.4 — "Try again in 53 seconds", then "Try again in 5 minutes", both above "Too many attempts with
+  incorrect PIN" and "Learn more at g.co/android/unlock", keypad greyed out — and the shots also pin down what
+  the screensaver is: curated Google Arts & Culture artwork with a clock and an artist credit, at 16:05 and
+  16:06, with the keyguard at 16:07. Google strips EXIF from shared copies, so the ordering comes from the album
+  and the wall clock in frame; the "2 minutes" reading stays ambiguous rather than being fitted to a curve.
+  Guide 7.27 gains the artwork description and the negative search for any dream-duration knob (no Settings
+  activity, no settings key, no DeviceConfig flag, settings activity refuses to start).
 - **7.27 — 8th December 2026.** The loop closes. The correct PIN cleared everything — `deviceLocked=0`,
   `strongAuthRequired=0x0`, `isKeyguardShowing=false`, no residual throttle — so the counter is
   failure-scoped and self-clearing. And the suspend cycle repeats rather than firing once:
