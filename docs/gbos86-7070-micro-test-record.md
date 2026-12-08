@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.37** · 8th December 2026
+**Document version: 7.38** · 8th December 2026
 
 ## 1. How to read this
 
@@ -622,14 +622,15 @@ finished it. The mapping of 13 on this framework build is not established, so it
 `dumpsys lock_settings` gives the detail — user 10, `CredentialType: PIN`, `LSKF last changed: 2026-12-08
 11:27:44` (user 0 is still `CredentialType: NONE`). Downstream of the keypress the keyguard went away at
 14:25:28 — `wm_set_keyguard_shown [0,1,0,1,0,keyguardGoingAway]` at 14:25:27.5 then
-`[0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — thirty seconds after the wake, with the PIN typed at the box in
+`[0,0,0,1,0,setKeyguardShown]` at 14:25:28.1 — 30.4 s after the wake, with the PIN typed at the box in
 between. That pair of events is the unlock animation, not a self-dismissal. The earlier draft of this section
 concluded the opposite from the fact that no `keyguard_bouncer_*` event appears anywhere in the buffer; that
 absence is not evidence of anything, and the credential probe is what answers it.
 
-**Wrong PINs are rejected and throttled, and the throttle escalates.** Measured on the screen and photographed,
-†. The bouncer's words, verbatim: **"Try again in 53 seconds"**, above **"Too many attempts with incorrect
-PIN"** and **"Learn more at g.co/android/unlock"**, with the keypad greyed out; the next window reads **"Try
+**Wrong PINs are rejected and throttled, and the throttle escalates.** Measured on the screen and photographed.
+The bouncer's words, verbatim: **"Try again in 53 seconds"**, above **"Too many attempts with incorrect
+PIN"** and **"Learn more at g.co/android/unlock"**, with the keypad greyed out — the display counts seconds
+*remaining*, so 53 is a 60-second window already seven seconds in rather than a shorter one; the next window reads **"Try
 again in 5 minutes"** under the same two lines. A third reading showed **"Try again in 2 minutes"** — recorded
 raw rather than fitted, because it is more likely the tail of the 5-minute window (wall-clock time keeps running
 through suspend, and that shot was taken after a resume) than a third escalation; the sequence is 60 s then
@@ -727,6 +728,15 @@ The run began with a reboot, so `suspend_stats/success` reset before it: it read
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
 ## Changelog
+
+- **7.38 — 8th December 2026.** The last two clarity items from review, plus one artefact. The guide's untested list
+  now says the 64 GB question is about gbOS86 rather than the chassis — 2 × 32 GB has already run on this box under
+  CachyOS and Windows 11 — and §4.1 counts the mirror correctly: 271.R1 is **two** releases behind, with 276.R5 in
+  between, not one. In C.1 the unlock interval is given as **30.4 s** (`14:24:57.7` → `14:25:28.1`) instead of
+  "thirty seconds", which read as 31 s against the printed seconds; and the photographed "53 seconds" is explained
+  as a 60-second window caught mid-countdown, since the display counts time remaining. A stray dagger that had
+  been left at the head of that paragraph is gone.
+
 
 - **7.37 — 8th December 2026.** Second review pass, all small. The Not-tested line said 11 and listed 10, because
   32 GB and 64 GB are two rows in the checklist and one phrase in the prose — it now says so. The boot gap was

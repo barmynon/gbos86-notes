@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.37** · 8th December 2026
+**Document version: 7.38** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -37,7 +37,9 @@ is one machine's record of it, not the project's own documentation.
   reader are not things this hardware or the platform can do at all, so they are not gbOS86 failures and
   are not counted against it.
 - **Not tested** (11): a webcam, a game controller, the headset mic, Bluetooth audio on
-  2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory (two separate rows), a second internal disk and dual
+  2.4 GHz Wi-Fi, banking apps, 32 GB and 64 GB of memory on gbOS86 — both need a physical swap, and the 64 GB
+  question is about the image rather than the chassis, since 2 × 32 GB already ran here under CachyOS and
+  Windows 11 — a second internal disk and dual
   boot, Quick Share, whether module additions survive an update, and a valid certification test.
 - **Verdict**: fine as a browser and office-desktop machine, on a trusted network, with the caveats in
   [section 8](#s8). Keep banking and work accounts off it until SELinux is enforcing **and** Play Integrity
@@ -197,7 +199,7 @@ does not arrive here, for two reasons that are worth keeping apart:
 - **Nothing public to rebuild from.** [The gbos-x86 repository](https://github.com/linuxkid473/gbos-x86) pins
   the recovery image in its `lapis/BUILD` file: build 16833189, which is `286.R2`. As of 8th December 2026 the only public
   `lapis` recovery is still 286.R2 (the ASUS Googlebook 14 listing shows that build published 3rd December;
-  the other mirror is a release behind at 271.R1). With no 301.R2 `recovery.zip` there is no source tree to
+  the other mirror is two releases behind at 271.R1, with 276.R5 in between). With no 301.R2 `recovery.zip` there is no source tree to
   port, so the December release cannot be built, let alone flashed.
 
 When Google publishes the 301.R2 recovery image the move is a rebuild, not an update: point `lapis/BUILD` at
