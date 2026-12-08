@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.13** · 8th December 2026
+**Document version: 7.14** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -160,7 +160,7 @@ There is no over-the-air path: the image carries no `update_engine` config direc
 stick is the only way to move a box to a newer build. Everything below is the same installer as a first
 install, taking its second branch.
 
-![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693580) and the stick's (16633189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
+![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693588) and the stick's (16833189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
 
 ```
 1. Write the new image to a stick and prove the write before booting it
@@ -175,9 +175,33 @@ install, taking its second branch.
 5. It ends by powering off: "Update done. Remove the USB stick and turn the box back on."
 ```
 
-The screen prints both build numbers before it starts, so the row that reads `Installed:` against `stick:`
-is the one to photograph when a build question comes up later — it is the only place the two are shown side
-by side. `data is not touched` on the line below is the promise Reinstall does not make.
+The screen prints both build numbers before it starts, so that pair is what to record when a build question
+comes up later — it is the only place the two are shown side by side, and it says which way the update is
+going: this one moved the box from 16693588 up to 16833189. `data is not touched` on the line below is the
+promise Reinstall does not make.
+
+**This build is not the newest Google release, and a stick cannot make it so.** Read out of the image itself
+(`/system/build.prop` inside `super.img`): `ro.build.id=CL3B.260622.286.R2`,
+`ro.build.version.incremental=16833189`, `ro.build.version.security_patch=2026-11-01`, built
+`Wed Nov 4 20:56:25 UTC 2026`, with the vendor half carrying `ASUS/lapis/lapis:17/CL3B.260622.286.R2/16833189`.
+Google's December release is `17.CL3B.260622.301.R2`, rolling out since 3rd December 2026 with virtual-desk
+dragging, AAC for Bluetooth audio, gamepad support for Game Controls and remappable G / Quick Insert keys. It
+does not arrive here, for two reasons that are worth keeping apart:
+
+- **No OTA client.** The image has no `update_engine` config directory and no Omaha URL, so nothing on the box
+  asks Google for an update. This is the reason the box cannot self-update, and it is unrelated to the
+  fingerprint.
+- **Nothing public to rebuild from.** [lapis/BUILD](https://github.com/linuxkid473/gbos-x86) pins the recovery
+  image the port is derived from: build 16833189, which is `286.R2`. As of 8th December 2026 the only public
+  `lapis` recovery is still 286.R2 (the ASUS Googlebook 14 listing shows that build published 3rd December;
+  the other mirror is a release behind at 271.R1). With no 301.R2 `recovery.zip` there is no source tree to
+  port, so the December release cannot be built, let alone flashed.
+
+When Google publishes the 301.R2 recovery image the move is a rebuild, not an update: point `lapis/BUILD` at
+the new build id and URL, re-derive the port patches, rebuild the image, re-apply the local fixes, then flash
+that stick and take **Update** on the box. The kernel is the one piece that may not need rebuilding — the
+shipped `BOOTX64.EFI` was built on 25th November 2026 from `android17-6.18`, so kernel-side fixes in 301.R2
+would have to be worth a separate pass.
 
 **What moves and what does not.** An update re-copies only what differs, and skips `super.img` entirely when
 both sides report the same Google build — `stamp_same super.img` in `install.log` is the line that says the
@@ -191,11 +215,10 @@ fast the medium is.
 
 **Three strings that look like a refusal and are not.**
 
-- `The stick has an OLDER Google build … Type DOWNGRADE` — the installed build's sequence is newer than the
-  stick's and `/data` has already been upgraded. Update cannot go back; a full clean, which wipes `/data`, is
-  the way down. The gate reads the build **sequence**, not the build id: the screen above shows an installed
-  build (16693580) numerically higher than the stick's (16633189) with the update going ahead, because both
-  sides reported `seq=0`.
+- `The stick has an OLDER Google build … Type DOWNGRADE` — the installed build is newer than the stick's and
+  `/data` has already been upgraded. Update cannot go back; a full clean, which wipes `/data`, is the way down.
+  Both sides print `seq=0` on this port, which is why the two build ids on the screen, not the sequence, are
+  the evidence worth keeping when a downgrade is in question.
 - `a gbOS86 install already exists on this machine: choose Update … never a second dual-boot` — you picked
   Dual-Boot on a disk that already holds gbOS86. Re-run and pick Update or Full clean.
 - `Cancelled. Nothing was written to <disk>.` — the serial or `yes` confirmation was answered wrongly.

@@ -2,7 +2,7 @@
 
 Install, the fixes that needed code, and the full test record
 
-**Document version: 6.50** · 8th December 2026
+**Document version: 6.51** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views on a light background: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "I had 64 GB DDR4 running in this machine previously (as 2 × 32 GB) and it worked perfectly with CachyOS and Windows 11.")
 
@@ -158,7 +158,7 @@ number typed. On this machine:
 **Upgrading an existing box, in short.** There is no OTA path — no `update_engine` config directory, no Omaha
 URL — so the stick is the only way to a newer build.
 
-![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693580) and the stick's (16633189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
+![The gbOS86 installer partway through an update: choice 1 taken, the installed build (16693588) and the stick's (16833189) printed side by side, every component copied in turn and the verify next.](assets/7070-update-installer.jpg)
 
 Boot the stick, pick the install-or-update entry, and choose
 **1) Update**: it copies the installed system's previous boot logs onto the stick, then the kernel, both boot
@@ -175,6 +175,13 @@ Then check the payload rather than the closing message: `ls /postinstall/gbos/au
 scripts, `getprop init.svc.gbos_lidless_audio` should read `running` on the 7th-December build onward, and
 `/postinstall/gbos/logs/` should hold a fresh `boot-N`. Keep the old stick until the new build has booted
 cleanly once — it is the only rollback image there is.
+
+**The ceiling on all of this.** The image is Google build `CL3B.260622.286.R2` (incremental 16833189, security
+patch `2026-11-01`, built 4th November 2026) — read straight out of `/system/build.prop` in `super.img`.
+Google's December release `17.CL3B.260622.301.R2` does not arrive here: the port has no OTA client (no
+`update_engine` config, no Omaha URL), and no public `lapis` recovery image above 286.R2 exists to rebuild
+from. Moving to 301.R2 is therefore a rebuild against a newer `recovery.zip` once Google publishes one, then
+the same Update as above — not something a stick can do by itself.
 
 ### 0.4 adb over the network
 
@@ -1039,6 +1046,13 @@ right after a mode flip.
 
 ## Changelog
 
+- **6.51 — 8th December 2026.** Two build numbers in the 6.50 engraving were misread off the photograph and are
+  corrected: the box was on 16693588 (not …580) and the stick carries 16833189 (not …189 with a 6), so that
+  update was an ordinary move upward. The upgrade block also gains the ceiling it was missing — this image is
+  `CL3B.260622.286.R2`, incremental 16833189, security patch `2026-11-01` (read from `/system/build.prop`
+  inside `super.img`), Google's December release `17.CL3B.260622.301.R2` cannot reach the box (no OTA client)
+  and cannot be rebuilt yet (no public `lapis` recovery above 286.R2). No verdict changes: ✅ 42 proved ·
+  ⚠ 5 partial · ❌ 15 known failures · ☐ 12 not tested — 42 of 74 pass, 57%.
 - **6.50 — 8th December 2026.** The upgrade block gains the photograph of the installer mid-update — choice 1
   taken, `Installed: 16693580` against `stick: 16633189`, and the component list — and the copy sentence now
   matches that screen: the previous boot logs come across first, then `super.img`, `super.layout` and the ten

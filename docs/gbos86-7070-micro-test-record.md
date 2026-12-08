@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.15** · 8th December 2026
+**Document version: 7.16** · 8th December 2026
 
 ## 1. How to read this
 
@@ -504,6 +504,19 @@ GBOS holding `GBOS/super.img` (3,785,359,360 bytes). `fsck.fat -n` on the second
 files, 1,138,520 of 1,569,788 clusters used, no chain-length errors, which is the failure mode that killed
 the 29th-November stick.
 
+**Which Google release it is.** Dumped out of the image rather than inferred — `dump.erofs` against
+`/system/build.prop` inside `super.img`: `ro.build.id=CL3B.260622.286.R2`,
+`ro.build.version.incremental=16833189`, `ro.build.version.security_patch=2026-11-01`,
+`ro.system.build.date=Wed Nov 4 20:56:25 UTC 2026`, and the vendor half reports
+`ASUS/lapis/lapis:17/CL3B.260622.286.R2/16833189`. Google has been rolling out
+`17.CL3B.260622.301.R2` since 3rd December 2026 — the December update, with virtual-desk dragging, AAC for
+Bluetooth audio, gamepad support for Game Controls and remappable G / Quick Insert keys — so this build is one
+release behind, and the security patch is a month old. Two separate reasons it stays that way: there is no OTA
+client on the box (no `update_engine` config, no Omaha URL), and the public `lapis` recovery image is still
+286.R2 — the build pinned in `lapis/BUILD`, which is what a rebuild starts from. A newer recovery image is the
+gate on the December release, not the installer. The shipped kernel is its own artefact: `usb/out/BOOTX64.EFI`
+is dated 25th November 2026, built from `android17-6.18` with the local patches.
+
 **What it adds over that image.** Three scripts that had lived outside the public tree are now staged under
 `GBOS/`, each with the init service that runs it and the `gbos.cfg` keys that gate them:
 
@@ -549,10 +562,21 @@ for the pack. The rows in section 2 stay as they are until one of those is read.
 
 ## Changelog
 
-- **7.15 — 8th December 2026.** No tally movement. Guide 7.13 gains the one sentence the new photograph makes
-  necessary: the downgrade gate reads the build **sequence**, not the build id, which is why a screen showing
-  `Installed: 16693580` against `stick: 16633189` still updated — both sides reported `seq=0`. Without it the
-  page's own picture appears to contradict its own refusal string.
+- **7.16 — 8th December 2026.** Adds the build's actual identity, read out of the image rather than inferred:
+  `/system/build.prop` inside `super.img`, dumped with `dump.erofs`, gives `ro.build.id=CL3B.260622.286.R2`,
+  incremental `16833189`, `ro.build.version.security_patch=2026-11-01`, built 4th November 2026, with the
+  vendor half on `ASUS/lapis/lapis:17/CL3B.260622.286.R2/16833189`. That makes the box one Google release
+  behind: the December update `17.CL3B.260622.301.R2` has been rolling out since 3rd December 2026. It cannot
+  reach this box — no OTA client — and cannot be rebuilt into gbOS86 either, because the public `lapis`
+  recovery image is still 286.R2 (the ASUS Googlebook 14 listing was re-checked; the second mirror is a
+  release behind at 271.R1). So the ceiling is the recovery image, not the installer, and moving up is a
+  rebuild once Google publishes 301.R2. Appendix C carries the identity and the lag. No tally movement.
+- **7.15 — 8th December 2026.** Withdraws a sentence added an hour earlier and corrects two numbers. The
+  photograph in 7.14 was misread: the box was on **16693588**, not 16693580, and the stick carries
+  **16833189**, not 16633189 — re-read from a crop of the same file, and consistent with `lapis/BUILD`. With
+  the ids read correctly that update was an ordinary move upward, so the claim that the downgrade gate "reads
+  the sequence, not the build id" rested on a misreading and is gone; the guide now says only what the screen
+  shows, that both sides print `seq=0` on this port.
 - **7.14 — 8th December 2026.** No tally movement. Guide 7.12 gains the photograph of the installer mid-update
   in 4.1 — the only place the two build numbers are shown side by side (`Installed: 16693580`, `stick:
   16633189`) — and its copy list is corrected to what that screen prints: the previous boot logs first, then
