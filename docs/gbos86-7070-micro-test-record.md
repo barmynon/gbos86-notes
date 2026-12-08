@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.33** · 8th December 2026
+**Document version: 7.34** · 8th December 2026
 
 ## 1. How to read this
 
@@ -339,8 +339,8 @@ modes: … 1000baseT/Full`.
 - ❌ CPU die temperature: nothing in this kernel can read it — `CONFIG_SENSORS_CORETEMP` and `CONFIG_X86_MSR`
   are unset — so only the PCH and the Wi-Fi chip report
 - ✅† Wall power, at the socket with an in-line meter: **2.59 W suspended, 15.12 W idle awake, 18.83 W one core,
-  56.41 W three, 88.48 W six, 95.98 W six plus a 1 GiB write.** Suspend cuts 83 %; switching the 4K output off
-  on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.5
+  56.41 W three, 88.48 W with six of the eight, 95.98 W adding a 1 GiB write.** Suspend cuts 83 %; switching the
+  4K output off on its own saves under 2 W — the drop waits for `s2idle`. Method, correlation and the frames: C.5
 
 ### Linux Terminal VM
 
@@ -689,7 +689,7 @@ Correlating the video to the box took two passes. Duration alone put video 00:00
 | idle, panel on, still settling after boot | 30.01 | 237.07 | 0.155 | 0.82 |
 | one core busy | 18.83 | 240.58 | 0.115 | 0.68 |
 | three cores busy | 56.41 | 240.46 | 0.278 | 0.84 |
-| six cores busy | 88.48 | 237.49 | 0.380 | 0.98 |
+| six of the eight cores busy | 88.48 | 237.49 | 0.380 | 0.98 |
 | six cores + 1 GiB sequential write | 95.98 | 240.25 | 0.412 | 0.97 |
 | six seconds after wake | 2.71 | 240.61 | 0.043 | 0.26 |
 
@@ -703,9 +703,11 @@ What is left is the Ethernet PHY, the USB wake controller and the power supply's
 did not arrive until `s2idle` engaged at about 12:19, some 40 s later. "Screen off" and "asleep" are two separate
 steps on this box, and the panel is not where the watts were.
 
-**Load flattens at the top.** One, three and six cores read 18.83, 56.41 and 88.48 W while the reported core clock
-*fell* from 4159 MHz idle to 3532 MHz under six-core load — the 9500T reaching its power limit before its thermal
-one. A 1 GiB sequential write on top of six cores adds 7.5 W.
+**Load flattens at the top.** One, three and six busy cores read 18.83, 56.41 and 88.48 W while the reported core
+clock *fell* from 4159 MHz idle to 3532 MHz under six-core load. That is the i7-9700 sitting on its RAPL power
+limit — PL1 65 W, PL2 100 W, from Appendix A — rather than on a thermal limit. Note this is **six of the eight**
+cores: the ladder never spun the last two, so 88.48 W is not the all-core ceiling, and with PL1 at 65 W a full
+eight would land close to it rather than far above. A 1 GiB sequential write on top of six cores adds 7.5 W.
 
 **The one-core figure is the weak one.** 18.83 W is only 3.7 W above idle, less than a boosted core should cost;
 either the shell's `while :; do :; done` loop was not saturating it or background work was already holding a core
@@ -721,10 +723,15 @@ and 2.59 W is 0.06 kWh/day, about 1.5p.
   log: 2.59 W suspended, 15.12 W idle awake, 56.41 W at three cores, 88.48 W at six, 95.98 W adding a 1 GiB
   write. Two things fell out of it that were not known — losing the 4K output saves only 1.2–1.8 W and the real
   drop waits ~40 s for `s2idle` to engage, so "screen off" and "asleep" are separate steps; and the core clock
-  *falls* under load (4159 → 3532 MHz), so the 9500T hits its power limit before its thermal one. The
-  one-core figure (18.83 W, only 3.7 W over idle) is recorded as weak rather than explained. Guide 7.33 gains
-  section 5.4 with the practical numbers; C.5 carries the method, including that tesseract misread the LCD and
-  every figure came from reading frames by eye.
+  *falls* under load (4159 → 3532 MHz), so the i7-9700 is sitting on its RAPL limit (PL1 65 W) rather than a
+  thermal one. The one-core figure (18.83 W, only 3.7 W over idle) is recorded as weak rather than explained.
+  Guide 7.33 gains section 5.4 with the practical numbers; C.5 carries the method, including that tesseract
+  misread the LCD and every figure came from reading frames by eye.
+- **7.34 — 8th December 2026.** Correction to 7.33, caught by the owner: the CPU is an **i7-9700** — 8 cores,
+  PL1 65 W — not the i5-9500T written into C.5 from nowhere; Appendix A has had it right since the first edition.
+  Two consequences, both fixed: the 88.48 W figure is **six of the eight cores**, not all of them, and the
+  flattening under load is the RAPL limit (PL1 65 W) doing its job, which is a better explanation than the one it
+  replaced. An eight-spinner run would settle the all-core number and is still untested.
 - **7.32 — 8th December 2026.** **First new tick since the checklist was fixed: printing moves ☐ → ✅†, 42 of 74
   becomes 43 of 74 (58%).** The LAN's Canon TR4600 was already advertising IPP over Bonjour at
   `_ipp._tcp`/`_ipps._tcp` — the earlier note that "this LAN advertises no printer" was simply wrong, or was

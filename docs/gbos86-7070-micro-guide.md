@@ -3,7 +3,7 @@
 Getting the image onto the box, the three desktop quirks and their fixes, and the settings that matter.
 The measurements behind every claim here are in the [test record](gbos86-7070-micro-test-record.html).
 
-**Document version: 7.33** · 8th December 2026
+**Document version: 7.34** · 8th December 2026
 
 ![OptiPlex 7070 Micro, front three-quarter and rear views: the front carries the power button, audio jacks, one USB-C and one USB-A port; the rear shows the optional port bay above the Ethernet port, four USB-A ports, and two DisplayPort outputs.](assets/7070-front-rear.jpg "The box this page is about. The DisplayPort on the right is the one the BenQ sits on, and the reason its speakers are the audio path that works from power-on — section 5.1.")
 
@@ -545,9 +545,11 @@ Three things follow, and they change how you set the machine up:
 - **The screen going off barely matters on its own.** Dropping the 4K output saves about 1.5 W; the fall to 2.6 W
   waits for `s2idle` to engage roughly forty seconds later. If the meter still shows 14 W after the panel blanks,
   nothing is wrong — it has not slept yet.
-- **It flattens as load rises.** The core clock falls from 4159 MHz idle to 3532 MHz with all six cores busy, so
-  the chip is at its power limit before its thermal limit. Six cores cost 5.8× idle; adding a disk write on top
-  costs another 7.5 W, which is the storage controller rather than the CPU.
+- **It flattens as load rises.** The core clock falls from 4159 MHz idle to 3532 MHz with six of the eight cores
+  busy, so the chip is on its RAPL power limit (PL1 65 W on this i7-9700) before any thermal limit. Six cores cost
+  5.8× idle; adding a disk write on top costs another 7.5 W, which is the storage controller rather than the CPU.
+  The last two cores were never spun, so the true all-core figure is untested and will be close to 88 W, not far
+  above it.
 
 At 24.5p/kWh — a tariff assumption, not a measurement — idle-awake is 0.36 kWh/day (about 8.9p) and suspended is
 0.06 kWh/day (about 1.5p).
