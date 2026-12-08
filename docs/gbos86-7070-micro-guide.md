@@ -482,6 +482,11 @@ the first window is **60 s** and the next **5 minutes** (where AOSP's own defaul
 event appeared anywhere in the buffer, and that absence was taken as "no credential", when the box had a PIN
 all along. One `locksettings verify --old ""` answers the question that grep cannot.
 
+**Screen saver off is what this box now runs.** `screensaver_enabled=0` set on 8th December, after the dream
+twice occluded the lock screen during the PIN test: with dreams off, `mDreamsEnabledSetting=false` and
+`mCurrentDream=null`, the idle path is the plain one — `screen_off_timeout` (20 min) → screen off → suspend —
+and nothing sits on top of the keyguard. `settings put secure screensaver_enabled 1` puts the photo frame back.
+
 **Stopgap, for older images only.** An image without the USB arming service needs to stay out of sleep on
 mains; this image has the service, so these two are for an image that does not, and both must be undone once
 the service is present or the box never sleeps at all:
