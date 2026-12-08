@@ -4,7 +4,7 @@
 desktop quirks and their fixes, `gbos.cfg`, certification, security, recovery — is
 [the guide](gbos86-7070-micro-guide.html).
 
-**Document version: 7.38** · 8th December 2026
+**Document version: 7.39** · 8th December 2026
 
 ## 1. How to read this
 
@@ -96,9 +96,9 @@ boot chain returns no verdict rather than a bad one, which is why the answer is 
   boot, `am get-current-user` reads 10
 - ✅ Wi-Fi, Bluetooth pairings and audio routing are device-wide: one association, `Bonded devices: 2`, one
   `AudioService`; the only per-user difference is which saved Wi-Fi entry a user holds
-- ✅† Alerts from the background user stay in their own user, and make no sound: two posts from user 0 eight
-  seconds apart produced nothing audible, while a post from user 10 on the same channel and volume chirped
-  immediately before and after
+- ✅† Alerts from the background user stay in their own user, and make no sound: three posts into user 0 — one
+  on its own, then a pair eight seconds apart — produced nothing audible, while two posts from user 10 on the
+  same channel and volume chirped immediately before and after
 
 ```{details} Background-user alerts — counters, then ears
 A notification posted into user 0 (`cmd notification post -u 0`) is held in user 0's records:
@@ -595,7 +595,7 @@ the "Art gallery" curated photo frame, with `mDreamsEnabledSetting=true`,
 keyevent was a no-op. That also means the harness's "before" reading (`mAwake=true`, `mShowingDream=false`) was
 wrong — those greps matched unrelated lines in `dumpsys window`. The dream itself is unambiguous in the event
 log: `com.google.assistant.hubui/android.service.dreams.DreamActivity` in a task of `type=dream`, ending at
-14:24:57 on a physical keypress (`input_interaction` against `DreamActivity`, then `wm_finish_activity`), not
+14:24:57.7 on a physical keypress (`input_interaction` against `DreamActivity`, then `wm_finish_activity`), not
 on its own. Panel lit for the whole ~50 minutes; that is the documented failure, confirmed on this build. What
 it actually puts on the panel is curated artwork — Google Arts & Culture, with a large clock in the lower left
 and an artist credit ("Greg Rosenke · View artist profile") in the lower right — not a blank or a stub.
@@ -707,9 +707,9 @@ PF is `W ÷ (V × A)`, so it is arithmetic on the meter's own readings, not a se
 What is left is the Ethernet PHY, the USB wake controller and the power supply's own losses — the SoC is frozen.
 
 **Switching the panel off saves almost nothing on its own.** After `KEYCODE_SLEEP` at 20:08:36 the meter still read
-14.55 W at 12:10 in the video and 13.32 W at 12:14 — 1.2 to 1.8 W for losing a 4K output — and the drop to 2.6 W
-did not arrive until `s2idle` engaged at about 12:19, some 40 s later. "Screen off" and "asleep" are two separate
-steps on this box, and the panel is not where the watts were.
+14.55 W at 12:10 in the video and 13.32 W at 12:14 — 0.6 to 1.8 W for losing a 4K output — and the drop to 2.6 W
+did not arrive until `s2idle` engaged at about 12:16, roughly 25 s after the panel went off at 11:53. "Screen off"
+and "asleep" are two separate steps on this box, and the panel is not where the watts were.
 
 **Load flattens at the top.** One, three and six busy cores read 18.83, 56.41 and 88.48 W while the reported core
 clock *fell* from 4159 MHz idle to 3532 MHz under six-core load. That is the i7-9700 sitting on its RAPL power
@@ -728,6 +728,21 @@ The run began with a reboot, so `suspend_stats/success` reset before it: it read
 not the 18 that C.1's earlier sequence had reached. Compare within a session, not across the reboot.
 
 ## Changelog
+
+- **7.39 — 8th December 2026.** Three text corrections and a build gate that makes the fourth unnecessary. C.2
+  gave the panel-off saving as 1.2–1.8 W where its own readings run 15.12 → 14.55 → 13.32 W, so it is **0.6–1.8 W**;
+  and it placed the `s2idle` drop "some 40 s" after the keypress when the stamps it cites (panel off 11:53, drop
+  ~12:16) make it about **25 s**. C.1 now quotes the keypress to the sub-second, **14:24:57.7**, because the 30.4 s
+  interval is measured from there and 14:24:57 alone reads as 31 s. The background-user alerts row claimed two
+  posts from user 0 when the table behind it has **three** — one alone, then a pair eight seconds apart — against
+  two from user 10. And the tally is no longer a number anyone has to count by eye: `tools/tally-gate.py` counts
+  the graded rows and fails the build when the headline's pass count, per-status counts, total, percentage or
+  dagger count disagree with them, with a second check comparing the guide's Broken / Partial / N/A / Not-tested
+  counts against the record's rows. It was tested against four deliberate breakages — a wrong pass count, a
+  flipped row, a wrong dagger sentence, a guide count that disagrees — and fired on all four, because a gate that
+  has never fired is decoration. The tally it now enforces is **44 of 74**: a summarising fetch tool reported 43,
+  and the rows say 44.
+
 
 - **7.38 — 8th December 2026.** The last two clarity items from review, plus one artefact. The guide's untested list
   now says the 64 GB question is about gbOS86 rather than the chassis — 2 × 32 GB has already run on this box under

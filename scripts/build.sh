@@ -71,21 +71,12 @@ build_report() {
     exit 1
   }
 
-  # 6. tally gate: the headline "N of M checks pass" is a claim about the list, so count the graded rows and
-  #    the ✅ rows in the sanitised source and fail when they disagree. A verdict change that leaves the
-  #    headline behind is the one error a reader cannot see, and it has happened before.
+  # 6. tally gate: the headline is a claim about the rows beneath it — the pass count, the per-status
+  #    counts, the percentage and the dagger count — so it is counted rather than trusted. A verdict
+  #    change that leaves the headline behind is the one error a reader cannot see, and it has happened.
   ROWS=$(grep -cE '^- (✅|⚠|❌|☐|N/A)' "docs/$SLUG.md" || true)
-  if [ "$ROWS" -gt 0 ]; then
-    PASS=$(grep -cE '^- ✅' "docs/$SLUG.md" || true)
-    HEAD=$(sed -n 's/^\*\*\([0-9]\{1,\}\) of \([0-9]\{1,\}\) checks pass.*/\1 \2/p' "docs/$SLUG.md" | head -1)
-    HP=${HEAD% *}; HR=${HEAD#* }
-    [ "$HP" = "$PASS" ] && [ "$HR" = "$ROWS" ] || {
-      echo "tally gate in $SLUG: headline reads '$HP of $HR', rows count $PASS pass of $ROWS" >&2
-      exit 1
-    }
-  else
-    PASS=0
-  fi
+  PASS=$(grep -cE '^- ✅' "docs/$SLUG.md" || true)
+  python3 tools/tally-gate.py row "docs/$SLUG.md" || { echo "tally gate failed in $SLUG" >&2; exit 1; }
 
   echo "ok: $SLUG.html ($(wc -c < "$SLUG.html") bytes), $SECTIONS numbered sections, $PASS of $ROWS checks, version $HDR"
 }
@@ -105,6 +96,11 @@ build_report "${GBOS_RECORD_SRC:-$HOME/docs/gbos86-7070-record.md}" "$RECORD_SLU
   "The 74-check test record behind the 7070 Micro install guide: what passed, what failed, what the hardware cannot do, and the measurements." \
   "https://barmynon.github.io/gbos86-notes/$RECORD_SLUG.html" \
   "gbOS86 on a Dell OptiPlex 7070 Micro: the test record"
+
+# 6b. cross-document gate: the guide's summary counts ("Broken (10)", "Not tested (11)") are claims about
+#     the record's rows, so they are checked against the rows rather than against each other's prose.
+python3 tools/tally-gate.py pair "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
+  || { echo "the guide's summary counts disagree with the record's rows" >&2; exit 1; }
 
 # 6. index, then a stub for every retired slug, each pointing at the guide.
 python3 tools/md2html.py docs/index.md index.html "gbOS86 notes" \
