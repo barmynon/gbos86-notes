@@ -1,6 +1,6 @@
 # gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9 — test record
 
-**Document version: 0.2** — 9th December 2026. New project: a clean gbOS86 image for a laptop that is
+**Document version: 0.3** — 9th December 2026. New project: a clean gbOS86 image for a laptop that is
 not a desktop, built without the workarounds the OptiPlex 7070 needed, to get at one thing the port has
 never had on this hardware — the fingerprint reader.
 
@@ -96,6 +96,14 @@ Two shortcuts worth naming and rejecting: a PC/SC or fprintd bridge needs DBus a
 image does not have; and any cloud or vendor SDK for the sensor would take the biometric off the device,
 which is the opposite of the point.
 
+**How much of the existing HAL is reusable:** the Android half, nearly all of it. `gbos_fp.c` is a
+freestanding C program — its own syscall and libc stubs, no libc++ runtime — linking only
+`libbinder_ndk`, `liblog` and `libcrypto`, and it implements `android.hardware.biometrics.fingerprint`
+V4 itself: the service registration, the session and callback objects, enrolment storage, lockout policy
+and the AIDL transaction codes. None of that is Goodix-specific. What is vendor-specific is the transport
+and the command protocol behind it, and the fact that `libcrypto` is already linked means the Synaptics
+side's TLS session has a crypto library to build on rather than needing one added to the image.
+
 ## 5. Build record
 
 | Field | Value |
@@ -105,7 +113,9 @@ which is the opposite of the point.
 | Build type | `--standard` (live USB installer, 10 s boot menu) |
 | Command | `GBOS_IPU6_CAMERA_BRIDGE=0 ./build.sh --standard -y` |
 | Fingerprint HAL | skipped: it needs the kernel build setup (private toolchain image) and would not match this sensor anyway; the committed prebuilt is what ships |
-| Artefact | `dist/gbOS86-<date>.img`, size and sha256 recorded below when the build completes |
+| Artefact | `dist/gbOS86-20261209.img`, 6,712,983,552 bytes, sha256 `d06a54e4…8295b62` |
+| Build result | one pass, stages 1–4, `EXIT=0`; recovery downloaded at ~50 MB/s; image written 10:42:36 |
+| Image gates | `mdir` at the FAT offset lists real installer sizes (sfdisk 84,016 B, mke2fs 108,864 B, partx 51,272 B), not the 4096-byte truncation a failed write shows |
 
 The build is the same three steps the port documents for any machine: Google's recovery image is
 downloaded and six partitions are streamed out of it, then modules/firmware/driver payloads are fetched
@@ -115,8 +125,13 @@ from the project's release, then `tools/make_gbos86_image.sh` assembles the GPT 
 
 The stick enumerated on this host at **480 Mb/s** behind a USB 2.0 hub, not the USB 3 link the port
 label implies — worth stating before any write-rate complaint, because a 480 Mb/s link caps a flash
-write at tens of MB/s whatever the NAND can do. A 6.3 GiB image is still a few minutes at that rate; a
-USB 3 port would only shorten the wait, not change the result.
+write at tens of MB/s whatever the NAND can do. Measured: **12.3 MB/s**, 6,712,983,552 bytes in 545 s,
+written with `oflag=direct` so the rate is the device's and not the page cache's.
+
+The write was verified rather than assumed: the read-back is byte-identical to the image, `fsck.fat` on
+the FAT partition lists 7,436 files with no repair needed, and reading the installer payload back off the
+stick through mtools shows the real binary sizes. A spot probe alone would not prove 6.7 GB landed, which
+is why the filesystem check and the payload read are part of the gate.
 
 On the X1 Carbon:
 
@@ -130,14 +145,16 @@ On the X1 Carbon:
 
 The graded rows for this project. ✅ is measured, ☐ is not yet tested, ❌ is a known failure.
 
-**3 of 8 checks pass — 38%**
+**5 of 10 checks pass — 50%**
 
-✅ 3 · ❌ 1 · ☐ 4
+✅ 5 · ❌ 1 · ☐ 4
 
 - ✅ Latest Google recovery is `16833189` / `17.CL3B.260622.286.R2`, published 3rd December 2026 — cros.tech current-Stable listing, confirmed by Google's own `Last-Modified` on the zip.
 - ✅ The port tree already pins that build, so the image needs no version bump.
 - ✅ The tree carries none of the 7070 workarounds: no lidless-audio, USB-wake or fake-battery scripts, no `gbos.cfg` keys for them, and no `GBOS_VIRTUAL_LID` in the committed kernel config.
 - ❌ The shipped fingerprint HAL is Goodix `27c6:6384` only; this machine's sensor is Synaptics `06cb:00fc`, so a stock image has no fingerprint support here.
+- ✅ The image builds from the clean tree and the artefact is a bootable GPT of 6,712,983,552 bytes.
+- ✅ The stick is written and verified: read-back byte-identical, FAT clean (7,436 files), installer payload sizes real.
 - ☐ The image boots live on the X1 Carbon and writes `hwdetect.txt`.
 - ☐ Lid switch, battery reporting and lid-suspend behave as a laptop on this machine (they are the reason the 7070 fixes are absent).
 - ☐ Wi-Fi, audio, keyboard backlight, trackpad and panel brightness work on this machine.
@@ -145,6 +162,7 @@ The graded rows for this project. ✅ is measured, ☐ is not yet tested, ❌ is
 
 ## Changelog
 
+- **0.3** — 9th December 2026: build and flash measured (image sha256, 12.3 MB/s, verified read-back); the reusable half of the HAL scoped.
 - **0.2** — 9th December 2026: checklist headline added; hero picture removed until a photo of the unit exists.
 - **0.1** — 9th December 2026: project opened. Build provenance, the Goodix/Synaptics finding, and the checklist skeleton.
 
