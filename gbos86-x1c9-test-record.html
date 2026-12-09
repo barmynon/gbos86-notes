@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9: a clean 286.R2 image with none of the 7070 desktop workarounds, and the Synaptics fingerprint HAL project it needs.">
+<link rel="canonical" href="https://barmynon.github.io/gbos86-notes/gbos86-x1c9-test-record.html">
+<title>gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9: the test record</title><style>
+:root { --fg:#e8e6e3; --bg:#14161a; --dim:#9aa4b2; --acc:#7fb0ff; --line:#2a2f38; --code:#0f1115; }
+@media (prefers-color-scheme: light) {
+  :root { --fg:#1c1f24; --bg:#fbfbfa; --dim:#5b6472; --acc:#1a56b8; --line:#d8dce3; --code:#f3f4f6; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 28px 22px 96px; }
+h1 { font-size:1.85em; line-height:1.2; margin:.2em 0 .5em; letter-spacing:-.01em; }
+h2 { font-size:1.32em; margin:2.1em 0 .6em; padding-top:.55em; border-top:1px solid var(--line); }
+h3 { font-size:1.08em; margin:1.7em 0 .45em; color:var(--acc); }
+p { margin:.72em 0; }
+code { font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.88em;
+  background:var(--code); padding:.12em .35em; border-radius:4px; overflow-wrap:anywhere; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+  overflow-x:auto; margin:1.1em 0; }
+pre code { background:none; padding:0; font-size:.8em; line-height:1.5; white-space:pre; }
+table { border-collapse:collapse; width:100%; margin:1.2em 0; font-size:.9em; display:block; overflow-x:auto; }
+th,td { border:1px solid var(--line); padding:.5em .7em; text-align:left; vertical-align:top; }
+th { background:var(--code); font-weight:600; }
+hr { border:0; border-top:1px solid var(--line); margin:2.2em 0; }
+details { border:1px solid var(--line); border-radius:8px; padding:.55em .95em; margin:.9em 0;
+  background:var(--code); }
+details summary { cursor:pointer; color:var(--dim); font-size:.92em; }
+details[open] summary { margin-bottom:.5em; }
+details p { margin:.5em 0; }
+ul,ol { margin:.6em 0 .9em; padding-left:1.45em; }
+li { margin:.28em 0; }
+em { color:var(--dim); font-style:italic; }
+nav { border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:1.4em 0 2.2em;
+  background:var(--code); font-size:.9em; }
+nav a { color:var(--acc); text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+nav ol { margin:.4em 0 0; padding-left:1.3em; }
+nav li.sub { margin-left:1.05em; list-style-type:circle; font-size:.95em; }
+a { color:var(--acc); }
+figure { margin:1.5em 0; }
+figure img { display:block; width:100%; max-width:600px; height:auto; margin:0 auto; background:#fff;
+  border:1px solid var(--line); border-radius:10px; padding:8px; }
+figcaption { color:var(--dim); font-size:.88em; text-align:center; margin:.55em auto 0; max-width:600px; }
+footer.views { margin-top:3.4em; padding-top:1.1em; border-top:1px solid var(--line);
+  color:var(--dim); font-size:.85em; display:flex; flex-wrap:wrap; gap:.5em; align-items:baseline; }
+footer.views[hidden] { display:none; }
+footer.views b { color:var(--fg); font-weight:600; font-variant-numeric:tabular-nums; }
+@media print { body{background:#fff;color:#000} nav,footer.views{display:none} h2{page-break-after:avoid}
+  pre,table,figure{page-break-inside:avoid} main{max-width:none} }
+</style></head>
+<body><main>
+<h1>gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9 — test record</h1>
+<nav><strong>Contents</strong><ul class="toc"><li><a href="#s1">1. What this project is, and what it is not</a></li><li><a href="#s2">2. The machine</a></li><li><a href="#s3">3. Image provenance: newest Google build, upstream tree, nothing else</a></li><li><a href="#s4">4. The fingerprint reader is a HAL project, not a setting</a></li><li><a href="#s5">5. Build record</a></li><li><a href="#s6">6. The stick, and installing</a></li><li><a href="#s7">7. Test checklist</a></li><li><a href="#changelog">Changelog</a></li></ul></nav>
+
+<p><strong>Document version: 0.2</strong> — 9th December 2026. New project: a clean gbOS86 image for a laptop that is not a desktop, built without the workarounds the OptiPlex 7070 needed, to get at one thing the port has never had on this hardware — the fingerprint reader.</p>
+<h2 id="s1">1. What this project is, and what it is not</h2>
+<p>This is a <strong>new</strong> image rather than a rebuild of the 7070's. The X1 Carbon is a laptop: it reports a lid switch, it has a battery that the health HAL can read, and it suspends from the lid. The 7070 workarounds exist to fake exactly those three things on a machine that has none of them, so carrying them here would be carrying three wrong answers.</p>
+<ul>
+<li>Not a rebuild of the 7070 image: no <code>LIDLESS_AUDIO</code>, no <code>USB_WAKE</code>, no <code>FAKE_BATTERY</code>, and no virtual-lid kernel driver.</li>
+<li>Not a re-port: the public tree already points at the newest Google build, so the image is upstream plus nothing.</li>
+<li>The objective is the fingerprint reader. Everything else in this document exists so that there is a trustworthy platform underneath it.</li>
+</ul>
+<h2 id="s2">2. The machine</h2>
+<p>Model-family values are what the hardware is documented to be; the "this unit" column is filled from the box itself once it has booted once, because a 20XX SKU can differ in panel, radio and storage.</p>
+<table><thead><tr><th>Item</th><th>Expected (X1 Carbon Gen 9)</th><th>This unit</th></tr></thead><tbody><tr><td>Platform</td><td>Tiger Lake-U, i7-1165G7 / i7-1185G7 class, AVX2</td><td>to be read at first boot</td></tr><tr><td>Graphics</td><td>Intel Iris Xe (i915)</td><td>to be read at first boot</td></tr><tr><td>Wi-Fi</td><td>Intel AX201, <code>8086:a0f0</code></td><td>to be read at first boot</td></tr><tr><td>Audio</td><td>Intel Tiger Lake HDA, <code>8086:a0c8</code></td><td>to be read at first boot</td></tr><tr><td>Fingerprint</td><td>Synaptics Prometheus, <code>06cb:00fc</code></td><td>to be confirmed with <code>lsusb</code></td></tr><tr><td>Lid</td><td>real <code>SW_LID</code> switch</td><td>to be confirmed at first boot</td></tr><tr><td>Firmware</td><td>UEFI, no legacy CSM path needed</td><td>to be read via <code>dmidecode</code>/<code>/sys</code></td></tr></tbody></table>
+<p>The <code>06cb:00fc</code> identification comes from the ArchWiki page for this model and from the linux-hardware probe database; it is a model-family claim until <code>lsusb</code> on this unit confirms it, and the whole fingerprint plan in section 4 depends on that ID.</p>
+<h2 id="s3">3. Image provenance: newest Google build, upstream tree, nothing else</h2>
+<p>Google publishes a recovery image per build, and the port can only move to a build once its recovery exists. As of today the newest is:</p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Version</td><td><code>17.CL3B.260622.286.R2</code></td></tr><tr><td>Build</td><td><code>16833189</code></td></tr><tr><td>Recovery published</td><td>3rd December 2026, 17:47:48 GMT</td></tr><tr><td>Recovery size</td><td>7,800,124,986 bytes</td></tr><tr><td>Listed as current Stable by</td><td>cros.tech/googlebook/lapis; dated by Google's own <code>Last-Modified</code></td></tr></tbody></table>
+<p>The port tree already pins that build — <code>lapis/BUILD</code> in upstream <code>linuxkid473/gbos-x86</code> reads <code>BUILD_ID=16833189</code>, <code>VERSION=CL3B.260622.286.R2</code> — so "latest Googlebook, no local version bump" and "upstream tree" are the same image.</p>
+<p>What was deliberately left out, and the check that proves each:</p>
+<ul>
+<li>No <code>usb/audio/lidless_audio.sh</code>, no <code>usb/wake_on_suspend.sh</code>, no <code>usb/fake_battery.sh</code> — absent from the tree, not disabled by a setting.</li>
+<li>No <code>LIDLESS_AUDIO</code>, <code>USB_WAKE</code> or <code>FAKE_BATTERY</code> keys in <code>usb/gbos.cfg</code> — zero matches.</li>
+<li>No virtual-lid kernel driver: the boot image is the committed prebuilt, and its embedded config has no <code>GBOS_VIRTUAL_LID</code> symbol.</li>
+<li>No camera bridge: the IPU6 bridge is DMI-gated to a Latitude 7320 and the build was run with it off, which is also the only way it completes without that machine's calibration files.</li>
+</ul>
+<h2 id="s4">4. The fingerprint reader is a HAL project, not a setting</h2>
+<p>This is the finding to start from, because it reorders the work: <strong>the port's fingerprint HAL cannot drive this laptop's sensor.</strong></p>
+<ul>
+<li>The image ships <code>usb/gbos_fp</code>, an AIDL v4 biometric HAL written by the port for one device. Its own source header says so: <em>"Latitude 7320 Detachable's Goodix 27c6:6384 match-on-chip USB sensor"</em>, and the HAL identifies itself as <code>Goodix fingerprint sensor (27c6:6384)</code>.</li>
+<li>The X1 Carbon Gen 9 carries a <strong>Synaptics Prometheus, <code>06cb:00fc</code></strong>. Different vendor, different protocol, different pairing model.</li>
+</ul>
+<p>So an image built today will boot with no fingerprint support at all on this machine. Getting it needs, in order:</p>
+<ol>
+<li><strong>Confirm the sensor ID and its state</strong> — <code>lsusb -d 06cb:</code> on the box, and check the reader's USB interface is not held by another driver. If the unit turns out to carry a Goodix <code>27c6:xxxx</code> instead, the existing HAL is the starting point rather than a dead end, and this section changes.</li>
+<li><strong>An open driver for the sensor.</strong> The only open implementation of the Prometheus family is libfprint's <code>synaptics</code> driver. It is Linux userspace C using OpenSSL for the sensor's TLS session, which is the useful part: the cryptographic framing and the image transfer sequence are already written and tested.</li>
+<li><strong>A biometric HAL to sit above it.</strong> Android's fingerprint stack expects <code>android.hardware.biometrics.fingerprint</code> (AIDL v4 on this build) — enrol, authenticate, delete, enumerate — with the vendor-specific protocol behind it. The port's <code>fingerprint/</code> directory is the model for that interface: <code>gbos_fp.c</code> implements it for Goodix, including the binder plumbing.</li>
+<li><strong>Then the login surface</strong>: the OS's own lock screen and any enrolled-print policy, which is a settings question only once 3 works.</li>
+</ol>
+<p>Two shortcuts worth naming and rejecting: a PC/SC or fprintd bridge needs DBus and a Linux userland the image does not have; and any cloud or vendor SDK for the sensor would take the biometric off the device, which is the opposite of the point.</p>
+<h2 id="s5">5. Build record</h2>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Port tree</td><td><code>linuxkid473/gbos-x86</code> at <code>6e23594</code>, 6th December 2026</td></tr><tr><td>Working tree edits</td><td>none — the build ran from an unmodified checkout</td></tr><tr><td>Build type</td><td><code>--standard</code> (live USB installer, 10 s boot menu)</td></tr><tr><td>Command</td><td><code>GBOS_IPU6_CAMERA_BRIDGE=0 ./build.sh --standard -y</code></td></tr><tr><td>Fingerprint HAL</td><td>skipped: it needs the kernel build setup (private toolchain image) and would not match this sensor anyway; the committed prebuilt is what ships</td></tr><tr><td>Artefact</td><td><code>dist/gbOS86-&lt;date&gt;.img</code>, size and sha256 recorded below when the build completes</td></tr></tbody></table>
+<p>The build is the same three steps the port documents for any machine: Google's recovery image is downloaded and six partitions are streamed out of it, then modules/firmware/driver payloads are fetched from the project's release, then <code>tools/make_gbos86_image.sh</code> assembles the GPT image.</p>
+<h2 id="s6">6. The stick, and installing</h2>
+<p>The stick enumerated on this host at <strong>480 Mb/s</strong> behind a USB 2.0 hub, not the USB 3 link the port label implies — worth stating before any write-rate complaint, because a 480 Mb/s link caps a flash write at tens of MB/s whatever the NAND can do. A 6.3 GiB image is still a few minutes at that rate; a USB 3 port would only shorten the wait, not change the result.</p>
+<p>On the X1 Carbon:</p>
+<ul>
+<li>UEFI boot only, <strong>Secure Boot off</strong>, and the NVMe left as NVMe (no RAID/RST mode to change).</li>
+<li>Boot menu: <strong>F12</strong> on Lenovo, then the USB entry.</li>
+<li>Menu item <strong>1</strong> boots live and writes nothing; menu item <strong>2</strong> installs. Live first, always — it leaves <code>gbos/logs/boot-N/</code> on the stick, which is the only pre-install evidence there is.</li>
+<li>Installing wipes the internal disk and asks for its serial number; dual-boot needs unallocated space.</li>
+</ul>
+<h2 id="s7">7. Test checklist</h2>
+<p>The graded rows for this project. ✅ is measured, ☐ is not yet tested, ❌ is a known failure.</p>
+<p><strong>3 of 8 checks pass — 38%</strong></p>
+<p>✅ 3 · ❌ 1 · ☐ 4</p>
+<ul>
+<li>✅ Latest Google recovery is <code>16833189</code> / <code>17.CL3B.260622.286.R2</code>, published 3rd December 2026 — cros.tech current-Stable listing, confirmed by Google's own <code>Last-Modified</code> on the zip.</li>
+<li>✅ The port tree already pins that build, so the image needs no version bump.</li>
+<li>✅ The tree carries none of the 7070 workarounds: no lidless-audio, USB-wake or fake-battery scripts, no <code>gbos.cfg</code> keys for them, and no <code>GBOS_VIRTUAL_LID</code> in the committed kernel config.</li>
+<li>❌ The shipped fingerprint HAL is Goodix <code>27c6:6384</code> only; this machine's sensor is Synaptics <code>06cb:00fc</code>, so a stock image has no fingerprint support here.</li>
+<li>☐ The image boots live on the X1 Carbon and writes <code>hwdetect.txt</code>.</li>
+<li>☐ Lid switch, battery reporting and lid-suspend behave as a laptop on this machine (they are the reason the 7070 fixes are absent).</li>
+<li>☐ Wi-Fi, audio, keyboard backlight, trackpad and panel brightness work on this machine.</li>
+<li>☐ The sensor is confirmed as <code>06cb:00fc</code> with <code>lsusb</code>, and a driver path for it is chosen.</li>
+</ul>
+<h2 id="changelog">Changelog</h2>
+<ul>
+<li><strong>0.2</strong> — 9th December 2026: checklist headline added; hero picture removed until a photo of the unit exists.</li>
+<li><strong>0.1</strong> — 9th December 2026: project opened. Build provenance, the Goodix/Synaptics finding, and the checklist skeleton.</li>
+</ul>
+<p><a href="index.html">gbOS86 notes index</a></p>
+<footer class="views" id="views-footer" hidden><b id="views">0</b><span>page views · no cookies · counted once per visit</span></footer>
+<script>
+(function () {
+  var KEY = "gbos86-x1c9-test-record";
+  var foot = document.getElementById("views-footer");
+  var num = document.getElementById("views");
+  if (!foot || !num || !window.fetch) { return; }
+  var seen = false, optout = false;
+  try {
+    seen = sessionStorage.getItem("gv:" + KEY) === "1";
+    if (/[?&]noview=1(&|$)/.test(location.search)) { localStorage.setItem("gv:optout", "1"); }
+    optout = localStorage.getItem("gv:optout") === "1";
+  } catch (e) {}
+  fetch("https://abacus.jasoncameron.dev/" + (seen || optout ? "get" : "hit") + "/gbos86-notes/" + KEY,
+        { mode: "cors", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j || typeof j.value !== "number") { return; }
+      num.textContent = j.value.toLocaleString("en-GB");
+      foot.hidden = false;
+      try { sessionStorage.setItem("gv:" + KEY, "1"); } catch (e) {}
+    })
+    .catch(function () {});
+})();
+</script>
+</main></body></html>

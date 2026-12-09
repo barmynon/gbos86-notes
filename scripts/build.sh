@@ -21,6 +21,7 @@ PREV_SLUG=dell7070-micro
 GUIDE_SLUG=gbos86-dell7070-micro-guide
 GUIDE2_SLUG=gbos86-7070-micro-guide
 RECORD_SLUG=gbos86-7070-micro-test-record
+X1C9_SLUG=gbos86-x1c9-test-record
 
 build_report() {
   SRC=$1
@@ -97,6 +98,14 @@ build_report "${GBOS_RECORD_SRC:-$HOME/docs/gbos86-7070-record.md}" "$RECORD_SLU
   "https://barmynon.github.io/gbos86-notes/$RECORD_SLUG.html" \
   "gbOS86 on a Dell OptiPlex 7070 Micro: the test record"
 
+# 7.1 (9 Dec 2026) a second machine, a second project: the X1 Carbon Gen 9 record. It is built from its
+#     own master under the same gates, and it is not part of the 7070 pair, so the pair/figures gates
+#     below do not apply to it — its own tally gate runs inside build_report.
+build_report "${GBOS_X1C9_SRC:-$HOME/docs/gbos86-x1c9-record.md}" "$X1C9_SLUG" \
+  "gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9: a clean 286.R2 image with none of the 7070 desktop workarounds, and the Synaptics fingerprint HAL project it needs." \
+  "https://barmynon.github.io/gbos86-notes/$X1C9_SLUG.html" \
+  "gbOS86 on a Lenovo ThinkPad X1 Carbon Gen 9: the test record"
+
 # 6b. cross-document gate: the guide's summary counts ("Broken (10)", "Not tested (11)") are claims about
 #     the record's rows, so they are checked against the rows rather than against each other's prose.
 python3 tools/tally-gate.py pair "docs/$GUIDE2_SLUG.md" "docs/$RECORD_SLUG.md" \
@@ -130,7 +139,7 @@ done
 
 # 8. navigation gate: the index links every report, every report links back, and the 7.0 pair link each
 #    other, so no page is reachable only by URL. Every stub resolves.
-for slug in "$GUIDE_SLUG" "$GUIDE2_SLUG" "$RECORD_SLUG"; do
+for slug in "$GUIDE_SLUG" "$GUIDE2_SLUG" "$RECORD_SLUG" "$X1C9_SLUG"; do
   grep -q "href=\"$slug.html\"" index.html || { echo "index does not link $slug.html" >&2; exit 1; }
   grep -q 'href="index.html"' "$slug.html" || { echo "$slug.html does not link back to index.html" >&2; exit 1; }
 done
